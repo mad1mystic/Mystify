@@ -11,6 +11,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -106,6 +107,12 @@ public class MainActivity extends BaseActivity {
     private int currentPolicyFilterMask = AppPolicyListState.FILTER_NONE;
     private MenuItem selectAllMenuItem;
     private volatile boolean loadInFlight = false;
+    /** A returning user sees the list at once; it is rescanned only when it is this old. */
+    private static final long LIST_STALE_MS = 5 * 60 * 1000L;
+    private static final long KILL_RECONCILE_DELAY_MS = 2000L;
+    private long lastLoadFinishedAt = 0L;
+    private int loadedSettingsKey = 0;
+    private final Runnable quietReconcile = () -> loadBackgroundAppsInternal(true);
     private volatile boolean reloadRequested = false;
     private volatile boolean shellPreparationInFlight = false;
     private Snackbar shellAccessSnackbar;
@@ -377,7 +384,8 @@ public class MainActivity extends BaseActivity {
         listAdapter.setOnAppActionListener(new BackgroundAppsRecyclerViewAdapter.OnAppActionListener() {
             @Override
             public void onKillApp(AppModel app, int position) {
-                autoKillManager.killApp(app.getPackageName(), MainActivity.this::loadBackgroundApps);
+                final String killedPackage = app.getPackageName();
+                autoKillManager.killApp(killedPackage, () -> onAppKilled(killedPackage));
             }
 
             @Override
@@ -944,6 +952,14 @@ public class MainActivity extends BaseActivity {
     }
 
     private void loadBackgroundApps() {
+        loadBackgroundAppsInternal(false);
+    }
+
+    /**
+     * @param quiet rescan in the background: the list on screen stays as it is,
+     *              with no spinner and no partial result, and is replaced when done.
+     */
+    private void loadBackgroundAppsInternal(boolean quiet) {
         // Permission is necessary but not sufficient for Shizuku. Every scan is
         // gated on an actually executable backend.
         if (!shellManager.isAnyShellReady()) {
@@ -962,10 +978,12 @@ public class MainActivity extends BaseActivity {
             return;
         }
         loadInFlight = true;
-        hasCompletedAppLoad = false;
-        updateEmptyState();
-
-        binding.swiperefreshlayout1.setRefreshing(true);
+        loadedSettingsKey = currentListSettingsKey();
+        if (!quiet) {
+            hasCompletedAppLoad = false;
+            updateEmptyState();
+            binding.swiperefreshlayout1.setRefreshing(true);
+        }
 
         final Set<String> selectedPackages = fullAppsList.stream()
                 .filter(AppModel::isSelected)
@@ -977,6 +995,7 @@ public class MainActivity extends BaseActivity {
                     AppPolicyListSnapshot.capture(getApplicationContext());
             appManager.loadBackgroundAppsForMainScreen(
                     quickResult -> {
+                        if (quiet) return;
                         applyPolicyListState(quickResult, policySnapshot);
                         applyLoadedAppsList(quickResult, selectedPackages, /* finished= */ false);
                     },
@@ -1050,7 +1069,10 @@ public class MainActivity extends BaseActivity {
             }
         }
 
-        if (finished) hasCompletedAppLoad = true;
+        if (finished) {
+            hasCompletedAppLoad = true;
+            lastLoadFinishedAt = SystemClock.elapsedRealtime();
+        }
         filterApps(currentSearchQuery);
         binding.runningApps.setText(getString(R.string.main_active_apps_count, fullAppsList.size()));
         if (finished) {
@@ -1172,7 +1194,7 @@ public class MainActivity extends BaseActivity {
         }
         loadSettingsAndApplyToManager();
         ensureServiceRunning();
-        loadBackgroundApps();
+        refreshListOnResume();
         // Queued behind the list load, which shares the executor.
         updateRecommendationsCard();
         updateFirstRunCard();
@@ -1184,6 +1206,58 @@ public class MainActivity extends BaseActivity {
         super.onPause();
 
         cpuMonitor.stopMonitoring();
+    }
+
+    /** What decides which rows the list holds and in which order. */
+    private int currentListSettingsKey() {
+        return java.util.Objects.hash(
+                sharedPreferences.getBoolean(KEY_SHOW_SYSTEM_APPS, false),
+                sharedPreferences.getBoolean(KEY_SHOW_PERSISTENT_APPS, false),
+                currentSortMode,
+                currentPolicyFilterMask);
+    }
+
+    /**
+     * Coming back to the app must not start a scan every time. The list that is
+     * already there is shown at once; it is rescanned silently only when it is
+     * stale or when a setting that changes its rows was changed. Pull down to
+     * refresh at any time.
+     */
+    private void refreshListOnResume() {
+        boolean settingsChanged = loadedSettingsKey != currentListSettingsKey();
+        boolean stale = SystemClock.elapsedRealtime() - lastLoadFinishedAt > LIST_STALE_MS;
+        if (hasCompletedAppLoad && !settingsChanged && !stale) {
+            refreshPolicyBadgesQuietly();
+            return;
+        }
+        if (loadInFlight && !settingsChanged) {
+            return;
+        }
+        loadBackgroundAppsInternal(hasCompletedAppLoad && !fullAppsList.isEmpty());
+    }
+
+    /** Badges follow the policy screens; reading them needs no app scan. */
+    private void refreshPolicyBadgesQuietly() {
+        executor.execute(() -> {
+            AppPolicyListSnapshot snapshot = AppPolicyListSnapshot.capture(getApplicationContext());
+            handler.post(() -> {
+                if (binding == null || isFinishing() || isDestroyed()) return;
+                applyPolicyListState(fullAppsList, snapshot);
+                filterApps(currentSearchQuery);
+            });
+        });
+    }
+
+    /** The row goes at once; one quiet rescan a moment later corrects it if the stop failed. */
+    private void onAppKilled(String packageName) {
+        if (binding == null || isFinishing() || isDestroyed()) return;
+        if (fullAppsList.removeIf(a -> a.getPackageName().equals(packageName))) {
+            filterApps(currentSearchQuery);
+            binding.runningApps.setText(getString(R.string.main_active_apps_count, fullAppsList.size()));
+            cpuMonitor.refreshAppsList(fullAppsList);
+        }
+        handler.removeCallbacks(quietReconcile);
+        handler.postDelayed(quietReconcile, KILL_RECONCILE_DELAY_MS);
     }
 
     private void ensureServiceRunning() {
