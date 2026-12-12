@@ -56,6 +56,20 @@ Each preset also has an `.Amoled` variant selected by the existing AMOLED switch
 3. Wire the two `setTheme` cases in `BaseActivity` and append the value plus a
    label in `AccentCatalog`.
 
+## Identity
+
+- Installed package id: **`com.mystify.super`** (`applicationId` in
+  `app/build.gradle`). The Gradle `namespace` and Java source package remain
+  `com.gree1d.reappzuku` to avoid moving every source file; Android, Shizuku
+  (provider authority `${applicationId}.shizuku`) and launcher shortcuts use
+  the application id.
+- Because the id changed, Mystify installs **side-by-side** with the old
+  ReAppzuku package as a fresh app: Karui Nord defaults apply on first run,
+  and old-install data is not carried over automatically (use the in-app
+  backup/restore export if wanted, then remove the old app).
+- `ProtectedApps` protects both `BuildConfig.APPLICATION_ID` and the legacy
+  id while both installs coexist.
+
 ## Status
 
 - **Main / Settings / Statistics blocks: UI fixed** (user-confirmed on device,

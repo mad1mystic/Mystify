@@ -8,7 +8,7 @@
         android:shortcutLongLabel="@string/shortcut_kill_long_label">
         <intent
             android:action="android.intent.action.WIDGET_KILL"
-            android:targetPackage="com.gree1d.reappzuku"
+            android:targetPackage="com.mystify.super"
             android:targetClass="com.gree1d.reappzuku.utils.KillShortcutActivity" />
         <categories android:name="android.shortcut.conversation" />
     </shortcut>

@@ -7,6 +7,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.provider.Settings;
 
+import com.gree1d.reappzuku.BuildConfig;
 import com.gree1d.reappzuku.db.AppDatabase;
 import com.gree1d.reappzuku.db.AppPolicy;
 
@@ -22,6 +23,9 @@ public final class ProtectedApps {
     }
 
     private static final Set<String> PROTECTED_PACKAGES = new HashSet<>(Arrays.asList(
+            // Own Mystify package id (follows applicationId), plus the legacy
+            // ReAppzuku id so the old install is protected while both coexist.
+            BuildConfig.APPLICATION_ID,
             "com.gree1d.reappzuku",
             "com.google.android.gms",
             "com.google.android.gsf",

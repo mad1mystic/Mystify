@@ -8,7 +8,10 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.gree1d.reappzuku"
+        // Mystify product identity. The source/namespace package stays
+        // com.gree1d.reappzuku (moving it would churn every file); the
+        // installed package id is what Android, Shizuku and shortcuts see.
+        applicationId = "com.mystify.super"
         minSdk = 24
         targetSdk = 37
         versionCode = 28
