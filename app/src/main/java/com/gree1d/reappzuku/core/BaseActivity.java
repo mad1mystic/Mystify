@@ -55,10 +55,21 @@ public abstract class BaseActivity extends AppCompatActivity {
                 case ACCENT_PEACH:     setTheme(R.style.AppTheme_AccentPeach_Amoled);     break;
                 case ACCENT_POWDER:    setTheme(R.style.AppTheme_AccentPowder_Amoled);    break;
                 case ACCENT_FOG:       setTheme(R.style.AppTheme_AccentFog_Amoled);       break;
-                case ACCENT_KARUI:     setTheme(R.style.AppTheme_AccentKarui_Amoled);     break;
+                case ACCENT_KARUI:            setTheme(R.style.AppTheme_AccentKarui_Amoled);            break;
+                case ACCENT_KARUI_GRUVBOX:    setTheme(R.style.AppTheme_AccentKaruiGruvbox_Amoled);    break;
+                case ACCENT_KARUI_CATPPUCCIN: setTheme(R.style.AppTheme_AccentKaruiCatppuccin_Amoled); break;
+                case ACCENT_KARUI_TOKYO:      setTheme(R.style.AppTheme_AccentKaruiTokyo_Amoled);      break;
+                case ACCENT_KARUI_MONOKAI:    setTheme(R.style.AppTheme_AccentKaruiMonokai_Amoled);    break;
+                case ACCENT_KARUI_CRT:        setTheme(R.style.AppTheme_AccentKaruiCrt_Amoled);        break;
+                case ACCENT_KARUI_ROSEPINE: setTheme(R.style.AppTheme_AccentKaruiRosepine_Amoled); break;
+                case ACCENT_KARUI_EVERFOREST: setTheme(R.style.AppTheme_AccentKaruiEverforest_Amoled); break;
+                case ACCENT_KARUI_GRUVBOXMATERIAL: setTheme(R.style.AppTheme_AccentKaruiGruvboxMaterial_Amoled); break;
+                case ACCENT_KARUI_ZENBURN: setTheme(R.style.AppTheme_AccentKaruiZenburn_Amoled); break;
+                case ACCENT_KARUI_MONOKAIPRO: setTheme(R.style.AppTheme_AccentKaruiMonokaiPro_Amoled); break;
+                case ACCENT_KARUI_SOLARIZED: setTheme(R.style.AppTheme_AccentKaruiSolarized_Amoled); break;
                 default:               setTheme(R.style.AppTheme_AccentCustom_Amoled);    break;
             }
-        } else if ((!isSystemTheme && accent != ACCENT_SYSTEM) || accent == ACCENT_KARUI) {
+        } else if ((!isSystemTheme && accent != ACCENT_SYSTEM) || AppConstants.isKaruiAccent(accent)) {
             switch (accent) {
                 case ACCENT_INDIGO:    setTheme(R.style.AppTheme_AccentIndigo);    break;
                 case ACCENT_CRIMSON:   setTheme(R.style.AppTheme_AccentCrimson);   break;
@@ -79,12 +90,23 @@ public abstract class BaseActivity extends AppCompatActivity {
                 case ACCENT_PEACH:     setTheme(R.style.AppTheme_AccentPeach);     break;
                 case ACCENT_POWDER:    setTheme(R.style.AppTheme_AccentPowder);    break;
                 case ACCENT_FOG:       setTheme(R.style.AppTheme_AccentFog);       break;
-                case ACCENT_KARUI:     setTheme(R.style.AppTheme_AccentKarui);     break;
+                case ACCENT_KARUI:            setTheme(R.style.AppTheme_AccentKarui);            break;
+                case ACCENT_KARUI_GRUVBOX:    setTheme(R.style.AppTheme_AccentKaruiGruvbox);    break;
+                case ACCENT_KARUI_CATPPUCCIN: setTheme(R.style.AppTheme_AccentKaruiCatppuccin); break;
+                case ACCENT_KARUI_TOKYO:      setTheme(R.style.AppTheme_AccentKaruiTokyo);      break;
+                case ACCENT_KARUI_MONOKAI:    setTheme(R.style.AppTheme_AccentKaruiMonokai);    break;
+                case ACCENT_KARUI_CRT:        setTheme(R.style.AppTheme_AccentKaruiCrt);        break;
+                case ACCENT_KARUI_ROSEPINE: setTheme(R.style.AppTheme_AccentKaruiRosepine); break;
+                case ACCENT_KARUI_EVERFOREST: setTheme(R.style.AppTheme_AccentKaruiEverforest); break;
+                case ACCENT_KARUI_GRUVBOXMATERIAL: setTheme(R.style.AppTheme_AccentKaruiGruvboxMaterial); break;
+                case ACCENT_KARUI_ZENBURN: setTheme(R.style.AppTheme_AccentKaruiZenburn); break;
+                case ACCENT_KARUI_MONOKAIPRO: setTheme(R.style.AppTheme_AccentKaruiMonokaiPro); break;
+                case ACCENT_KARUI_SOLARIZED: setTheme(R.style.AppTheme_AccentKaruiSolarized); break;
                 default:               setTheme(R.style.AppTheme_AccentCustom);    break;
             }
         }
 
-        if (isAmoled || accent == ACCENT_KARUI) {
+        if (isAmoled || AppConstants.isKaruiAccent(accent)) {
             AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
 
         } else {
@@ -121,6 +143,18 @@ public abstract class BaseActivity extends AppCompatActivity {
         return MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary, Color.BLUE);
     }
 
+    /** Resolves a theme attribute (e.g. colorOnBackground) to a concrete colour. */
+    public int themeColor(int attrRes) {
+        android.util.TypedValue value = new android.util.TypedValue();
+        if (getTheme().resolveAttribute(attrRes, value, true)) {
+            if (value.resourceId != 0) {
+                return ContextCompat.getColor(this, value.resourceId);
+            }
+            return value.data;
+        }
+        return Color.WHITE;
+    }
+
     public int getOnAccentColor() {
         int accent = sharedPreferences.getInt(KEY_ACCENT, ACCENT_SYSTEM);
         if (accent == ACCENT_CUSTOM) {
@@ -132,7 +166,10 @@ public abstract class BaseActivity extends AppCompatActivity {
                 accent == ACCENT_PAPAYA || accent == ACCENT_LAVENDER ||
                 accent == ACCENT_MINT || accent == ACCENT_PEACH ||
                 accent == ACCENT_POWDER || accent == ACCENT_FOG);
-        return isLightAccent ? Color.BLACK : Color.WHITE;
+        if (isLightAccent || AppConstants.isKaruiAccent(accent)) {
+            return Color.BLACK;
+        }
+        return Color.WHITE;
     }
 
     private static int darkenColor(int color, float factor) {
@@ -150,7 +187,8 @@ public abstract class BaseActivity extends AppCompatActivity {
         }
 
         boolean isCurrentlyLight;
-        boolean isKarui = sharedPreferences.getInt(KEY_ACCENT, ACCENT_SYSTEM) == ACCENT_KARUI;
+        boolean isKarui = AppConstants.isKaruiAccent(
+                sharedPreferences.getInt(KEY_ACCENT, ACCENT_SYSTEM));
         if (isAmoled || isKarui) {
             isCurrentlyLight = false;
         } else if (theme == AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM) {

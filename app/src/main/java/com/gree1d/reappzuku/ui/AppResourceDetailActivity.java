@@ -335,7 +335,7 @@ public class AppResourceDetailActivity extends BaseActivity {
             int color = sharedPreferences.getInt(PreferenceKeys.KEY_ACCENT_CUSTOM_COLOR, AppConstants.ACCENT_CUSTOM_DEFAULT_COLOR);
             binding.tabDetailPeriod.setSelectedTabIndicatorColor(color);
             binding.tabDetailPeriod.setTabTextColors(
-                    ContextCompat.getColor(this, R.color.text_secondary), color);
+                    themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant), color);
         }
 
         binding.tabDetailPeriod.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
@@ -380,7 +380,7 @@ public class AppResourceDetailActivity extends BaseActivity {
                     i, (float) Math.max(0, day.share * 100)));
             labels.add((day.day % 100) + "." + ((day.day / 100) % 100) + ".");
         }
-        int textColor = ContextCompat.getColor(this, R.color.text_secondary);
+        int textColor = themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
         com.github.mikephil.charting.data.BarDataSet set =
                 new com.github.mikephil.charting.data.BarDataSet(entries, "");
         set.setColor(getAccentColor());
@@ -528,7 +528,7 @@ public class AppResourceDetailActivity extends BaseActivity {
         xAxis.setGranularity(1f);
         xAxis.setLabelCount(slices.size(), false);
         xAxis.setTextSize(9f);
-        xAxis.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
+        xAxis.setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant));
         xAxis.setDrawGridLines(false);
         xAxis.setDrawAxisLine(false);
         xAxis.setLabelRotationAngle(-30f);
@@ -539,7 +539,7 @@ public class AppResourceDetailActivity extends BaseActivity {
         leftAxis.setGranularity(1f);
         leftAxis.setLabelCount(4, true);
         leftAxis.setTextSize(10f);
-        leftAxis.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
+        leftAxis.setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant));
         leftAxis.setDrawGridLines(true);
         leftAxis.setGridColor(0x1A808080);
         leftAxis.setDrawAxisLine(false);

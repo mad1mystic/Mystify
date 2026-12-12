@@ -35,7 +35,7 @@
             android:text="@string/nav_main"
             android:textSize="12sp"
             android:layout_marginTop="2dp"
-            android:textColor="@color/text_secondary" />
+            android:textColor="?attr/colorOnSurfaceVariant" />
 
     </LinearLayout>
 
@@ -68,7 +68,7 @@
             android:text="@string/nav_settings"
             android:textSize="12sp"
             android:layout_marginTop="2dp"
-            android:textColor="@color/text_secondary" />
+            android:textColor="?attr/colorOnSurfaceVariant" />
 
     </LinearLayout>
 
@@ -100,7 +100,7 @@
             android:text="@string/nav_statistics"
             android:textSize="12sp"
             android:layout_marginTop="2dp"
-            android:textColor="@color/text_secondary" />
+            android:textColor="?attr/colorOnSurfaceVariant" />
 
     </LinearLayout>
 

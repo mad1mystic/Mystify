@@ -84,7 +84,24 @@ public final class AppConstants {
         public static final int ACCENT_PEACH        = 17;
         public static final int ACCENT_POWDER       = 18;
         public static final int ACCENT_FOG          = 19;
+        // Karui theme family (North-polarised presets). ACCENT_KARUI is the
+        // default Mystify look and uses the Nord palette.
         public static final int ACCENT_KARUI        = 21;
+        public static final int ACCENT_KARUI_GRUVBOX    = 22;
+        public static final int ACCENT_KARUI_CATPPUCCIN = 23;
+        public static final int ACCENT_KARUI_TOKYO      = 24;
+        public static final int ACCENT_KARUI_MONOKAI    = 25;
+        public static final int ACCENT_KARUI_CRT        = 26;
+        public static final int ACCENT_KARUI_ROSEPINE   = 27;
+        public static final int ACCENT_KARUI_EVERFOREST = 28;
+        public static final int ACCENT_KARUI_SOLARIZED  = 29;
+        public static final int ACCENT_KARUI_MONOKAIPRO = 30;
+        public static final int ACCENT_KARUI_ZENBURN    = 31;
+        public static final int ACCENT_KARUI_GRUVBOXMATERIAL = 32;
+
+        public static boolean isKaruiAccent(int accent) {
+            return accent >= ACCENT_KARUI;
+        }
 
         // Sleep Mode
         public static final long DEFAULT_SLEEP_MODE_DELAY_MS = 60 * 60 * 1000L;

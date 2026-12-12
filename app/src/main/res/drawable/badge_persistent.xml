@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Karui badge: square, 2dp border, transparent fill. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="#D7BDE2" />
-    <corners android:radius="4dp" />
+    <solid android:color="@android:color/transparent" />
+    <corners android:radius="0dp" />
+    <stroke
+        android:width="1dp"
+        android:color="#B48EAD" />
 </shape>

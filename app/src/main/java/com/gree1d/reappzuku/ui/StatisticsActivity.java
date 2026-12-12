@@ -518,7 +518,7 @@ public class StatisticsActivity extends BaseActivity {
                     0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
             label.setText(String.format(Locale.US, "%.1f%% — %s", pct, name));
             label.setTextSize(15f);
-            label.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+            label.setTextColor(themeColor(com.google.android.material.R.attr.colorOnBackground));
             label.setMaxLines(2);
             label.setEllipsize(android.text.TextUtils.TruncateAt.END);
 
@@ -582,7 +582,7 @@ public class StatisticsActivity extends BaseActivity {
     private void applyCustomAccentToTabLayout(com.google.android.material.tabs.TabLayout tabs, int color) {
         tabs.setSelectedTabIndicatorColor(color);
         tabs.setTabTextColors(
-                ContextCompat.getColor(this, R.color.text_secondary),
+                themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant),
                 color);
     }
 

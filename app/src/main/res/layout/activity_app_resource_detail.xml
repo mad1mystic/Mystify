@@ -17,11 +17,11 @@
             android:layout_width="match_parent"
             android:layout_height="64dp"
             android:minHeight="64dp"
-            android:background="?attr/colorPrimary"
+            android:background="@drawable/bg_karui_header"
             android:elevation="4dp"
             android:theme="@style/AppTheme.AppBarOverlay"
             app:popupTheme="@style/AppTheme.PopupOverlay"
-            app:titleTextColor="@android:color/white" />
+            app:titleTextColor="?attr/colorOnSurface" />
 
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -41,7 +41,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                app:cardCornerRadius="12dp"
+                app:cardCornerRadius="0dp"
                 app:cardElevation="2dp"
                 app:cardBackgroundColor="?attr/colorSurface">
 
@@ -71,14 +71,14 @@
                             android:layout_height="wrap_content"
                             android:textSize="18sp"
                             android:textStyle="bold"
-                            android:textColor="@color/text_primary" />
+                            android:textColor="?attr/colorOnBackground" />
 
                         <TextView
                             android:id="@+id/tv_package_name"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:textSize="12sp"
-                            android:textColor="@color/text_secondary"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:layout_marginTop="2dp" />
 
                     </LinearLayout>
@@ -89,9 +89,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                app:cardCornerRadius="12dp"
+                app:cardCornerRadius="0dp"
                 app:cardElevation="0dp"
-                app:strokeWidth="1dp"
+                app:strokeWidth="2dp"
                 app:strokeColor="?attr/colorOutline"
                 app:cardBackgroundColor="?attr/colorSurface">
 
@@ -123,7 +123,7 @@
                 app:tabMode="fixed"
                 app:tabGravity="fill"
                 app:tabRippleColor="?attr/colorPrimary"
-                app:tabTextColor="@color/text_secondary"
+                app:tabTextColor="?attr/colorOnSurfaceVariant"
                 app:tabSelectedTextColor="?attr/colorPrimary"
                 app:tabIndicatorColor="?attr/colorPrimary"
                 app:tabIndicatorHeight="2dp" />
@@ -139,7 +139,7 @@
                 android:drawablePadding="8dp"
                 android:gravity="center_vertical"
                 android:textSize="12sp"
-                android:textColor="@color/text_secondary"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:background="@android:color/transparent"
                 android:visibility="gone" />
 
@@ -162,7 +162,7 @@
                     android:layout_height="wrap_content"
                     android:text="@string/stats_loading_charts"
                     android:textSize="13sp"
-                    android:textColor="@color/text_secondary" />
+                    android:textColor="?attr/colorOnSurfaceVariant" />
             </LinearLayout>
 
             <!-- ── Min / Avg / Max stats card ─────────────────────────────── -->
@@ -172,7 +172,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp"
                 android:visibility="gone"
-                app:cardCornerRadius="12dp"
+                app:cardCornerRadius="0dp"
                 app:cardElevation="2dp"
                 app:cardBackgroundColor="?attr/colorSurface">
 
@@ -199,7 +199,7 @@
                             android:text="@string/detail_stat_min"
                             android:textSize="11sp"
                             android:textStyle="bold"
-                            android:textColor="@color/text_secondary" />
+                            android:textColor="?attr/colorOnSurfaceVariant" />
 
                         <TextView
                             android:layout_width="0dp"
@@ -209,7 +209,7 @@
                             android:text="@string/detail_stat_avg"
                             android:textSize="11sp"
                             android:textStyle="bold"
-                            android:textColor="@color/text_secondary" />
+                            android:textColor="?attr/colorOnSurfaceVariant" />
 
                         <TextView
                             android:layout_width="0dp"
@@ -219,7 +219,7 @@
                             android:text="@string/detail_stat_max"
                             android:textSize="11sp"
                             android:textStyle="bold"
-                            android:textColor="@color/text_secondary" />
+                            android:textColor="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
 
                     <!-- Battery row -->
@@ -243,7 +243,7 @@
                             android:layout_weight="1.8"
                             android:text="@string/detail_row_battery"
                             android:textSize="13sp"
-                            android:textColor="@color/text_primary" />
+                            android:textColor="?attr/colorOnBackground" />
 
                         <TextView
                             android:id="@+id/tv_battery_min"
@@ -295,7 +295,7 @@
                             android:layout_weight="1.8"
                             android:text="@string/detail_row_cpu"
                             android:textSize="13sp"
-                            android:textColor="@color/text_primary" />
+                            android:textColor="?attr/colorOnBackground" />
 
                         <TextView
                             android:id="@+id/tv_cpu_min"
@@ -346,7 +346,7 @@
                             android:layout_weight="1.8"
                             android:text="@string/detail_row_ram"
                             android:textSize="13sp"
-                            android:textColor="@color/text_primary" />
+                            android:textColor="?attr/colorOnBackground" />
 
                         <TextView
                             android:id="@+id/tv_ram_min"
@@ -387,7 +387,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp"
                 android:visibility="gone"
-                app:cardCornerRadius="12dp"
+                app:cardCornerRadius="0dp"
                 app:cardElevation="2dp"
                 app:cardBackgroundColor="?attr/colorSurface">
 
@@ -405,7 +405,7 @@
                         android:text="@string/detail_chart_activity"
                         android:textSize="15sp"
                         android:textStyle="bold"
-                        android:textColor="@color/text_primary" />
+                        android:textColor="?attr/colorOnBackground" />
 
                     <com.github.mikephil.charting.charts.LineChart
                         android:id="@+id/chart_detail_activity"
@@ -422,7 +422,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp"
                 android:visibility="gone"
-                app:cardCornerRadius="12dp"
+                app:cardCornerRadius="0dp"
                 app:cardElevation="2dp"
                 app:cardBackgroundColor="?attr/colorSurface">
 
@@ -438,7 +438,7 @@
                         android:text="@string/detail_trend_title"
                         android:textSize="15sp"
                         android:textStyle="bold"
-                        android:textColor="@color/text_primary" />
+                        android:textColor="?attr/colorOnBackground" />
 
                     <TextView
                         android:layout_width="match_parent"
@@ -447,7 +447,7 @@
                         android:layout_marginBottom="12dp"
                         android:text="@string/detail_trend_subtitle"
                         android:textSize="12sp"
-                        android:textColor="@color/text_secondary" />
+                        android:textColor="?attr/colorOnSurfaceVariant" />
 
                     <com.github.mikephil.charting.charts.BarChart
                         android:id="@+id/chart_detail_trend"
@@ -460,7 +460,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
                         android:textSize="13sp"
-                        android:textColor="@color/text_secondary" />
+                        android:textColor="?attr/colorOnSurfaceVariant" />
 
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>

@@ -34,7 +34,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:textColor="@color/text_primary"
+                android:textColor="?attr/colorOnBackground"
                 android:textSize="15sp"
                 android:textStyle="bold"
                 android:ellipsize="end"
@@ -55,7 +55,7 @@
             android:id="@+id/offender_package"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="@color/text_secondary"
+            android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="11sp"
             android:ellipsize="end"
             android:maxLines="1" />
@@ -64,7 +64,7 @@
             android:id="@+id/offender_metrics"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="@color/text_secondary"
+            android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="12sp"
             android:layout_marginTop="4dp" />
 

@@ -96,7 +96,7 @@
                 android:paddingHorizontal="12dp"
                 android:paddingVertical="6dp"
                 android:textAppearance="?attr/textAppearanceBody1"
-                android:textColor="@color/dialog_button_text" />
+                android:textColor="?attr/colorPrimary" />
 
         </LinearLayout>
 
@@ -124,7 +124,7 @@
                 android:paddingHorizontal="12dp"
                 android:paddingVertical="6dp"
                 android:textAppearance="?attr/textAppearanceBody1"
-                android:textColor="@color/dialog_button_text" />
+                android:textColor="?attr/colorPrimary" />
 
         </LinearLayout>
 
@@ -200,7 +200,7 @@
                 android:paddingHorizontal="12dp"
                 android:paddingVertical="6dp"
                 android:textAppearance="?attr/textAppearanceBody1"
-                android:textColor="@color/dialog_button_text"
+                android:textColor="?attr/colorPrimary"
                 android:text="@string/scheduler_component_not_selected" />
 
         </LinearLayout>

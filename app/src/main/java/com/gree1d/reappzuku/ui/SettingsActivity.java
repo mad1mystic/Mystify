@@ -625,9 +625,7 @@ public class SettingsActivity extends SettingsActivityDialogs
             int color = sharedPreferences.getInt(KEY_ACCENT_CUSTOM_COLOR, ACCENT_CUSTOM_DEFAULT_COLOR);
             binding.textAccent.setText(String.format("#%06X", 0xFFFFFF & color));
         } else {
-            String[] labels = getResources().getStringArray(R.array.settings_accent_labels);
-            if (accentValue >= 0 && accentValue < labels.length)
-                binding.textAccent.setText(labels[accentValue]);
+            binding.textAccent.setText(com.gree1d.reappzuku.core.AccentCatalog.label(this, accentValue));
         }
     }
 

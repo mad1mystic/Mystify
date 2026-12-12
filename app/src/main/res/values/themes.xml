@@ -225,7 +225,9 @@
         <item name="android:windowContentOverlay">@null</item>
     </style>
     <style name="AppTheme.AppBarOverlay" parent="ThemeOverlay.Material3.Dark.ActionBar" />
-    <style name="AppTheme.PopupOverlay" parent="ThemeOverlay.Material3.Light" />
+    <style name="AppTheme.PopupOverlay" parent="ThemeOverlay.Material3.Dark">
+        <item name="android:popupBackground">@drawable/popup_background</item>
+    </style>
 
     <style name="Widget.App.CheckBox" parent="Widget.Material3.CompoundButton.CheckBox">
         <item name="buttonTint">?attr/colorControlActivated</item>
@@ -454,89 +456,627 @@
 
     <style name="AppBottomSheetStyle" parent="Widget.Material3.BottomSheet.Modal">
         <item name="shapeAppearance">@style/AppBottomSheetShape</item>
+        <item name="backgroundTint">?attr/colorSurface</item>
         <item name="gestureInsetBottomIgnored">true</item>
     </style>
 
     <style name="AppBottomSheetShape" parent="">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSizeTopLeft">16dp</item>
-        <item name="cornerSizeTopRight">16dp</item>
-        <item name="cornerSizeBottomLeft">0dp</item>
-        <item name="cornerSizeBottomRight">0dp</item>
+        <item name="cornerSize">0dp</item>
     </style>
 
     <!-- ═══════════════════════════════════════════════════════════════════
-         Mystify / Karui neon theme.
-         Inspired by Karui's system-24 / Windows Mobile design language:
-         near-black ink, flat squared tiles, electric violet primary and a
-         neon cyan secondary. No blur, no translucent frosted surfaces.
+         MYSTIFY / KARUI THEME ENGINE
+         Ported from Karui's design tokens (theme.css + ui.css + layout.css):
+           * border-radius: 0 everywhere (Metro / Windows Mobile)
+           * 2dp solid borders on cards, inputs, chips, dialogs, menus
+           * hard offset shadows (no blur)
+           * uppercase bold buttons, accent-filled active states
+         Each palette below is a Karui theme preset. Nord is the default.
          ═══════════════════════════════════════════════════════════════════ -->
-    <style name="ShapeAppearance.Karui.Tile" parent="ShapeAppearance.Material3.Corner.ExtraSmall">
+
+    <!-- ── Shape: zero radius everywhere ── -->
+    <style name="ShapeAppearance.Mystify.Zero" parent="">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">3dp</item>
+        <item name="cornerSize">0dp</item>
+    </style>
+    <style name="ShapeAppearance.Mystify.Zero.Cut" parent="ShapeAppearance.Mystify.Zero" />
+
+    <!-- ── Components ── -->
+    <style name="Widget.Mystify.Button" parent="Widget.Material3.Button">
+        <item name="shapeAppearance">@style/ShapeAppearance.Mystify.Zero</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:letterSpacing">0.05</item>
+        <item name="backgroundTint">?attr/colorPrimary</item>
+        <item name="android:textColor">?attr/colorOnPrimary</item>
+    </style>
+    <style name="Widget.Mystify.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="shapeAppearance">@style/ShapeAppearance.Mystify.Zero</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="strokeColor">?attr/colorOutline</item>
+        <item name="strokeWidth">2dp</item>
+        <item name="android:textColor">?attr/colorPrimary</item>
+    </style>
+    <style name="Widget.Mystify.Button.Text" parent="Widget.Material3.Button.TextButton">
+        <item name="shapeAppearance">@style/ShapeAppearance.Mystify.Zero</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:textColor">?attr/colorPrimary</item>
+    </style>
+    <style name="Widget.Mystify.Button.Kill" parent="Widget.Material3.Button.UnelevatedButton">
+        <item name="shapeAppearance">@style/ShapeAppearance.Mystify.Zero</item>
+        <item name="insetTop">0dp</item>
+        <item name="insetBottom">0dp</item>
+        <item name="android:textAllCaps">true</item>
     </style>
 
+    <style name="Widget.Mystify.Card" parent="Widget.Material3.CardView.Filled">
+        <item name="cardCornerRadius">0dp</item>
+        <item name="cardElevation">0dp</item>
+        <item name="strokeWidth">2dp</item>
+        <item name="strokeColor">?attr/colorOutline</item>
+        <item name="cardBackgroundColor">?attr/colorSurface</item>
+    </style>
+    <style name="Widget.Mystify.Card.Outlined" parent="Widget.Material3.CardView.Outlined">
+        <item name="cardCornerRadius">0dp</item>
+        <item name="cardElevation">0dp</item>
+        <item name="strokeWidth">2dp</item>
+        <item name="strokeColor">?attr/colorOutline</item>
+        <item name="cardBackgroundColor">?attr/colorSurface</item>
+    </style>
+
+    <style name="Widget.Mystify.Chip" parent="Widget.Material3.Chip.Assist">
+        <item name="shapeAppearance">@style/ShapeAppearance.Mystify.Zero</item>
+        <item name="chipStrokeWidth">2dp</item>
+        <item name="chipStrokeColor">?attr/colorOutline</item>
+        <item name="android:textAllCaps">true</item>
+    </style>
+
+    <style name="Widget.Mystify.Toolbar" parent="Widget.Material3.Toolbar">
+        <item name="android:background">@drawable/bg_karui_header</item>
+        <item name="android:elevation">0dp</item>
+        <item name="titleTextColor">?attr/colorOnSurface</item>
+        <item name="subtitleTextColor">?attr/colorPrimary</item>
+        <item name="titleTextAppearance">@style/TextAppearance.Mystify.Toolbar</item>
+    </style>
+    <style name="TextAppearance.Mystify.Toolbar" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:fontFamily">sans-serif-light</item>
+        <item name="android:textSize">26sp</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+
+    <style name="ThemeOverlay.Mystify.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Mystify.Zero</item>
+        <item name="colorSurface">?attr/colorSurface</item>
+    </style>
+    <style name="ThemeOverlay.Mystify.BottomSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Mystify.Zero</item>
+        <item name="bottomSheetStyle">@style/Widget.Mystify.BottomSheet</item>
+    </style>
+    <style name="Widget.Mystify.BottomSheet" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="shapeAppearance">@style/ShapeAppearance.Mystify.Zero</item>
+        <item name="backgroundTint">?attr/colorSurface</item>
+        <item name="gestureInsetBottomIgnored">true</item>
+    </style>
+
+    <style name="Widget.Mystify.CheckBox" parent="Widget.Material3.CompoundButton.CheckBox">
+        <item name="buttonTint">?attr/colorControlActivated</item>
+    </style>
+
+    <!-- Karui FABs: square, hard-edged, no pill shape -->
+    <style name="Widget.Mystify.Fab" parent="Widget.Material3.FloatingActionButton.Primary">
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Mystify.Zero</item>
+        <item name="backgroundTint">?attr/colorPrimary</item>
+        <item name="tint">?attr/colorOnPrimary</item>
+    </style>
+    <style name="Widget.Mystify.ExtendedFab" parent="Widget.Material3.ExtendedFloatingActionButton.Primary">
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Mystify.Zero</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:letterSpacing">0.05</item>
+        <item name="backgroundTint">?attr/colorPrimary</item>
+        <item name="android:textColor">?attr/colorOnPrimary</item>
+        <item name="iconTint">?attr/colorOnPrimary</item>
+    </style>
+
+    <!-- ── Base Karui theme (Nord tokens + shared component wiring) ── -->
     <style name="AppTheme.Karui" parent="Theme.Material3.Dark.NoActionBar">
         <item name="android:windowAnimationStyle">@style/NoAnimationWindow</item>
 
-        <!-- Ink background and flat surfaces -->
-        <item name="android:windowBackground">@color/karui_background</item>
-        <item name="android:colorBackground">@color/karui_background</item>
-        <item name="colorSurface">@color/karui_surface</item>
-        <item name="colorSurfaceVariant">@color/karui_surface_variant</item>
-        <item name="colorSurfaceContainer">@color/karui_surface</item>
-        <item name="colorSurfaceContainerHigh">@color/karui_surface_variant</item>
-        <item name="colorOnSurface">@color/karui_on_surface</item>
-        <item name="colorOnSurfaceVariant">@color/karui_on_surface_variant</item>
-        <item name="colorOnBackground">@color/karui_on_surface</item>
-        <item name="colorOutline">@color/karui_outline</item>
-        <item name="colorOutlineVariant">@color/karui_outline</item>
+        <item name="android:windowBackground">#2E3440</item>
+        <item name="android:colorBackground">#2E3440</item>
+        <item name="colorSurface">#3B4252</item>
+        <item name="colorSurfaceVariant">#434C5E</item>
+        <item name="colorSurfaceContainer">#3B4252</item>
+        <item name="colorSurfaceContainerHigh">#434C5E</item>
+        <item name="colorSurfaceContainerHighest">#434C5E</item>
+        <item name="colorSurfaceContainerLow">#363C4A</item>
+        <item name="colorSurfaceContainerLowest">#2A2F3A</item>
+        <item name="colorSurfaceDim">#2E3440</item>
+        <item name="colorSurfaceBright">#434C5E</item>
+        <item name="colorSurfaceInverse">#ECEFF4</item>
+        <item name="colorOnSurfaceInverse">#2E3440</item>
+        <item name="colorPrimaryInverse">#5E81AC</item>
+        <item name="colorError">#BF616A</item>
+        <item name="colorOnError">#2E3440</item>
+        <item name="colorErrorContainer">#4C566A</item>
+        <item name="colorOnErrorContainer">#BF616A</item>
+        <item name="colorOnSurface">#ECEFF4</item>
+        <item name="colorOnSurfaceVariant">#A7B1C2</item>
+        <item name="colorOnBackground">#ECEFF4</item>
+        <item name="colorPrimary">#88C0D0</item>
+        <item name="colorOnPrimary">#2E3440</item>
+        <item name="colorPrimaryContainer">#434C5E</item>
+        <item name="colorOnPrimaryContainer">#88C0D0</item>
+        <item name="colorSecondary">#88C0D0</item>
+        <item name="colorOnSecondary">#2E3440</item>
+        <item name="colorSecondaryContainer">#434C5E</item>
+        <item name="colorOnSecondaryContainer">#88C0D0</item>
+        <item name="colorTertiary">#B48EAD</item>
+        <item name="colorOutline">#88C0D0</item>
+        <item name="colorOutlineVariant">#4C566A</item>
+        <item name="android:colorAccent">#88C0D0</item>
+        <item name="colorAccent">#88C0D0</item>
+        <item name="android:colorControlActivated">#88C0D0</item>
+        <item name="colorControlActivated">#88C0D0</item>
+        <item name="colorControlHighlight">#434C5E</item>
 
-        <!-- Electric violet primary, neon cyan accent -->
-        <item name="colorPrimary">@color/accent_karui_primary</item>
-        <item name="colorOnPrimary">@android:color/white</item>
-        <item name="colorPrimaryContainer">@color/accent_karui_container</item>
-        <item name="colorOnPrimaryContainer">@color/karui_neon_cyan</item>
-        <item name="colorSecondary">@color/accent_karui_secondary</item>
-        <item name="colorOnSecondary">@android:color/black</item>
-        <item name="colorSecondaryContainer">@color/karui_surface_high</item>
-        <item name="colorOnSecondaryContainer">@color/karui_neon_cyan</item>
-        <item name="colorTertiary">@color/karui_neon_magenta</item>
-        <item name="android:colorAccent">@color/accent_karui_secondary</item>
-        <item name="colorAccent">@color/accent_karui_secondary</item>
-        <item name="android:colorControlActivated">@color/accent_karui_secondary</item>
-        <item name="colorControlActivated">@color/accent_karui_secondary</item>
-        <item name="colorControlHighlight">@color/accent_karui_primary</item>
+        <item name="shapeAppearanceCornerExtraSmall">@style/ShapeAppearance.Mystify.Zero</item>
+        <item name="shapeAppearanceCornerSmall">@style/ShapeAppearance.Mystify.Zero</item>
+        <item name="shapeAppearanceCornerMedium">@style/ShapeAppearance.Mystify.Zero</item>
+        <item name="shapeAppearanceCornerLarge">@style/ShapeAppearance.Mystify.Zero</item>
+        <item name="shapeAppearanceCornerExtraLarge">@style/ShapeAppearance.Mystify.Zero</item>
+        <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.Mystify.Zero</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.Mystify.Zero</item>
+        <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.Mystify.Zero</item>
 
-        <!-- Metro-flat squared tiles -->
-        <item name="shapeAppearanceCornerExtraSmall">@style/ShapeAppearance.Karui.Tile</item>
-        <item name="shapeAppearanceCornerSmall">@style/ShapeAppearance.Karui.Tile</item>
-        <item name="shapeAppearanceCornerMedium">@style/ShapeAppearance.Karui.Tile</item>
-        <item name="shapeAppearanceCornerLarge">@style/ShapeAppearance.Karui.Tile</item>
-        <item name="shapeAppearanceCornerExtraLarge">@style/ShapeAppearance.Karui.Tile</item>
+        <item name="materialButtonStyle">@style/Widget.Mystify.Button</item>
+        <item name="materialButtonOutlinedStyle">@style/Widget.Mystify.Button.Outlined</item>
+        <item name="materialButtonTextStyle">@style/Widget.Mystify.Button.Text</item>
+        <item name="materialCardViewStyle">@style/Widget.Mystify.Card</item>
+        <item name="chipStyle">@style/Widget.Mystify.Chip</item>
+        <item name="checkboxStyle">@style/Widget.Mystify.CheckBox</item>
+        <item name="floatingActionButtonStyle">@style/Widget.Mystify.Fab</item>
+        <item name="extendedFloatingActionButtonStyle">@style/Widget.Mystify.ExtendedFab</item>
+        <item name="toolbarStyle">@style/Widget.Mystify.Toolbar</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Mystify.Dialog</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.Mystify.BottomSheet</item>
 
-        <item name="android:statusBarColor">@color/karui_background</item>
-        <item name="android:navigationBarColor">@color/karui_background</item>
+        <item name="android:statusBarColor">#2E3440</item>
+        <item name="android:navigationBarColor">#2E3440</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
-
-        <item name="checkboxStyle">@style/Widget.App.CheckBox</item>
-        <item name="toolbarStyle">@style/Karui.Toolbar</item>
     </style>
 
+    <!-- ── Default Karui accent = Nord (alias of the base theme) ── -->
     <style name="AppTheme.AccentKarui" parent="AppTheme.Karui" />
-
-    <style name="AppTheme.AccentKarui.Amoled" parent="AppTheme.Karui">
+    <style name="AppTheme.AccentKarui.Amoled" parent="AppTheme.AccentKarui">
         <item name="android:windowBackground">@android:color/black</item>
         <item name="android:colorBackground">@android:color/black</item>
-        <item name="colorSurface">@android:color/black</item>
-        <item name="colorSurfaceVariant">@color/karui_surface</item>
+        <item name="colorSurface">#2E3440</item>
+        <item name="colorSurfaceContainer">#2E3440</item>
+        <item name="colorSurfaceContainerHigh">#3B4252</item>
+        <item name="android:statusBarColor">@android:color/black</item>
+        <item name="android:navigationBarColor">@android:color/black</item>
     </style>
 
-    <style name="Karui.Toolbar" parent="Widget.Material3.Toolbar">
-        <item name="titleTextColor">@color/karui_on_surface</item>
-        <item name="subtitleTextColor">@color/karui_neon_cyan</item>
-        <item name="android:elevation">0dp</item>
+    <!-- ── Palette presets ── -->
+    <style name="AppTheme.AccentKaruiGruvbox" parent="AppTheme.Karui">
+        <item name="android:windowBackground">#282828</item>
+        <item name="android:colorBackground">#282828</item>
+        <item name="colorSurface">#3C3836</item>
+        <item name="colorSurfaceVariant">#504945</item>
+        <item name="colorSurfaceContainer">#3C3836</item>
+        <item name="colorSurfaceContainerHigh">#504945</item>
+        <item name="colorSurfaceContainerHighest">#504945</item>
+        <item name="colorOnSurface">#EBDBB2</item>
+        <item name="colorOnSurfaceVariant">#BDAE93</item>
+        <item name="colorOnBackground">#EBDBB2</item>
+        <item name="colorPrimary">#FABD2F</item>
+        <item name="colorOnPrimary">#282828</item>
+        <item name="colorPrimaryContainer">#504945</item>
+        <item name="colorOnPrimaryContainer">#FABD2F</item>
+        <item name="colorSecondary">#FABD2F</item>
+        <item name="colorOnSecondary">#282828</item>
+        <item name="colorSecondaryContainer">#504945</item>
+        <item name="colorOnSecondaryContainer">#FABD2F</item>
+        <item name="colorOutline">#D79921</item>
+        <item name="colorOutlineVariant">#504945</item>
+        <item name="android:colorAccent">#FABD2F</item>
+        <item name="colorAccent">#FABD2F</item>
+        <item name="android:colorControlActivated">#FABD2F</item>
+        <item name="colorControlActivated">#FABD2F</item>
+        <item name="colorControlHighlight">#504945</item>
+        <item name="android:statusBarColor">#282828</item>
+        <item name="android:navigationBarColor">#282828</item>
     </style>
 
+    <style name="AppTheme.AccentKaruiGruvbox.Amoled" parent="AppTheme.AccentKaruiGruvbox">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:colorBackground">@android:color/black</item>
+        <item name="colorSurface">#282828</item>
+        <item name="colorSurfaceContainer">#282828</item>
+        <item name="colorSurfaceContainerHigh">#504945</item>
+    </style>
+
+    <style name="AppTheme.AccentKaruiCatppuccin" parent="AppTheme.Karui">
+        <item name="android:windowBackground">#1E1E2E</item>
+        <item name="android:colorBackground">#1E1E2E</item>
+        <item name="colorSurface">#313244</item>
+        <item name="colorSurfaceVariant">#45475A</item>
+        <item name="colorSurfaceContainer">#313244</item>
+        <item name="colorSurfaceContainerHigh">#45475A</item>
+        <item name="colorSurfaceContainerHighest">#45475A</item>
+        <item name="colorOnSurface">#CDD6F4</item>
+        <item name="colorOnSurfaceVariant">#A6ADC8</item>
+        <item name="colorOnBackground">#CDD6F4</item>
+        <item name="colorPrimary">#CBA6F7</item>
+        <item name="colorOnPrimary">#11111B</item>
+        <item name="colorPrimaryContainer">#45475A</item>
+        <item name="colorOnPrimaryContainer">#CBA6F7</item>
+        <item name="colorSecondary">#CBA6F7</item>
+        <item name="colorOnSecondary">#11111B</item>
+        <item name="colorSecondaryContainer">#45475A</item>
+        <item name="colorOnSecondaryContainer">#CBA6F7</item>
+        <item name="colorOutline">#CBA6F7</item>
+        <item name="colorOutlineVariant">#45475A</item>
+        <item name="android:colorAccent">#CBA6F7</item>
+        <item name="colorAccent">#CBA6F7</item>
+        <item name="android:colorControlActivated">#CBA6F7</item>
+        <item name="colorControlActivated">#CBA6F7</item>
+        <item name="colorControlHighlight">#45475A</item>
+        <item name="android:statusBarColor">#1E1E2E</item>
+        <item name="android:navigationBarColor">#1E1E2E</item>
+    </style>
+
+    <style name="AppTheme.AccentKaruiCatppuccin.Amoled" parent="AppTheme.AccentKaruiCatppuccin">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:colorBackground">@android:color/black</item>
+        <item name="colorSurface">#1E1E2E</item>
+        <item name="colorSurfaceContainer">#1E1E2E</item>
+        <item name="colorSurfaceContainerHigh">#45475A</item>
+    </style>
+
+    <style name="AppTheme.AccentKaruiTokyo" parent="AppTheme.Karui">
+        <item name="android:windowBackground">#1A1B26</item>
+        <item name="android:colorBackground">#1A1B26</item>
+        <item name="colorSurface">#24283C</item>
+        <item name="colorSurfaceVariant">#2F3549</item>
+        <item name="colorSurfaceContainer">#24283C</item>
+        <item name="colorSurfaceContainerHigh">#2F3549</item>
+        <item name="colorSurfaceContainerHighest">#2F3549</item>
+        <item name="colorOnSurface">#A9B1D6</item>
+        <item name="colorOnSurfaceVariant">#7A84A8</item>
+        <item name="colorOnBackground">#A9B1D6</item>
+        <item name="colorPrimary">#7AA2F7</item>
+        <item name="colorOnPrimary">#1D202F</item>
+        <item name="colorPrimaryContainer">#2F3549</item>
+        <item name="colorOnPrimaryContainer">#7AA2F7</item>
+        <item name="colorSecondary">#7AA2F7</item>
+        <item name="colorOnSecondary">#1D202F</item>
+        <item name="colorSecondaryContainer">#2F3549</item>
+        <item name="colorOnSecondaryContainer">#7AA2F7</item>
+        <item name="colorOutline">#7AA2F7</item>
+        <item name="colorOutlineVariant">#2F3549</item>
+        <item name="android:colorAccent">#7AA2F7</item>
+        <item name="colorAccent">#7AA2F7</item>
+        <item name="android:colorControlActivated">#7AA2F7</item>
+        <item name="colorControlActivated">#7AA2F7</item>
+        <item name="colorControlHighlight">#2F3549</item>
+        <item name="android:statusBarColor">#1A1B26</item>
+        <item name="android:navigationBarColor">#1A1B26</item>
+    </style>
+
+    <style name="AppTheme.AccentKaruiTokyo.Amoled" parent="AppTheme.AccentKaruiTokyo">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:colorBackground">@android:color/black</item>
+        <item name="colorSurface">#1A1B26</item>
+        <item name="colorSurfaceContainer">#1A1B26</item>
+        <item name="colorSurfaceContainerHigh">#2F3549</item>
+    </style>
+
+    <style name="AppTheme.AccentKaruiMonokai" parent="AppTheme.Karui">
+        <item name="android:windowBackground">#272822</item>
+        <item name="android:colorBackground">#272822</item>
+        <item name="colorSurface">#3E3D32</item>
+        <item name="colorSurfaceVariant">#4E4D42</item>
+        <item name="colorSurfaceContainer">#3E3D32</item>
+        <item name="colorSurfaceContainerHigh">#4E4D42</item>
+        <item name="colorSurfaceContainerHighest">#4E4D42</item>
+        <item name="colorOnSurface">#F8F8F2</item>
+        <item name="colorOnSurfaceVariant">#C8C8B8</item>
+        <item name="colorOnBackground">#F8F8F2</item>
+        <item name="colorPrimary">#FD971F</item>
+        <item name="colorOnPrimary">#272822</item>
+        <item name="colorPrimaryContainer">#4E4D42</item>
+        <item name="colorOnPrimaryContainer">#FD971F</item>
+        <item name="colorSecondary">#FD971F</item>
+        <item name="colorOnSecondary">#272822</item>
+        <item name="colorSecondaryContainer">#4E4D42</item>
+        <item name="colorOnSecondaryContainer">#FD971F</item>
+        <item name="colorOutline">#F92672</item>
+        <item name="colorOutlineVariant">#4E4D42</item>
+        <item name="android:colorAccent">#FD971F</item>
+        <item name="colorAccent">#FD971F</item>
+        <item name="android:colorControlActivated">#FD971F</item>
+        <item name="colorControlActivated">#FD971F</item>
+        <item name="colorControlHighlight">#4E4D42</item>
+        <item name="android:statusBarColor">#272822</item>
+        <item name="android:navigationBarColor">#272822</item>
+    </style>
+
+    <style name="AppTheme.AccentKaruiMonokai.Amoled" parent="AppTheme.AccentKaruiMonokai">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:colorBackground">@android:color/black</item>
+        <item name="colorSurface">#272822</item>
+        <item name="colorSurfaceContainer">#272822</item>
+        <item name="colorSurfaceContainerHigh">#4E4D42</item>
+    </style>
+
+    <style name="AppTheme.AccentKaruiCrt" parent="AppTheme.Karui">
+        <item name="android:windowBackground">#1A0F00</item>
+        <item name="android:colorBackground">#1A0F00</item>
+        <item name="colorSurface">#2B1A00</item>
+        <item name="colorSurfaceVariant">#3A2400</item>
+        <item name="colorSurfaceContainer">#2B1A00</item>
+        <item name="colorSurfaceContainerHigh">#3A2400</item>
+        <item name="colorSurfaceContainerHighest">#3A2400</item>
+        <item name="colorOnSurface">#FFB000</item>
+        <item name="colorOnSurfaceVariant">#C98A00</item>
+        <item name="colorOnBackground">#FFB000</item>
+        <item name="colorPrimary">#FFCC44</item>
+        <item name="colorOnPrimary">#1A0F00</item>
+        <item name="colorPrimaryContainer">#3A2400</item>
+        <item name="colorOnPrimaryContainer">#FFCC44</item>
+        <item name="colorSecondary">#FFCC44</item>
+        <item name="colorOnSecondary">#1A0F00</item>
+        <item name="colorSecondaryContainer">#3A2400</item>
+        <item name="colorOnSecondaryContainer">#FFCC44</item>
+        <item name="colorOutline">#FFB000</item>
+        <item name="colorOutlineVariant">#3A2400</item>
+        <item name="android:colorAccent">#FFCC44</item>
+        <item name="colorAccent">#FFCC44</item>
+        <item name="android:colorControlActivated">#FFCC44</item>
+        <item name="colorControlActivated">#FFCC44</item>
+        <item name="colorControlHighlight">#3A2400</item>
+        <item name="android:statusBarColor">#1A0F00</item>
+        <item name="android:navigationBarColor">#1A0F00</item>
+    </style>
+
+    <style name="AppTheme.AccentKaruiCrt.Amoled" parent="AppTheme.AccentKaruiCrt">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:colorBackground">@android:color/black</item>
+        <item name="colorSurface">#1A0F00</item>
+        <item name="colorSurfaceContainer">#1A0F00</item>
+        <item name="colorSurfaceContainerHigh">#3A2400</item>
+    </style>
+
+    <style name="AppTheme.AccentKaruiRosepine" parent="AppTheme.Karui">
+        <item name="android:windowBackground">#191724</item>
+        <item name="android:colorBackground">#191724</item>
+        <item name="colorSurface">#1F1D2E</item>
+        <item name="colorSurfaceVariant">#26233A</item>
+        <item name="colorSurfaceContainer">#1F1D2E</item>
+        <item name="colorSurfaceContainerHigh">#26233A</item>
+        <item name="colorSurfaceContainerHighest">#26233A</item>
+        <item name="colorOnSurface">#E0DEF4</item>
+        <item name="colorOnSurfaceVariant">#908CAA</item>
+        <item name="colorOnBackground">#E0DEF4</item>
+        <item name="colorPrimary">#EBBCBA</item>
+        <item name="colorOnPrimary">#191724</item>
+        <item name="colorPrimaryContainer">#26233A</item>
+        <item name="colorOnPrimaryContainer">#EBBCBA</item>
+        <item name="colorSecondary">#EBBCBA</item>
+        <item name="colorOnSecondary">#191724</item>
+        <item name="colorSecondaryContainer">#26233A</item>
+        <item name="colorOnSecondaryContainer">#EBBCBA</item>
+        <item name="colorOutline">#524F67</item>
+        <item name="colorOutlineVariant">#26233A</item>
+        <item name="android:colorAccent">#EBBCBA</item>
+        <item name="colorAccent">#EBBCBA</item>
+        <item name="android:colorControlActivated">#EBBCBA</item>
+        <item name="colorControlActivated">#EBBCBA</item>
+        <item name="colorControlHighlight">#26233A</item>
+        <item name="android:statusBarColor">#191724</item>
+        <item name="android:navigationBarColor">#191724</item>
+    </style>
+
+    <style name="AppTheme.AccentKaruiRosepine.Amoled" parent="AppTheme.AccentKaruiRosepine">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:colorBackground">@android:color/black</item>
+        <item name="colorSurface">#191724</item>
+        <item name="colorSurfaceContainer">#191724</item>
+        <item name="colorSurfaceContainerHigh">#26233A</item>
+    </style>
+
+    <style name="AppTheme.AccentKaruiEverforest" parent="AppTheme.Karui">
+        <item name="android:windowBackground">#2D353B</item>
+        <item name="android:colorBackground">#2D353B</item>
+        <item name="colorSurface">#3D484D</item>
+        <item name="colorSurfaceVariant">#475258</item>
+        <item name="colorSurfaceContainer">#3D484D</item>
+        <item name="colorSurfaceContainerHigh">#475258</item>
+        <item name="colorSurfaceContainerHighest">#475258</item>
+        <item name="colorOnSurface">#D3C6AA</item>
+        <item name="colorOnSurfaceVariant">#A6B0A0</item>
+        <item name="colorOnBackground">#D3C6AA</item>
+        <item name="colorPrimary">#A7C080</item>
+        <item name="colorOnPrimary">#232A2E</item>
+        <item name="colorPrimaryContainer">#475258</item>
+        <item name="colorOnPrimaryContainer">#A7C080</item>
+        <item name="colorSecondary">#A7C080</item>
+        <item name="colorOnSecondary">#232A2E</item>
+        <item name="colorSecondaryContainer">#475258</item>
+        <item name="colorOnSecondaryContainer">#A7C080</item>
+        <item name="colorOutline">#A7C080</item>
+        <item name="colorOutlineVariant">#475258</item>
+        <item name="android:colorAccent">#A7C080</item>
+        <item name="colorAccent">#A7C080</item>
+        <item name="android:colorControlActivated">#A7C080</item>
+        <item name="colorControlActivated">#A7C080</item>
+        <item name="colorControlHighlight">#475258</item>
+        <item name="android:statusBarColor">#2D353B</item>
+        <item name="android:navigationBarColor">#2D353B</item>
+    </style>
+
+    <style name="AppTheme.AccentKaruiEverforest.Amoled" parent="AppTheme.AccentKaruiEverforest">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:colorBackground">@android:color/black</item>
+        <item name="colorSurface">#2D353B</item>
+        <item name="colorSurfaceContainer">#2D353B</item>
+        <item name="colorSurfaceContainerHigh">#475258</item>
+    </style>
+
+
+
+    <style name="AppTheme.AccentKaruiSolarized" parent="AppTheme.Karui">
+        <item name="android:windowBackground">#002B36</item>
+        <item name="android:colorBackground">#002B36</item>
+        <item name="colorSurface">#073642</item>
+        <item name="colorSurfaceVariant">#0E4A57</item>
+        <item name="colorSurfaceContainer">#073642</item>
+        <item name="colorSurfaceContainerHigh">#0E4A57</item>
+        <item name="colorSurfaceContainerHighest">#0E4A57</item>
+        <item name="colorOnSurface">#EEE8D5</item>
+        <item name="colorOnSurfaceVariant">#93A1A1</item>
+        <item name="colorOnBackground">#EEE8D5</item>
+        <item name="colorPrimary">#B58900</item>
+        <item name="colorOnPrimary">#002B36</item>
+        <item name="colorPrimaryContainer">#0E4A57</item>
+        <item name="colorOnPrimaryContainer">#B58900</item>
+        <item name="colorSecondary">#B58900</item>
+        <item name="colorOnSecondary">#002B36</item>
+        <item name="colorSecondaryContainer">#0E4A57</item>
+        <item name="colorOnSecondaryContainer">#B58900</item>
+        <item name="colorOutline">#2AA198</item>
+        <item name="colorOutlineVariant">#0E4A57</item>
+        <item name="android:colorAccent">#B58900</item>
+        <item name="colorAccent">#B58900</item>
+        <item name="android:colorControlActivated">#B58900</item>
+        <item name="colorControlActivated">#B58900</item>
+        <item name="colorControlHighlight">#0E4A57</item>
+        <item name="android:statusBarColor">#002B36</item>
+        <item name="android:navigationBarColor">#002B36</item>
+    </style>
+
+    <style name="AppTheme.AccentKaruiSolarized.Amoled" parent="AppTheme.AccentKaruiSolarized">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:colorBackground">@android:color/black</item>
+        <item name="colorSurface">#002B36</item>
+        <item name="colorSurfaceContainer">#002B36</item>
+        <item name="colorSurfaceContainerHigh">#0E4A57</item>
+    </style>
+
+    <style name="AppTheme.AccentKaruiMonokaiPro" parent="AppTheme.Karui">
+        <item name="android:windowBackground">#2D2A2E</item>
+        <item name="android:colorBackground">#2D2A2E</item>
+        <item name="colorSurface">#403E41</item>
+        <item name="colorSurfaceVariant">#504D51</item>
+        <item name="colorSurfaceContainer">#403E41</item>
+        <item name="colorSurfaceContainerHigh">#504D51</item>
+        <item name="colorSurfaceContainerHighest">#504D51</item>
+        <item name="colorOnSurface">#FCFCFA</item>
+        <item name="colorOnSurfaceVariant">#B0ADAE</item>
+        <item name="colorOnBackground">#FCFCFA</item>
+        <item name="colorPrimary">#FFD866</item>
+        <item name="colorOnPrimary">#2D2A2E</item>
+        <item name="colorPrimaryContainer">#504D51</item>
+        <item name="colorOnPrimaryContainer">#FFD866</item>
+        <item name="colorSecondary">#FFD866</item>
+        <item name="colorOnSecondary">#2D2A2E</item>
+        <item name="colorSecondaryContainer">#504D51</item>
+        <item name="colorOnSecondaryContainer">#FFD866</item>
+        <item name="colorOutline">#5B595C</item>
+        <item name="colorOutlineVariant">#504D51</item>
+        <item name="android:colorAccent">#FFD866</item>
+        <item name="colorAccent">#FFD866</item>
+        <item name="android:colorControlActivated">#FFD866</item>
+        <item name="colorControlActivated">#FFD866</item>
+        <item name="colorControlHighlight">#504D51</item>
+        <item name="android:statusBarColor">#2D2A2E</item>
+        <item name="android:navigationBarColor">#2D2A2E</item>
+    </style>
+
+    <style name="AppTheme.AccentKaruiMonokaiPro.Amoled" parent="AppTheme.AccentKaruiMonokaiPro">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:colorBackground">@android:color/black</item>
+        <item name="colorSurface">#2D2A2E</item>
+        <item name="colorSurfaceContainer">#2D2A2E</item>
+        <item name="colorSurfaceContainerHigh">#504D51</item>
+    </style>
+
+    <style name="AppTheme.AccentKaruiZenburn" parent="AppTheme.Karui">
+        <item name="android:windowBackground">#3F3F3F</item>
+        <item name="android:colorBackground">#3F3F3F</item>
+        <item name="colorSurface">#4A4A4A</item>
+        <item name="colorSurfaceVariant">#575757</item>
+        <item name="colorSurfaceContainer">#4A4A4A</item>
+        <item name="colorSurfaceContainerHigh">#575757</item>
+        <item name="colorSurfaceContainerHighest">#575757</item>
+        <item name="colorOnSurface">#DCDCCC</item>
+        <item name="colorOnSurfaceVariant">#B0B0A0</item>
+        <item name="colorOnBackground">#DCDCCC</item>
+        <item name="colorPrimary">#F0DFAF</item>
+        <item name="colorOnPrimary">#3F3F3F</item>
+        <item name="colorPrimaryContainer">#575757</item>
+        <item name="colorOnPrimaryContainer">#F0DFAF</item>
+        <item name="colorSecondary">#F0DFAF</item>
+        <item name="colorOnSecondary">#3F3F3F</item>
+        <item name="colorSecondaryContainer">#575757</item>
+        <item name="colorOnSecondaryContainer">#F0DFAF</item>
+        <item name="colorOutline">#6B6B6B</item>
+        <item name="colorOutlineVariant">#575757</item>
+        <item name="android:colorAccent">#F0DFAF</item>
+        <item name="colorAccent">#F0DFAF</item>
+        <item name="android:colorControlActivated">#F0DFAF</item>
+        <item name="colorControlActivated">#F0DFAF</item>
+        <item name="colorControlHighlight">#575757</item>
+        <item name="android:statusBarColor">#3F3F3F</item>
+        <item name="android:navigationBarColor">#3F3F3F</item>
+    </style>
+
+    <style name="AppTheme.AccentKaruiZenburn.Amoled" parent="AppTheme.AccentKaruiZenburn">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:colorBackground">@android:color/black</item>
+        <item name="colorSurface">#3F3F3F</item>
+        <item name="colorSurfaceContainer">#3F3F3F</item>
+        <item name="colorSurfaceContainerHigh">#575757</item>
+    </style>
+
+    <style name="AppTheme.AccentKaruiGruvboxMaterial" parent="AppTheme.Karui">
+        <item name="android:windowBackground">#282828</item>
+        <item name="android:colorBackground">#282828</item>
+        <item name="colorSurface">#32302F</item>
+        <item name="colorSurfaceVariant">#3F3A36</item>
+        <item name="colorSurfaceContainer">#32302F</item>
+        <item name="colorSurfaceContainerHigh">#3F3A36</item>
+        <item name="colorSurfaceContainerHighest">#3F3A36</item>
+        <item name="colorOnSurface">#DDC7A1</item>
+        <item name="colorOnSurfaceVariant">#B8A98C</item>
+        <item name="colorOnBackground">#DDC7A1</item>
+        <item name="colorPrimary">#A9B665</item>
+        <item name="colorOnPrimary">#282828</item>
+        <item name="colorPrimaryContainer">#3F3A36</item>
+        <item name="colorOnPrimaryContainer">#A9B665</item>
+        <item name="colorSecondary">#A9B665</item>
+        <item name="colorOnSecondary">#282828</item>
+        <item name="colorSecondaryContainer">#3F3A36</item>
+        <item name="colorOnSecondaryContainer">#A9B665</item>
+        <item name="colorOutline">#6B6259</item>
+        <item name="colorOutlineVariant">#3F3A36</item>
+        <item name="android:colorAccent">#A9B665</item>
+        <item name="colorAccent">#A9B665</item>
+        <item name="android:colorControlActivated">#A9B665</item>
+        <item name="colorControlActivated">#A9B665</item>
+        <item name="colorControlHighlight">#3F3A36</item>
+        <item name="android:statusBarColor">#282828</item>
+        <item name="android:navigationBarColor">#282828</item>
+    </style>
+
+    <style name="AppTheme.AccentKaruiGruvboxMaterial.Amoled" parent="AppTheme.AccentKaruiGruvboxMaterial">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:colorBackground">@android:color/black</item>
+        <item name="colorSurface">#282828</item>
+        <item name="colorSurfaceContainer">#282828</item>
+        <item name="colorSurfaceContainerHigh">#3F3A36</item>
+    </style>
 </resources>

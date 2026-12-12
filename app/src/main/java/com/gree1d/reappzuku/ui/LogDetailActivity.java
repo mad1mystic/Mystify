@@ -916,7 +916,7 @@ public class LogDetailActivity extends BaseActivity {
                     empty.setText("—");
                     empty.setTextSize(14f);
                     empty.setPadding(0, Math.round(8 * dp), 0, Math.round(8 * dp));
-                    empty.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+                    empty.setTextColor(themeColor(com.google.android.material.R.attr.colorOnBackground));
                     container.addView(empty);
                 } else {
                     int accentRaw = sharedPreferences.getInt(KEY_ACCENT, ACCENT_SYSTEM);
@@ -960,7 +960,7 @@ public class LogDetailActivity extends BaseActivity {
                         TextView sourceTv = new TextView(this);
                         sourceTv.setText(source);
                         sourceTv.setTextSize(13f);
-                        sourceTv.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
+                        sourceTv.setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant));
 
                         row.addView(badgesRow);
                         row.addView(sourceTv);
@@ -975,7 +975,7 @@ public class LogDetailActivity extends BaseActivity {
                             divider.setLayoutParams(divLp);
                             divider.setBackgroundColor(
                                     androidx.core.graphics.ColorUtils.setAlphaComponent(
-                                            ContextCompat.getColor(this, R.color.text_primary), 30));
+                                            themeColor(com.google.android.material.R.attr.colorOnBackground), 30));
                             container.addView(divider);
                         }
                     }

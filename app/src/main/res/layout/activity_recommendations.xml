@@ -8,7 +8,7 @@
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        android:background="?attr/colorSurface"
+        android:background="@drawable/bg_karui_header"
         android:elevation="4dp" />
     <ScrollView
         android:layout_width="match_parent"
@@ -23,7 +23,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/recommendations_intro"
-                android:textColor="@color/text_secondary"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="13sp" />
             <TextView
                 android:id="@+id/recommendations_empty"
@@ -31,7 +31,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
                 android:text="@string/recommendations_empty"
-                android:textColor="@color/text_primary"
+                android:textColor="?attr/colorOnBackground"
                 android:textSize="15sp"
                 android:visibility="gone" />
             <LinearLayout

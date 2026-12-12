@@ -16,12 +16,12 @@
             android:layout_width="match_parent"
             android:layout_height="64dp"
             android:minHeight="64dp"
-            android:background="?attr/colorPrimary"
+            android:background="@drawable/bg_karui_header"
             android:elevation="4dp"
             android:theme="@style/AppTheme.AppBarOverlay"
             app:popupTheme="@style/AppTheme.PopupOverlay"
             app:title="@string/settings_title"
-            app:titleTextColor="@android:color/white" />
+            app:titleTextColor="?attr/colorOnSurface" />
     </com.google.android.material.appbar.AppBarLayout>
 
     <ScrollView
@@ -38,11 +38,11 @@
             android:padding="16dp">
 
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Material3.CardView.Outlined"
+                style="@style/Widget.Mystify.Card.Outlined"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp"
-                app:cardCornerRadius="16dp">
+                app:cardCornerRadius="0dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -89,21 +89,21 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/settings_shell_mode_title"
-                            android:textColor="@color/text_primary"
+                            android:textColor="?attr/colorOnBackground"
                             android:textSize="16sp" />
 
                         <TextView
                             android:id="@+id/text_shell_mode"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/text_secondary"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="12sp" />
 
                         <TextView
                             android:id="@+id/text_shell_mode_limits"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/text_secondary"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="12sp" />
                     </LinearLayout>
 
@@ -122,14 +122,14 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/settings_level_title"
-                            android:textColor="@color/text_primary"
+                            android:textColor="?attr/colorOnBackground"
                             android:textSize="16sp" />
 
                         <TextView
                             android:id="@+id/text_settings_level"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/text_secondary"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="12sp" />
                     </LinearLayout>
 
@@ -146,14 +146,14 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/settings_help_title"
-                            android:textColor="@color/text_primary"
+                            android:textColor="?attr/colorOnBackground"
                             android:textSize="16sp" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/settings_help_subtitle"
-                            android:textColor="@color/text_secondary"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="12sp" />
                     </LinearLayout>
 
@@ -161,11 +161,11 @@
             </com.google.android.material.card.MaterialCardView>
 
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Material3.CardView.Outlined"
+                style="@style/Widget.Mystify.Card.Outlined"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp"
-                app:cardCornerRadius="16dp">
+                app:cardCornerRadius="0dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -214,7 +214,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/settings_theme_title"
-                            android:textColor="@color/text_primary"
+                            android:textColor="?attr/colorOnBackground"
                             android:textSize="16sp" />
 
                         <TextView
@@ -222,7 +222,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/settings_theme_system"
-                            android:textColor="@color/text_secondary"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="12sp" />
                     </LinearLayout>
 
@@ -240,7 +240,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/settings_accent_title"
-                            android:textColor="@color/text_primary"
+                            android:textColor="?attr/colorOnBackground"
                             android:textSize="16sp" />
 
                         <TextView
@@ -248,7 +248,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/settings_accent_subtitle"
-                            android:textColor="@color/text_secondary"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="12sp" />
                     </LinearLayout>
 
@@ -274,7 +274,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/settings_accent_on_color_title"
-                                android:textColor="@color/text_primary"
+                                android:textColor="?attr/colorOnBackground"
                                 android:textSize="16sp" />
                         </LinearLayout>
 
@@ -282,7 +282,7 @@
                             android:id="@+id/text_accent_on_color"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/text_secondary"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="12sp" />
                     </LinearLayout>
 
@@ -300,14 +300,14 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/settings_notification_mode_title"
-                            android:textColor="@color/text_primary"
+                            android:textColor="?attr/colorOnBackground"
                             android:textSize="16sp" />
 
                         <TextView
                             android:id="@+id/text_notification_mode"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/text_secondary"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="12sp" />
                     </LinearLayout>
 
@@ -316,11 +316,11 @@
 
             <com.google.android.material.card.MaterialCardView
                         android:id="@+id/card_app_behavior"
-                style="@style/Widget.Material3.CardView.Outlined"
+                style="@style/Widget.Mystify.Card.Outlined"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp"
-                app:cardCornerRadius="16dp">
+                app:cardCornerRadius="0dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -363,7 +363,7 @@
                         android:paddingTop="4dp"
                         android:paddingBottom="4dp"
                         android:text="@string/settings_app_behavior_blocked"
-                        android:textColor="@color/text_secondary"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="12sp"
                         android:visibility="gone" />
 
@@ -387,7 +387,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/settings_on_demand_mode_title"
-                                android:textColor="@color/text_primary"
+                                android:textColor="?attr/colorOnBackground"
                                 android:textSize="16sp"
                                 android:textStyle="bold" />
 
@@ -396,7 +396,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:text="@string/settings_on_demand_mode_subtitle"
-                                android:textColor="@color/text_secondary"
+                                android:textColor="?attr/colorOnSurfaceVariant"
                                 android:textSize="12sp" />
                         </LinearLayout>
 
@@ -414,7 +414,7 @@
                         android:layout_height="wrap_content"
                         android:paddingHorizontal="8dp"
                         android:paddingBottom="8dp"
-                        android:textColor="@color/text_secondary"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="12sp"
                         android:accessibilityLiveRegion="polite"
                         android:visibility="gone" />
@@ -437,7 +437,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:text="@string/settings_app_behavior_advanced_show"
-                            android:textColor="@color/text_primary"
+                            android:textColor="?attr/colorOnBackground"
                             android:textSize="14sp" />
 
                         <TextView
@@ -446,7 +446,7 @@
                             android:layout_height="wrap_content"
                             android:importantForAccessibility="no"
                             android:text="▾"
-                            android:textColor="@color/text_secondary"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="18sp" />
                     </LinearLayout>
 
@@ -476,7 +476,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/settings_prevent_shizuku_autostart_title"
-                                    android:textColor="@color/text_primary"
+                                    android:textColor="?attr/colorOnBackground"
                                     android:textSize="16sp" />
     
                                 <TextView
@@ -484,7 +484,7 @@
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
                                     android:text="@string/settings_prevent_shizuku_autostart_subtitle"
-                                    android:textColor="@color/text_secondary"
+                                    android:textColor="?attr/colorOnSurfaceVariant"
                                     android:textSize="12sp" />
                             </LinearLayout>
     
@@ -516,7 +516,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/settings_exit_on_back_title"
-                                    android:textColor="@color/text_primary"
+                                    android:textColor="?attr/colorOnBackground"
                                     android:textSize="16sp" />
     
                                 <TextView
@@ -524,7 +524,7 @@
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
                                     android:text="@string/settings_exit_on_back_subtitle"
-                                    android:textColor="@color/text_secondary"
+                                    android:textColor="?attr/colorOnSurfaceVariant"
                                     android:textSize="12sp" />
                             </LinearLayout>
     
@@ -542,11 +542,11 @@
             </com.google.android.material.card.MaterialCardView>
 
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Material3.CardView.Outlined"
+                style="@style/Widget.Mystify.Card.Outlined"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp"
-                app:cardCornerRadius="16dp">
+                app:cardCornerRadius="0dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -600,14 +600,14 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/settings_background_service_title"
-                                android:textColor="@color/text_primary"
+                                android:textColor="?attr/colorOnBackground"
                                 android:textSize="16sp" />
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/settings_background_service_subtitle"
-                                android:textColor="@color/text_secondary"
+                                android:textColor="?attr/colorOnSurfaceVariant"
                                 android:textSize="12sp" />
                         </LinearLayout>
 
@@ -623,11 +623,11 @@
             </com.google.android.material.card.MaterialCardView>
 
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Material3.CardView.Outlined"
+                style="@style/Widget.Mystify.Card.Outlined"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp"
-                app:cardCornerRadius="16dp">
+                app:cardCornerRadius="0dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -682,14 +682,14 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/settings_periodic_kill_title"
-                                android:textColor="@color/text_primary"
+                                android:textColor="?attr/colorOnBackground"
                                 android:textSize="16sp" />
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/settings_periodic_kill_subtitle"
-                                android:textColor="@color/text_secondary"
+                                android:textColor="?attr/colorOnSurfaceVariant"
                                 android:textSize="12sp" />
                         </LinearLayout>
 
@@ -715,7 +715,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/settings_check_frequency_title"
-                            android:textColor="@color/text_primary"
+                            android:textColor="?attr/colorOnBackground"
                             android:textSize="16sp" />
 
                         <TextView
@@ -723,7 +723,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/settings_check_frequency_default"
-                            android:textColor="@color/text_secondary"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="12sp" />
                     </LinearLayout>
 
@@ -747,14 +747,14 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/settings_screen_lock_title"
-                                android:textColor="@color/text_primary"
+                                android:textColor="?attr/colorOnBackground"
                                 android:textSize="16sp" />
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/settings_screen_lock_subtitle"
-                                android:textColor="@color/text_secondary"
+                                android:textColor="?attr/colorOnSurfaceVariant"
                                 android:textSize="12sp" />
                         </LinearLayout>
 
@@ -785,14 +785,14 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/settings_ram_threshold_title"
-                                android:textColor="@color/text_primary"
+                                android:textColor="?attr/colorOnBackground"
                                 android:textSize="16sp" />
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/settings_ram_threshold_subtitle"
-                                android:textColor="@color/text_secondary"
+                                android:textColor="?attr/colorOnSurfaceVariant"
                                 android:textSize="12sp" />
                         </LinearLayout>
 
@@ -818,14 +818,14 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/settings_ram_threshold_limit_title"
-                            android:textColor="@color/text_primary"
+                            android:textColor="?attr/colorOnBackground"
                             android:textSize="16sp" />
 
                         <TextView
                             android:id="@+id/text_ram_threshold"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/text_secondary"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="12sp" />
                     </LinearLayout>
 
@@ -843,14 +843,14 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/settings_auto_kill_type_title"
-                            android:textColor="@color/text_primary"
+                            android:textColor="?attr/colorOnBackground"
                             android:textSize="16sp" />
 
                         <TextView
                             android:id="@+id/text_auto_kill_type"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/text_secondary"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="12sp" />
                     </LinearLayout>
 
@@ -874,14 +874,14 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/section_additional_scenarios"
-                            android:textColor="@color/text_primary"
+                            android:textColor="?attr/colorOnBackground"
                             android:textSize="16sp" />
 
                         <TextView
                             android:id="@+id/text_additional_scenarios_summary"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/text_secondary"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="12sp" />
 
                     </LinearLayout>
@@ -900,14 +900,14 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/first_run_title"
-                            android:textColor="@color/text_primary"
+                            android:textColor="?attr/colorOnBackground"
                             android:textSize="16sp" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/first_run_subtitle"
-                            android:textColor="@color/text_secondary"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="12sp" />
 
                     </LinearLayout>
@@ -926,14 +926,14 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/recommendations_title"
-                            android:textColor="@color/text_primary"
+                            android:textColor="?attr/colorOnBackground"
                             android:textSize="16sp" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/recommendations_subtitle"
-                            android:textColor="@color/text_secondary"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="12sp" />
 
                     </LinearLayout>
@@ -951,14 +951,14 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/new_app_setup_settings_title"
-                            android:textColor="@color/text_primary"
+                            android:textColor="?attr/colorOnBackground"
                             android:textSize="16sp" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/new_app_setup_settings_subtitle"
-                            android:textColor="@color/text_secondary"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="12sp" />
 
                     </LinearLayout>
@@ -976,7 +976,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/automation_schedules_title"
-                            android:textColor="@color/text_primary"
+                            android:textColor="?attr/colorOnBackground"
                             android:textSize="16sp" />
 
                         <TextView
@@ -984,7 +984,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/automation_schedules_subtitle"
-                            android:textColor="@color/text_secondary"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="12sp" />
 
                     </LinearLayout>
@@ -1002,14 +1002,14 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/settings_add_ram_shortcut_title"
-                            android:textColor="@color/text_primary"
+                            android:textColor="?attr/colorOnBackground"
                             android:textSize="16sp" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/settings_add_ram_shortcut_subtitle"
-                            android:textColor="@color/text_secondary"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="12sp" />
 
                     </LinearLayout>
@@ -1056,13 +1056,13 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/settings_background_restriction_title"
-                            android:textColor="@color/text_primary"
+                            android:textColor="?attr/colorOnBackground"
                             android:textSize="16sp" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="@string/settings_background_restriction_subtitle"                            android:textColor="@color/text_secondary"
+                            android:text="@string/settings_background_restriction_subtitle"                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="12sp" />
                     </LinearLayout>
 
@@ -1080,13 +1080,13 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/settings_reapply_restrictions_title"
-                            android:textColor="@color/text_primary"
+                            android:textColor="?attr/colorOnBackground"
                             android:textSize="16sp" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"                            android:text="@string/settings_reapply_restrictions_subtitle"
-                            android:textColor="@color/text_secondary"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="12sp" />
                     </LinearLayout>
 
@@ -1104,14 +1104,14 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/settings_restrictions_scheduler_title"
-                            android:textColor="@color/text_primary"
+                            android:textColor="?attr/colorOnBackground"
                             android:textSize="16sp" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/settings_restrictions_scheduler_subtitle"
-                            android:textColor="@color/text_secondary"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="12sp" />
                     </LinearLayout>
 
@@ -1139,14 +1139,14 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/settings_sleep_mode_title"
-                                android:textColor="@color/text_primary"
+                                android:textColor="?attr/colorOnBackground"
                                 android:textSize="16sp" />
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/settings_sleep_mode_subtitle"
-                                android:textColor="@color/text_secondary"
+                                android:textColor="?attr/colorOnSurfaceVariant"
                                 android:textSize="12sp" />
                         </LinearLayout>
 
@@ -1172,14 +1172,14 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/settings_sleep_mode_apps_title"
-                            android:textColor="@color/text_primary"
+                            android:textColor="?attr/colorOnBackground"
                             android:textSize="16sp" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/settings_sleep_mode_apps_subtitle"
-                            android:textColor="@color/text_secondary"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="12sp" />
                     </LinearLayout>
 
@@ -1197,7 +1197,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/settings_sleep_mode_delay_title"
-                            android:textColor="@color/text_primary"
+                            android:textColor="?attr/colorOnBackground"
                             android:textSize="16sp" />
 
                         <TextView
@@ -1205,7 +1205,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/settings_sleep_mode_delay_subtitle"
-                            android:textColor="@color/text_secondary"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="12sp" />
                     </LinearLayout>
 
@@ -1223,14 +1223,14 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/settings_clear_cache_title"
-                            android:textColor="@color/text_primary"
+                            android:textColor="?attr/colorOnBackground"
                             android:textSize="16sp" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/settings_clear_cache_subtitle"
-                            android:textColor="@color/text_secondary"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="12sp" />
                     </LinearLayout>
 
@@ -1248,14 +1248,14 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/settings_hidden_apps_title"
-                            android:textColor="@color/text_primary"
+                            android:textColor="?attr/colorOnBackground"
                             android:textSize="16sp" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/settings_hidden_apps_subtitle"
-                            android:textColor="@color/text_secondary"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="12sp" />
                     </LinearLayout>
 
@@ -1273,14 +1273,14 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/settings_backup_restore_title"
-                            android:textColor="@color/text_primary"
+                            android:textColor="?attr/colorOnBackground"
                             android:textSize="16sp" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/settings_backup_restore_subtitle"
-                            android:textColor="@color/text_secondary"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="12sp" />
                     </LinearLayout>
 
@@ -1288,11 +1288,11 @@
             </com.google.android.material.card.MaterialCardView>
 
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Material3.CardView.Outlined"
+                style="@style/Widget.Mystify.Card.Outlined"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp"
-                app:cardCornerRadius="16dp">
+                app:cardCornerRadius="0dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -1339,14 +1339,14 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/settings_source_code_title"
-                                android:textColor="@color/text_primary"
+                                android:textColor="?attr/colorOnBackground"
                                 android:textSize="16sp" />
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/settings_source_code_subtitle"
-                                android:textColor="@color/text_secondary"
+                                android:textColor="?attr/colorOnSurfaceVariant"
                                 android:textSize="12sp" />
                         </LinearLayout>
                     </LinearLayout>
@@ -1378,7 +1378,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/settings_check_updates_title"
-                                android:textColor="@color/text_primary"
+                                android:textColor="?attr/colorOnBackground"
                                 android:textSize="16sp" />
                         </LinearLayout>
                     </LinearLayout>
@@ -1410,14 +1410,14 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/settings_telegram_title"
-                                android:textColor="@color/text_primary"
+                                android:textColor="?attr/colorOnBackground"
                                 android:textSize="16sp" />
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/settings_telegram_subtitle"
-                                android:textColor="@color/text_secondary"
+                                android:textColor="?attr/colorOnSurfaceVariant"
                                 android:textSize="12sp" />
                         </LinearLayout>
                     </LinearLayout>
@@ -1449,7 +1449,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/special_thanks_title"
-                                android:textColor="@color/text_primary"
+                                android:textColor="?attr/colorOnBackground"
                                 android:textSize="16sp" />
                         </LinearLayout>
                     </LinearLayout>
@@ -1467,7 +1467,7 @@
                 android:gravity="center"
                 android:paddingVertical="24dp"
                 android:text="@string/app_name"
-                android:textColor="@color/text_secondary"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="12sp" />
 
         </LinearLayout>

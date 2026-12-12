@@ -1439,7 +1439,7 @@ public class MainActivity extends BaseActivity {
 
         TextView policyFilterTitle = new TextView(this);
         policyFilterTitle.setText(R.string.policy_filter_section_title);
-        policyFilterTitle.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
+        policyFilterTitle.setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant));
         policyFilterTitle.setTextSize(13);
         policyFilterTitle.setPadding(dp16, dp8, dp16, dp8);
         root.addView(policyFilterTitle);

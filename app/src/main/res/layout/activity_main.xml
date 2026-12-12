@@ -18,8 +18,8 @@
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            android:background="?attr/colorPrimary"
-            app:titleTextColor="@android:color/white"
+            android:background="@drawable/bg_karui_header"
+            app:titleTextColor="?attr/colorOnSurface"
             app:popupTheme="@style/AppTheme.PopupOverlay" />
 
     </com.google.android.material.appbar.AppBarLayout>
@@ -51,7 +51,7 @@
                 android:paddingEnd="8dp"
                 android:paddingTop="4dp"
                 android:paddingBottom="4dp"
-                android:textColor="@color/text_primary"
+                android:textColor="?attr/colorOnBackground"
                 android:textSize="18sp" />
 
             <com.google.android.material.button.MaterialButton
@@ -59,13 +59,13 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/scan_button_label"
-                android:textColor="@color/text_primary"
+                android:textColor="?attr/colorOnBackground"
                 android:textSize="14sp"
                 app:icon="@drawable/ic_scan"
                 app:iconSize="18dp"
                 app:iconGravity="textStart"
-                app:iconTint="@color/text_primary"
-                app:rippleColor="@color/text_primary"
+                app:iconTint="?attr/colorOnBackground"
+                app:rippleColor="?attr/colorOnBackground"
                 style="@style/Widget.Material3.Button.TextButton" />
 
         </LinearLayout>
@@ -86,7 +86,7 @@
                 android:layout_gravity="center_vertical"
                 android:paddingStart="8dp"
                 android:paddingEnd="6dp"
-                android:textColor="@color/text_primary"
+                android:textColor="?attr/colorOnBackground"
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
@@ -172,7 +172,7 @@
             android:paddingStart="24dp"
             android:paddingEnd="24dp"
             android:gravity="center"
-            android:textColor="@color/text_secondary"
+            android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="16sp"
             android:visibility="gone"
             android:importantForAccessibility="yes"

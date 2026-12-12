@@ -636,15 +636,9 @@ abstract class SettingsActivityDialogs extends BaseActivity {
     protected void showAccentDialog() {
         int currentAccent = getSharedPreferences().getInt(KEY_ACCENT, ACCENT_INDIGO);
 
-        String[] builtinLabels = getResources().getStringArray(R.array.settings_accent_labels);
-        String[] allLabels = new String[builtinLabels.length + 1];
-        allLabels[0] = builtinLabels[0];
-        allLabels[1] = getString(R.string.settings_accent_custom_label);
-        System.arraycopy(builtinLabels, 1, allLabels, 2, builtinLabels.length - 1);
-
-        int selectedIndex = (currentAccent == ACCENT_SYSTEM) ? 0
-                : (currentAccent == ACCENT_CUSTOM) ? 1
-                : currentAccent + 1;
+        // Single source of truth: legacy accents + the Karui theme family.
+        final int[] accentValues = com.gree1d.reappzuku.core.AccentCatalog.values();
+        final int selectedIndex = com.gree1d.reappzuku.core.AccentCatalog.indexOf(currentAccent);
 
         android.view.View view = getLayoutInflater().inflate(R.layout.dialog_single_choice, null);
         android.widget.TextView titleView = view.findViewById(R.id.single_choice_title);
@@ -660,9 +654,12 @@ abstract class SettingsActivityDialogs extends BaseActivity {
         final AlertDialog[] dialogRef = {null};
 
         int dp12 = (int) (getResources().getDisplayMetrics().density * 12);
-        for (int i = 0; i < allLabels.length; i++) {
+        for (int i = 0; i < accentValues.length; i++) {
+            final int accentValue = accentValues[i];
             android.widget.RadioButton rb = new android.widget.RadioButton(this);
-            rb.setText(allLabels[i]);
+            rb.setText(accentValue == ACCENT_CUSTOM
+                    ? getString(R.string.settings_accent_custom_label)
+                    : com.gree1d.reappzuku.core.AccentCatalog.label(this, accentValue));
             rb.setId(1000 + i);
             rb.setPadding(dp12, dp12, dp12, dp12);
             android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(
@@ -670,7 +667,7 @@ abstract class SettingsActivityDialogs extends BaseActivity {
                     android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
             rb.setLayoutParams(lp);
             if (tint != null) rb.setButtonTintList(tint);
-            if (i == 1) {
+            if (accentValue == ACCENT_CUSTOM) {
                 rb.setOnClickListener(v -> {
                     if (rb.getId() == group.getCheckedRadioButtonId()) {
                         openCustomColorPicker(dialogRef[0]);
@@ -692,19 +689,20 @@ abstract class SettingsActivityDialogs extends BaseActivity {
         group.setOnCheckedChangeListener((g, checkedId) -> {
             if (!userInteracted[0] || checkedId == -1) return;
             int which = checkedId - 1000;
-            if (which == 0) {
+            if (which < 0 || which >= accentValues.length) return;
+            int value = accentValues[which];
+            if (value == ACCENT_SYSTEM) {
                 getSharedPreferences().edit().putInt(KEY_ACCENT, ACCENT_SYSTEM).apply();
                 updateAccentText(ACCENT_SYSTEM);
                 updateOnColorLayoutVisibility(ACCENT_SYSTEM);
                 dialog.dismiss();
                 recreate();
-            } else if (which == 1) {
+            } else if (value == ACCENT_CUSTOM) {
                 openCustomColorPicker(dialog);
             } else {
-                int accentValue = which - 1;
-                getSharedPreferences().edit().putInt(KEY_ACCENT, accentValue).apply();
-                updateAccentText(accentValue);
-                updateOnColorLayoutVisibility(accentValue);
+                getSharedPreferences().edit().putInt(KEY_ACCENT, value).apply();
+                updateAccentText(value);
+                updateOnColorLayoutVisibility(value);
                 dialog.dismiss();
                 recreate();
             }
@@ -1201,7 +1199,7 @@ protected void showSpecialThanksDialog() {
 
         TextView textView = new TextView(this);
         textView.setText(sb.toString().trim());
-        textView.setTextColor(getColor(R.color.text_primary));
+        textView.setTextColor(themeColor(com.google.android.material.R.attr.colorOnBackground));
         textView.setTextSize(16f);
         int paddingH = (int) (24 * getResources().getDisplayMetrics().density);
         int paddingV = (int) (16 * getResources().getDisplayMetrics().density);

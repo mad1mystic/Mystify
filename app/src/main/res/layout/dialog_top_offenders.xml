@@ -27,7 +27,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="8dp"
-        android:textColor="@color/text_secondary"
+        android:textColor="?attr/colorOnSurfaceVariant"
         android:textSize="12sp" />
 
     <FrameLayout
@@ -38,7 +38,7 @@
             android:id="@+id/top_offenders_list"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:divider="@color/divider_color"
+            android:divider="?attr/colorOutline"
             android:dividerHeight="1dp" />
 
         <TextView
@@ -47,7 +47,7 @@
             android:layout_height="match_parent"
             android:gravity="center"
             android:text="@string/stats_top_offenders_empty"
-            android:textColor="@color/text_secondary"
+            android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="13sp"
             android:visibility="gone" />
 
