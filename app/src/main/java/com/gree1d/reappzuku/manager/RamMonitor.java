@@ -95,20 +95,9 @@ public class RamMonitor {
                         if (ramInfo != null && ramInfo.totalMb > 0) {
                             if (barNeedsUpdate(shownUsedMb, ramInfo.usedMb, ramInfo.totalMb)) {
                                 ramUsageBar.setMax((int) ramInfo.totalMb);
-                                // Ease the first fill with the shared Karui curve; later
-                                // steps stay instant (each animated step costs frames).
-                                if (shownUsedMb < 0) {
-                                    final int target = (int) ramInfo.usedMb;
-                                    android.animation.ValueAnimator fill =
-                                            android.animation.ValueAnimator.ofInt(0, target);
-                                    fill.setDuration(450);
-                                    fill.setInterpolator(KaruiAnim.EASE_OUT);
-                                    fill.addUpdateListener(a ->
-                                            ramUsageBar.setProgress((Integer) a.getAnimatedValue(), false));
-                                    fill.start();
-                                } else {
-                                    ramUsageBar.setProgress((int) ramInfo.usedMb, false);
-                                }
+                                // Animated when the bar first fills. A later step of a few
+                                // pixels rendered some 70 frames for a move nobody can follow.
+                                ramUsageBar.setProgress((int) ramInfo.usedMb, shownUsedMb < 0);
                                 shownUsedMb = ramInfo.usedMb;
                             }
                             ramUsageText.setText(context.getString(R.string.ram_usage,
