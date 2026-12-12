@@ -1069,10 +1069,8 @@ public class MainActivity extends BaseActivity {
             }
         }
 
-        if (finished) {
-            hasCompletedAppLoad = true;
-            lastLoadFinishedAt = SystemClock.elapsedRealtime();
-        }
+        if (finished) hasCompletedAppLoad = true;
+        if (finished) lastLoadFinishedAt = SystemClock.elapsedRealtime();
         filterApps(currentSearchQuery);
         binding.runningApps.setText(getString(R.string.main_active_apps_count, fullAppsList.size()));
         if (finished) {
