@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 9 and newer: the card shadow is drawn in the accent colour, which is the glow. -->
+    <style name="Widget.App.NeonCard" parent="Widget.App.NeonCardBase">
+        <item name="android:outlineSpotShadowColor">?attr/colorPrimary</item>
+        <item name="android:outlineAmbientShadowColor">?attr/colorPrimary</item>
+    </style>
+</resources>
