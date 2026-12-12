@@ -333,9 +333,9 @@ public class SettingsActivity extends SettingsActivityDialogs
     }
 
     private void setupBottomNavigation() {
-        binding.bottomNavigation.navIconMain.setSelected(false);
-        binding.bottomNavigation.navIconSettings.setSelected(true);
-        binding.bottomNavigation.navIconStatistics.setSelected(false);
+        binding.bottomNavigation.navBtnMain.setSelected(false); binding.bottomNavigation.navTextMain.setSelected(false);
+        binding.bottomNavigation.navBtnSettings.setSelected(true); binding.bottomNavigation.navTextSettings.setSelected(true);
+        binding.bottomNavigation.navBtnStatistics.setSelected(false); binding.bottomNavigation.navTextStatistics.setSelected(false);
         binding.bottomNavigation.navBtnMain.setOnClickListener(v -> {
             Intent intent = new Intent(this, MainActivity.class);
             intent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);

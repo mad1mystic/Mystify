@@ -301,9 +301,9 @@ public class MainActivity extends BaseActivity {
     }
 
     private void setupBottomNavigation() {
-        binding.bottomNavigation.navIconMain.setSelected(true);
-        binding.bottomNavigation.navIconSettings.setSelected(false);
-        binding.bottomNavigation.navIconStatistics.setSelected(false);
+        binding.bottomNavigation.navBtnMain.setSelected(true); binding.bottomNavigation.navTextMain.setSelected(true);
+        binding.bottomNavigation.navBtnSettings.setSelected(false); binding.bottomNavigation.navTextSettings.setSelected(false);
+        binding.bottomNavigation.navBtnStatistics.setSelected(false); binding.bottomNavigation.navTextStatistics.setSelected(false);
         binding.bottomNavigation.navBtnMain.setOnClickListener(v -> {});
         binding.bottomNavigation.navBtnSettings.setOnClickListener(v -> {
             startActivity(new Intent(this, SettingsActivity.class));
@@ -314,9 +314,8 @@ public class MainActivity extends BaseActivity {
             finish();
         });
 
-        FocusHighlightUtil.apply(binding.bottomNavigation.navBtnMain, 8, 2);
-        FocusHighlightUtil.apply(binding.bottomNavigation.navBtnSettings, 8, 2);
-        FocusHighlightUtil.apply(binding.bottomNavigation.navBtnStatistics, 8, 2);
+        // Karui text tabs provide their own square indicator/ripple; do not
+        // let the generic focus highlight replace that background.
 
         applyNavBarInsets(binding.bottomNavigation.getRoot());
     }

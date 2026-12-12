@@ -1,106 +1,109 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    Karui bottom navigation: text-only tabs, no icons.
+    Active tab = accent-coloured uppercase label inside a square
+    accent-bordered block (@drawable/nav_indicator + @color/nav_text_color).
+-->
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="horizontal"
-    android:background="?android:attr/colorBackground"
-    android:elevation="8dp">
+    android:background="@drawable/bg_karui_footer"
+    android:elevation="0dp"
+    android:paddingTop="2dp">
 
     <LinearLayout
         android:id="@+id/nav_btn_main"
         android:layout_width="0dp"
-        android:layout_height="64dp"
+        android:layout_height="60dp"
         android:layout_weight="1"
+        android:layout_marginStart="8dp"
+        android:layout_marginEnd="4dp"
+        android:layout_marginTop="6dp"
+        android:layout_marginBottom="6dp"
         android:orientation="vertical"
         android:gravity="center"
+        android:background="@drawable/nav_indicator"
+        android:foreground="?attr/selectableItemBackgroundBorderless"
         android:clickable="true"
         android:focusable="true"
         android:focusableInTouchMode="false"
         android:nextFocusRight="@id/nav_btn_settings">
-
-        <ImageView
-            android:id="@+id/nav_icon_main"
-            android:layout_width="56dp"
-            android:layout_height="32dp"
-            android:src="@drawable/ic_main"
-            android:padding="4dp"
-            android:background="@drawable/nav_indicator"
-            android:contentDescription="@null" />
 
         <TextView
             android:id="@+id/nav_text_main"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/nav_main"
-            android:textSize="12sp"
-            android:layout_marginTop="2dp"
-            android:textColor="?attr/colorOnSurfaceVariant" />
+            android:textAllCaps="true"
+            android:textStyle="bold"
+            android:letterSpacing="0.08"
+            android:textSize="16sp"
+            android:textColor="@color/nav_text_color" />
 
     </LinearLayout>
 
     <LinearLayout
         android:id="@+id/nav_btn_settings"
         android:layout_width="0dp"
-        android:layout_height="64dp"
+        android:layout_height="60dp"
         android:layout_weight="1"
+        android:layout_marginStart="4dp"
+        android:layout_marginEnd="4dp"
+        android:layout_marginTop="6dp"
+        android:layout_marginBottom="6dp"
         android:orientation="vertical"
         android:gravity="center"
+        android:background="@drawable/nav_indicator"
+        android:foreground="?attr/selectableItemBackgroundBorderless"
         android:clickable="true"
         android:focusable="true"
         android:focusableInTouchMode="false"
         android:nextFocusLeft="@id/nav_btn_main"
         android:nextFocusRight="@id/nav_btn_statistics">
 
-        <ImageView
-            android:id="@+id/nav_icon_settings"
-            android:layout_width="56dp"
-            android:layout_height="32dp"
-            android:src="@drawable/ic_settings"
-            android:padding="4dp"
-            android:background="@drawable/nav_indicator"
-            android:contentDescription="@null" />
-
         <TextView
             android:id="@+id/nav_text_settings"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/nav_settings"
-            android:textSize="12sp"
-            android:layout_marginTop="2dp"
-            android:textColor="?attr/colorOnSurfaceVariant" />
+            android:textAllCaps="true"
+            android:textStyle="bold"
+            android:letterSpacing="0.08"
+            android:textSize="16sp"
+            android:textColor="@color/nav_text_color" />
 
     </LinearLayout>
 
     <LinearLayout
         android:id="@+id/nav_btn_statistics"
         android:layout_width="0dp"
-        android:layout_height="64dp"
+        android:layout_height="60dp"
         android:layout_weight="1"
+        android:layout_marginStart="4dp"
+        android:layout_marginEnd="8dp"
+        android:layout_marginTop="6dp"
+        android:layout_marginBottom="6dp"
         android:orientation="vertical"
         android:gravity="center"
+        android:background="@drawable/nav_indicator"
+        android:foreground="?attr/selectableItemBackgroundBorderless"
         android:clickable="true"
         android:focusable="true"
         android:focusableInTouchMode="false"
         android:nextFocusLeft="@id/nav_btn_settings">
-
-        <ImageView
-            android:id="@+id/nav_icon_statistics"
-            android:layout_width="56dp"
-            android:layout_height="32dp"
-            android:src="@drawable/ic_stats"
-            android:padding="4dp"
-            android:background="@drawable/nav_indicator"
-            android:contentDescription="@null" />
 
         <TextView
             android:id="@+id/nav_text_statistics"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/nav_statistics"
-            android:textSize="12sp"
-            android:layout_marginTop="2dp"
-            android:textColor="?attr/colorOnSurfaceVariant" />
+            android:textAllCaps="true"
+            android:textStyle="bold"
+            android:letterSpacing="0.08"
+            android:textSize="16sp"
+            android:textColor="@color/nav_text_color" />
 
     </LinearLayout>
 

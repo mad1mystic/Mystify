@@ -13,6 +13,7 @@ public final class PreferenceKeys {
     public static final String KEY_ACCENT_ON_COLOR = "accent_on_color";
     // One-time Mystify branding migration (Karui neon default theme).
     public static final String KEY_MYSTIFY_THEME_INIT = "mystify_theme_init_v1";
+    public static final String KEY_MYSTIFY_OPEN_SECTION = "mystify_open_section";
     
     // App Lists
     public static final String KEY_HIDDEN_APPS = "hidden_apps";

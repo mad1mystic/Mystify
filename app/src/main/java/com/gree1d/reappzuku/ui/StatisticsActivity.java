@@ -139,9 +139,9 @@ public class StatisticsActivity extends BaseActivity {
     }
 
     private void setupBottomNavigation() {
-        binding.bottomNavigation.navIconMain.setSelected(false);
-        binding.bottomNavigation.navIconSettings.setSelected(false);
-        binding.bottomNavigation.navIconStatistics.setSelected(true);
+        binding.bottomNavigation.navBtnMain.setSelected(false); binding.bottomNavigation.navTextMain.setSelected(false);
+        binding.bottomNavigation.navBtnSettings.setSelected(false); binding.bottomNavigation.navTextSettings.setSelected(false);
+        binding.bottomNavigation.navBtnStatistics.setSelected(true); binding.bottomNavigation.navTextStatistics.setSelected(true);
         binding.bottomNavigation.navBtnMain.setOnClickListener(v -> {
             Intent intent = new Intent(this, MainActivity.class);
             intent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);

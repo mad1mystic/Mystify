@@ -1061,4 +1061,22 @@
 
     <string name="badge_persistent">Persistent</string>
     <string name="filter_app_icon_content_description">App icon</string>
+
+    <!-- Mystify super-app sections -->
+    <string name="section_karui_title" translatable="false">KARUI</string>
+    <string name="section_karui_subtitle">notes · tasks · calendar</string>
+    <string name="section_plainer_title" translatable="false">PLAINER</string>
+    <string name="section_plainer_subtitle">clean links before sharing</string>
+    <string name="section_expand">Expand section</string>
+    <string name="section_collapse">Collapse section</string>
+    <string name="karui_module_notes">Notes</string>
+    <string name="karui_module_tasks">Tasks</string>
+    <string name="karui_module_calendar">Calendar</string>
+    <string name="karui_module_pomodoro">Pomodoro</string>
+    <string name="karui_module_qr">QR scan</string>
+    <string name="karui_module_clock">Clock</string>
+    <string name="karui_module_coming_soon">%1$s arrives in the Karui port.</string>
+    <string name="plainer_intro">Strips tracking parameters from a link before you open or share it.</string>
+    <string name="plainer_open">Open Plainer</string>
+    <string name="plainer_coming_soon">Plainer is wired to the section shell; its cleaner lands in the next port.</string>
 </resources>

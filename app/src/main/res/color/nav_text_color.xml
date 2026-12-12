@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Karui bottom-nav text: accent when selected, muted otherwise. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:color="?attr/colorPrimary"
+        android:state_selected="true" />
+    <item android:color="?attr/colorOnSurfaceVariant" />
+</selector>

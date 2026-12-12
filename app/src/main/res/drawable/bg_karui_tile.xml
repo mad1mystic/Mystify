@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Karui tile: square, 2dp accent border, flat surface, accent ripple. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="#3388C0D0">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="?attr/colorSurfaceVariant" />
+            <corners android:radius="0dp" />
+            <stroke
+                android:width="2dp"
+                android:color="?attr/colorOutline" />
+        </shape>
+    </item>
+</ripple>

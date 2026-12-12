@@ -7,6 +7,8 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.view.View;
 
+import com.google.android.material.color.MaterialColors;
+
 public final class FocusHighlightUtil {
 
     private static final int COLOR_DARK_THEME  = 0xFFC9A6F7;
@@ -20,21 +22,25 @@ public final class FocusHighlightUtil {
 
     public static void apply(View view, int cornerRadiusDp, int strokeWidthDp) {
         Context context = view.getContext();
-        int focusColor = isNightMode(context) ? COLOR_DARK_THEME : COLOR_LIGHT_THEME;
+        // Karui geometry is square everywhere: ignore legacy radii (e.g. 20dp
+        // on the row kill button) and use the active theme accent, not a
+        // fixed violet, so every palette preset recolours focus correctly.
+        int fallback = isNightMode(context) ? COLOR_DARK_THEME : COLOR_LIGHT_THEME;
+        int focusColor = MaterialColors.getColor(
+                context, com.google.android.material.R.attr.colorPrimary, fallback);
 
         float density = context.getResources().getDisplayMetrics().density;
-        int cornerRadiusPx = (int) (cornerRadiusDp * density);
         int strokeWidthPx = (int) (strokeWidthDp * density);
 
         GradientDrawable focused = new GradientDrawable();
         focused.setShape(GradientDrawable.RECTANGLE);
-        focused.setCornerRadius(cornerRadiusPx);
+        focused.setCornerRadius(0f);
         focused.setStroke(strokeWidthPx, focusColor);
         focused.setColor((focusColor & 0x00FFFFFF) | 0x22000000);
 
         GradientDrawable defaultState = new GradientDrawable();
         defaultState.setShape(GradientDrawable.RECTANGLE);
-        defaultState.setCornerRadius(cornerRadiusPx);
+        defaultState.setCornerRadius(0f);
         defaultState.setColor(Color.TRANSPARENT);
 
         StateListDrawable stateList = new StateListDrawable();
