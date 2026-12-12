@@ -94,6 +94,9 @@ public class App extends Application {
             return;
         }
 
+        // Mystify branding: adopt the Karui neon theme once for existing installs.
+        MystifyTheme.ensureDefaults(this);
+
         // Reconcile App Behavior whenever the normal process starts (including
         // upgrades from builds that predate the configurable option).
         BackgroundWorkPolicy.enforceCompatibleBehavior(this);
@@ -118,7 +121,13 @@ public class App extends Application {
         };
 
 
-        DynamicColors.applyToActivitiesIfAvailable(this);
+        // Dynamic (wallpaper) colors would override the explicit Karui palette.
+        // Only let the system harmonize the default system-accent theme.
+        int currentAccent = getSharedPreferences(PreferenceKeys.PREFERENCES_NAME, Context.MODE_PRIVATE)
+                .getInt(PreferenceKeys.KEY_ACCENT, AppConstants.ACCENT_SYSTEM);
+        if (currentAccent == AppConstants.ACCENT_SYSTEM) {
+            DynamicColors.applyToActivitiesIfAvailable(this);
+        }
 
         // The Binder is delivered to :shizuku. Pull it into the normal process
         // only when ReAppzuku itself is actually launched.

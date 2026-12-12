@@ -465,4 +465,78 @@
         <item name="cornerSizeBottomRight">0dp</item>
     </style>
 
+    <!-- ═══════════════════════════════════════════════════════════════════
+         Mystify / Karui neon theme.
+         Inspired by Karui's system-24 / Windows Mobile design language:
+         near-black ink, flat squared tiles, electric violet primary and a
+         neon cyan secondary. No blur, no translucent frosted surfaces.
+         ═══════════════════════════════════════════════════════════════════ -->
+    <style name="ShapeAppearance.Karui.Tile" parent="ShapeAppearance.Material3.Corner.ExtraSmall">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">3dp</item>
+    </style>
+
+    <style name="AppTheme.Karui" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:windowAnimationStyle">@style/NoAnimationWindow</item>
+
+        <!-- Ink background and flat surfaces -->
+        <item name="android:windowBackground">@color/karui_background</item>
+        <item name="android:colorBackground">@color/karui_background</item>
+        <item name="colorSurface">@color/karui_surface</item>
+        <item name="colorSurfaceVariant">@color/karui_surface_variant</item>
+        <item name="colorSurfaceContainer">@color/karui_surface</item>
+        <item name="colorSurfaceContainerHigh">@color/karui_surface_variant</item>
+        <item name="colorOnSurface">@color/karui_on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/karui_on_surface_variant</item>
+        <item name="colorOnBackground">@color/karui_on_surface</item>
+        <item name="colorOutline">@color/karui_outline</item>
+        <item name="colorOutlineVariant">@color/karui_outline</item>
+
+        <!-- Electric violet primary, neon cyan accent -->
+        <item name="colorPrimary">@color/accent_karui_primary</item>
+        <item name="colorOnPrimary">@android:color/white</item>
+        <item name="colorPrimaryContainer">@color/accent_karui_container</item>
+        <item name="colorOnPrimaryContainer">@color/karui_neon_cyan</item>
+        <item name="colorSecondary">@color/accent_karui_secondary</item>
+        <item name="colorOnSecondary">@android:color/black</item>
+        <item name="colorSecondaryContainer">@color/karui_surface_high</item>
+        <item name="colorOnSecondaryContainer">@color/karui_neon_cyan</item>
+        <item name="colorTertiary">@color/karui_neon_magenta</item>
+        <item name="android:colorAccent">@color/accent_karui_secondary</item>
+        <item name="colorAccent">@color/accent_karui_secondary</item>
+        <item name="android:colorControlActivated">@color/accent_karui_secondary</item>
+        <item name="colorControlActivated">@color/accent_karui_secondary</item>
+        <item name="colorControlHighlight">@color/accent_karui_primary</item>
+
+        <!-- Metro-flat squared tiles -->
+        <item name="shapeAppearanceCornerExtraSmall">@style/ShapeAppearance.Karui.Tile</item>
+        <item name="shapeAppearanceCornerSmall">@style/ShapeAppearance.Karui.Tile</item>
+        <item name="shapeAppearanceCornerMedium">@style/ShapeAppearance.Karui.Tile</item>
+        <item name="shapeAppearanceCornerLarge">@style/ShapeAppearance.Karui.Tile</item>
+        <item name="shapeAppearanceCornerExtraLarge">@style/ShapeAppearance.Karui.Tile</item>
+
+        <item name="android:statusBarColor">@color/karui_background</item>
+        <item name="android:navigationBarColor">@color/karui_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+
+        <item name="checkboxStyle">@style/Widget.App.CheckBox</item>
+        <item name="toolbarStyle">@style/Karui.Toolbar</item>
+    </style>
+
+    <style name="AppTheme.AccentKarui" parent="AppTheme.Karui" />
+
+    <style name="AppTheme.AccentKarui.Amoled" parent="AppTheme.Karui">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:colorBackground">@android:color/black</item>
+        <item name="colorSurface">@android:color/black</item>
+        <item name="colorSurfaceVariant">@color/karui_surface</item>
+    </style>
+
+    <style name="Karui.Toolbar" parent="Widget.Material3.Toolbar">
+        <item name="titleTextColor">@color/karui_on_surface</item>
+        <item name="subtitleTextColor">@color/karui_neon_cyan</item>
+        <item name="android:elevation">0dp</item>
+    </style>
+
 </resources>

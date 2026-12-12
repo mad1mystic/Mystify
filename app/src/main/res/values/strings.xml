@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name" translatable="false">ReAppzuku</string>
+    <string name="app_name" translatable="false">Mystify</string>
     <string name="special_thanks_title">Special Thanks</string>
     <string name="special_thanks_desc">Users who contributed to development of ReAppzuku:</string>
 
@@ -254,6 +254,7 @@
         <item>Peach</item>
         <item>Powdery</item>
         <item>Fog</item>
+        <item>Karui neon</item>
     </string-array>
 
     <!-- ── Background service ── -->

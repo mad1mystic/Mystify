@@ -55,9 +55,10 @@ public abstract class BaseActivity extends AppCompatActivity {
                 case ACCENT_PEACH:     setTheme(R.style.AppTheme_AccentPeach_Amoled);     break;
                 case ACCENT_POWDER:    setTheme(R.style.AppTheme_AccentPowder_Amoled);    break;
                 case ACCENT_FOG:       setTheme(R.style.AppTheme_AccentFog_Amoled);       break;
+                case ACCENT_KARUI:     setTheme(R.style.AppTheme_AccentKarui_Amoled);     break;
                 default:               setTheme(R.style.AppTheme_AccentCustom_Amoled);    break;
             }
-        } else if (!isSystemTheme && accent != ACCENT_SYSTEM) {
+        } else if ((!isSystemTheme && accent != ACCENT_SYSTEM) || accent == ACCENT_KARUI) {
             switch (accent) {
                 case ACCENT_INDIGO:    setTheme(R.style.AppTheme_AccentIndigo);    break;
                 case ACCENT_CRIMSON:   setTheme(R.style.AppTheme_AccentCrimson);   break;
@@ -78,11 +79,12 @@ public abstract class BaseActivity extends AppCompatActivity {
                 case ACCENT_PEACH:     setTheme(R.style.AppTheme_AccentPeach);     break;
                 case ACCENT_POWDER:    setTheme(R.style.AppTheme_AccentPowder);    break;
                 case ACCENT_FOG:       setTheme(R.style.AppTheme_AccentFog);       break;
+                case ACCENT_KARUI:     setTheme(R.style.AppTheme_AccentKarui);     break;
                 default:               setTheme(R.style.AppTheme_AccentCustom);    break;
             }
         }
 
-        if (isAmoled) {
+        if (isAmoled || accent == ACCENT_KARUI) {
             AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
 
         } else {
@@ -148,7 +150,8 @@ public abstract class BaseActivity extends AppCompatActivity {
         }
 
         boolean isCurrentlyLight;
-        if (isAmoled) {
+        boolean isKarui = sharedPreferences.getInt(KEY_ACCENT, ACCENT_SYSTEM) == ACCENT_KARUI;
+        if (isAmoled || isKarui) {
             isCurrentlyLight = false;
         } else if (theme == AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM) {
             int nightMode = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;

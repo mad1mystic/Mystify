@@ -1,0 +1,43 @@
+name: Mystify debug build
+
+# Mystify is the Karui-themed product branch of ReAppzuku.
+# All compilation happens on GitHub Actions; no local toolchain is required.
+on:
+  push:
+    branches: [mystify]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Set up JDK 17
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          java-version: '17'
+          distribution: temurin
+          cache: gradle
+      - name: Grant execute permission
+        run: chmod +x gradlew
+      - name: Compile unit tests (JVM)
+        run: ./gradlew testDebugUnitTest
+      - name: Build Mystify debug APK
+        run: ./gradlew assembleDebug
+      - name: Upload Mystify debug APK
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: mystify-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

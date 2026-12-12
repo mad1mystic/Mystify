@@ -123,4 +123,23 @@
     <color name="accent_fog_primary">#D0E8F5</color>
     <color name="accent_fog_secondary">#90BCD8</color>
     <color name="accent_fog_dark">#4080A8</color>
+
+    <!-- Mystify / Karui neon (system-24 + Windows Mobile, synthwave accents) -->
+    <!-- Electric violet primary, neon cyan secondary on near-black ink. -->
+    <color name="accent_karui_primary">#6C2BD9</color>
+    <color name="accent_karui_secondary">#00E5FF</color>
+    <color name="accent_karui_dark">#3A0CA3</color>
+    <color name="accent_karui_container">#2A1350</color>
+
+    <color name="karui_background">#08090D</color>
+    <color name="karui_surface">#0F1117</color>
+    <color name="karui_surface_variant">#171A22</color>
+    <color name="karui_surface_high">#1E232E</color>
+    <color name="karui_on_surface">#E9EEF7</color>
+    <color name="karui_on_surface_variant">#8A94A6</color>
+    <color name="karui_outline">#2A3140</color>
+    <color name="karui_neon_cyan">#00E5FF</color>
+    <color name="karui_neon_magenta">#FF2E97</color>
+    <color name="karui_neon_lime">#A6FF00</color>
+    <color name="karui_neon_amber">#FFB300</color>
 </resources>

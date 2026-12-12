@@ -84,6 +84,7 @@ public final class AppConstants {
         public static final int ACCENT_PEACH        = 17;
         public static final int ACCENT_POWDER       = 18;
         public static final int ACCENT_FOG          = 19;
+        public static final int ACCENT_KARUI        = 21;
 
         // Sleep Mode
         public static final long DEFAULT_SLEEP_MODE_DELAY_MS = 60 * 60 * 1000L;
