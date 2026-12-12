@@ -56,6 +56,18 @@ Each preset also has an `.Amoled` variant selected by the existing AMOLED switch
 3. Wire the two `setTheme` cases in `BaseActivity` and append the value plus a
    label in `AccentCatalog`.
 
+## Status
+
+- **Main / Settings / Statistics blocks: UI fixed** (user-confirmed on device,
+  2026-12-12): middle-ground app rows (72dp), smaller text-only Karui bottom
+  tabs (42dp), square RAM bar, bordered square cards.
+- Settings dialogs (Theme / Accent color / Notifications) crashed under Karui
+  presets: `ThemeOverlay.Mystify.Dialog` set `colorSurface` to
+  `?attr/colorSurface` (self-reference), which `MaterialAlertDialogBuilder`
+  cannot resolve. Fixed by removing that item (`d327cbfa`); the base Karui
+  theme already provides `colorSurface`. On-device re-test of the three
+  dialogs is pending a device unlock.
+
 ## Build
 
 All compilation runs on GitHub Actions (`.github/workflows/mystify-build.yml`);
