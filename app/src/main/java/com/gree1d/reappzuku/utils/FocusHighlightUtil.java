@@ -27,7 +27,7 @@ public final class FocusHighlightUtil {
         // fixed violet, so every palette preset recolours focus correctly.
         int fallback = isNightMode(context) ? COLOR_DARK_THEME : COLOR_LIGHT_THEME;
         int focusColor = MaterialColors.getColor(
-                context, com.google.android.material.R.attr.colorPrimary, fallback);
+                context, androidx.appcompat.R.attr.colorPrimary, fallback);
 
         float density = context.getResources().getDisplayMetrics().density;
         int strokeWidthPx = (int) (strokeWidthDp * density);
