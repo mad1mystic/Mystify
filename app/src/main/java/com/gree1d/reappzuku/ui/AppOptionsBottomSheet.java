@@ -269,6 +269,26 @@ public class AppOptionsBottomSheet extends BottomSheetDialogFragment {
                 if (listener != null) listener.onToggleBackgroundRestriction(next);
             });
         }
+
+        // Karui entrance: visible rows rise and fade in with a stagger,
+        // using the shared ease. Runs once when the sheet opens.
+        View[] staggerRows = { addToHeader, itemStrategy, itemHidden, itemBgRestrict,
+                btnInfo, btnTriggers, btnPolicy, btnUninstall, btnHiddenSingle };
+        final float rowShift = 18f * getResources().getDisplayMetrics().density;
+        int staggerIndex = 0;
+        for (View row : staggerRows) {
+            if (row.getVisibility() != View.VISIBLE) continue;
+            row.setAlpha(0f);
+            row.setTranslationY(rowShift);
+            row.animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .setStartDelay((long) (staggerIndex * 35))
+                    .setDuration(240)
+                    .setInterpolator(com.gree1d.reappzuku.core.KaruiAnim.EASE_OUT)
+                    .start();
+            staggerIndex++;
+        }
     }
 
     private ColorStateList buildCheckboxTint(int color) {

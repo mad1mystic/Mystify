@@ -13,6 +13,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import com.gree1d.reappzuku.R;
+import com.gree1d.reappzuku.core.KaruiAnim;
 import static com.gree1d.reappzuku.core.AppConstants.RAM_MONITOR_UPDATE_INTERVAL_MS;
 import static com.gree1d.reappzuku.core.PreferenceKeys.*;
 import static com.gree1d.reappzuku.core.AppConstants.*;
@@ -94,9 +95,20 @@ public class RamMonitor {
                         if (ramInfo != null && ramInfo.totalMb > 0) {
                             if (barNeedsUpdate(shownUsedMb, ramInfo.usedMb, ramInfo.totalMb)) {
                                 ramUsageBar.setMax((int) ramInfo.totalMb);
-                                // Animated when the bar first fills. A later step of a few
-                                // pixels rendered some 70 frames for a move nobody can follow.
-                                ramUsageBar.setProgress((int) ramInfo.usedMb, shownUsedMb < 0);
+                                // Ease the first fill with the shared Karui curve; later
+                                // steps stay instant (each animated step costs frames).
+                                if (shownUsedMb < 0) {
+                                    final int target = (int) ramInfo.usedMb;
+                                    android.animation.ValueAnimator fill =
+                                            android.animation.ValueAnimator.ofInt(0, target);
+                                    fill.setDuration(450);
+                                    fill.setInterpolator(KaruiAnim.EASE_OUT);
+                                    fill.addUpdateListener(a ->
+                                            ramUsageBar.setProgress((Integer) a.getAnimatedValue(), false));
+                                    fill.start();
+                                } else {
+                                    ramUsageBar.setProgress((int) ramInfo.usedMb, false);
+                                }
                                 shownUsedMb = ramInfo.usedMb;
                             }
                             ramUsageText.setText(context.getString(R.string.ram_usage,

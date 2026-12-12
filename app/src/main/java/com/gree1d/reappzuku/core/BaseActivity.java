@@ -127,6 +127,18 @@ public abstract class BaseActivity extends AppCompatActivity {
         }
 
         applyStatusBarAppearance(isAmoled, theme);
+
+        // Karui transition: every screen (and every theme/accent recreate)
+        // fades in with the shared ease instead of cutting in hard.
+        if (getWindow() != null) {
+            View decor = getWindow().getDecorView();
+            decor.setAlpha(0f);
+            decor.animate()
+                    .alpha(1f)
+                    .setDuration(220)
+                    .setInterpolator(KaruiAnim.EASE_OUT)
+                    .start();
+        }
     }
 
     private void applyCustomAccentOverlay() {
