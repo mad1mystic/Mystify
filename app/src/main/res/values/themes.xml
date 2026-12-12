@@ -504,8 +504,8 @@
     </style>
     <style name="Widget.Mystify.Button.Kill" parent="Widget.Material3.Button.UnelevatedButton">
         <item name="shapeAppearance">@style/ShapeAppearance.Mystify.Zero</item>
-        <item name="insetTop">0dp</item>
-        <item name="insetBottom">0dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
         <item name="android:textAllCaps">true</item>
     </style>
 
@@ -631,7 +631,8 @@
 
         <item name="materialButtonStyle">@style/Widget.Mystify.Button</item>
         <item name="materialButtonOutlinedStyle">@style/Widget.Mystify.Button.Outlined</item>
-        <item name="materialButtonTextStyle">@style/Widget.Mystify.Button.Text</item>
+        <item name="borderlessButtonStyle">@style/Widget.Mystify.Button.Text</item>
+        <item name="buttonBarButtonStyle">@style/Widget.Mystify.Button.Text</item>
         <item name="materialCardViewStyle">@style/Widget.Mystify.Card</item>
         <item name="chipStyle">@style/Widget.Mystify.Chip</item>
         <item name="checkboxStyle">@style/Widget.Mystify.CheckBox</item>
