@@ -35,7 +35,7 @@ public final class AppConstants {
         public static final int ROOT_CHECK_TIMEOUT_MS = 1000;
 
         // RAM Monitor
-        public static final int RAM_MONITOR_UPDATE_INTERVAL_MS = 2000;
+        public static final int RAM_MONITOR_UPDATE_INTERVAL_MS = 4000;
 
         // Notification IDs
         public static final int NOTIFICATION_ID_SERVICE = 1;
@@ -115,5 +115,5 @@ public final class AppConstants {
         };
 
         // Shizuku monitoring
-        public static final long SHIZUKU_POLL_INTERVAL_MS = 15_000;
+        public static final long SHIZUKU_POLL_INTERVAL_MS = 60_000;
 }

@@ -16,7 +16,9 @@ import com.gree1d.reappzuku.utils.AppModel;
 
 public class CpuMonitor {
 
-    private static final long POLL_INTERVAL_MS = 1500;
+    // 4s, not 1.5s: the percentage is a delta over the interval, so a longer
+    // window reads the same and forks the monitoring shell ~2.7x less often.
+    private static final long POLL_INTERVAL_MS = 4000;
 
     private final Handler handler;
     private final ExecutorService executor;
@@ -95,6 +97,18 @@ public class CpuMonitor {
         List<AppModel> snapshot;
         synchronized (appsLock) {
             snapshot = new ArrayList<>(appsList);
+        }
+
+        // Nothing to measure: do not fork a shell just to read /proc/stat alone.
+        boolean anyPid = false;
+        for (AppModel app : snapshot) {
+            if (app.getPid() > 0) { anyPid = true; break; }
+        }
+        if (!anyPid) {
+            if (updateListener != null) {
+                handler.post(() -> updateListener.onCpuUpdated());
+            }
+            return;
         }
 
 

@@ -60,7 +60,7 @@ public class ShappkyService extends Service {
     private static final int HEARTBEAT_ALARM_REQUEST_CODE = 1003;
     private static final int SNAPSHOT_ALARM_REQUEST_CODE = 1004;
     private static final long HEARTBEAT_INTERVAL_MS = 2 * 60 * 1000L;
-    private static final long RAM_NOTIFICATION_UPDATE_INTERVAL_MS = 15 * 1000L;
+    private static final long RAM_NOTIFICATION_UPDATE_INTERVAL_MS = 60 * 1000L;
     private static final int MAX_PENDING_START_INTENTS = 32;
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
