@@ -509,7 +509,7 @@ public class StatisticsActivity extends BaseActivity {
             dot.setLayoutParams(dotLp);
             android.graphics.drawable.GradientDrawable circle =
                     new android.graphics.drawable.GradientDrawable();
-            circle.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            circle.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
             circle.setColor(color);
             dot.setBackground(circle);
 

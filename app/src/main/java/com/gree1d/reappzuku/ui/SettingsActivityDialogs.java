@@ -1362,7 +1362,7 @@ protected void showSpecialThanksDialog() {
     private GradientDrawable buildBadgeBackground() {
         GradientDrawable bg = new GradientDrawable();
         bg.setShape(GradientDrawable.RECTANGLE);
-        bg.setCornerRadius(32f);
+        bg.setCornerRadius(0f);
         int accent = getSharedPreferences().getInt(KEY_ACCENT, ACCENT_SYSTEM);
         if (accent == ACCENT_CUSTOM) {
             bg.setColor(getSharedPreferences().getInt(KEY_ACCENT_CUSTOM_COLOR, ACCENT_CUSTOM_DEFAULT_COLOR));

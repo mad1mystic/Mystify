@@ -59,6 +59,37 @@ public class ColorPickerDialog {
             previewView.setBackgroundColor(Color.HSVToColor(currentHsv));
         });
 
+        // Neon presets, the same colours as the MysticLight keyboard.
+        final int[] neon = {0xFF22F5FF, 0xFFFF3BD4, 0xFF7CFF4F, 0xFFFFC83D,
+                0xFFA46BFF, 0xFFFF4D5E, 0xFF3D8BFF, 0xFF2BFFB0};
+        float dp = context.getResources().getDisplayMetrics().density;
+        android.widget.LinearLayout swatches = new android.widget.LinearLayout(context);
+        swatches.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        for (int neonColor : neon) {
+            View swatch = new View(context);
+            android.graphics.drawable.GradientDrawable look = new android.graphics.drawable.GradientDrawable();
+            look.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+            look.setColor(0xFF0A0A0F);
+            look.setStroke((int) (2 * dp), neonColor);
+            swatch.setBackground(look);
+            android.widget.LinearLayout.LayoutParams lp =
+                    new android.widget.LinearLayout.LayoutParams(0, (int) (32 * dp), 1f);
+            lp.setMargins((int) (3 * dp), 0, (int) (3 * dp), (int) (12 * dp));
+            swatch.setLayoutParams(lp);
+            swatch.setOnClickListener(x -> {
+                float[] picked = new float[3];
+                Color.colorToHSV(neonColor, picked);
+                currentHsv[0] = picked[0];
+                currentHsv[1] = picked[1];
+                currentHsv[2] = picked[2];
+                hsvView.setHsv(picked[0], picked[1], picked[2]);
+                hueBar.setHue(picked[0]);
+                previewView.setBackgroundColor(neonColor);
+            });
+            swatches.addView(swatch);
+        }
+        ((ViewGroup) view).addView(swatches, 0);
+
         AlertDialog dialog = new AlertDialog.Builder(context)
                 .setTitle(R.string.settings_accent_custom_picker_title)
                 .setView(view)
@@ -187,7 +218,7 @@ public class ColorPickerDialog {
             }
             paintRainbow.setShader(new LinearGradient(0, 0, w, 0, colors, null, Shader.TileMode.CLAMP));
             float r = h / 2f;
-            canvas.drawRoundRect(0, 0, w, h, r, r, paintRainbow);
+            canvas.drawRect(0, 0, w, h, paintRainbow);
 
             float cx = hue / 360f * w;
             canvas.drawCircle(cx, r, r - 2, paintMarkerFill);

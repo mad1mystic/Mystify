@@ -112,7 +112,7 @@
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    app:cardCornerRadius="8dp"
+                    app:cardCornerRadius="0dp"
                     app:cardElevation="0dp"
                     app:cardBackgroundColor="?attr/colorSurface"
                     app:strokeColor="?attr/colorOutlineVariant"
@@ -154,7 +154,7 @@
                 android:layout_marginHorizontal="16dp"
                 android:layout_marginBottom="12dp"
                 android:visibility="gone"
-                app:cardCornerRadius="12dp"
+                app:cardCornerRadius="0dp"
                 app:cardElevation="2dp"
                 app:cardBackgroundColor="?attr/colorSurface">
 
@@ -225,7 +225,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="16dp"
                 android:layout_marginBottom="12dp"
-                app:cardCornerRadius="12dp"
+                app:cardCornerRadius="0dp"
                 app:cardElevation="0dp"
                 app:cardBackgroundColor="?attr/colorSurface"
                 app:strokeColor="?attr/colorOutlineVariant"
@@ -434,7 +434,7 @@
                 android:layout_marginHorizontal="16dp"
                 android:layout_marginTop="8dp"
                 android:layout_marginBottom="8dp"
-                app:cardCornerRadius="12dp"
+                app:cardCornerRadius="0dp"
                 app:cardElevation="0dp"
                 app:cardBackgroundColor="?attr/colorSurface"
                 app:strokeColor="?attr/colorOutlineVariant"

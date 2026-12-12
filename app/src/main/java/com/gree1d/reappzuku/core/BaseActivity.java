@@ -26,6 +26,15 @@ public abstract class BaseActivity extends AppCompatActivity {
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         sharedPreferences = getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE);
 
+        // First run: dark with the neon cyan accent. Later choices are kept.
+        if (!sharedPreferences.contains(KEY_ACCENT)) {
+            sharedPreferences.edit()
+                    .putInt(KEY_ACCENT, ACCENT_CUSTOM)
+                    .putInt(KEY_ACCENT_CUSTOM_COLOR, ACCENT_CUSTOM_DEFAULT_COLOR)
+                    .putInt(KEY_THEME, AppCompatDelegate.MODE_NIGHT_YES)
+                    .apply();
+        }
+
         int accent = sharedPreferences.getInt(KEY_ACCENT, ACCENT_SYSTEM);
         boolean isAmoled = sharedPreferences.getBoolean(KEY_AMOLED, false);
         int theme = sharedPreferences.getInt(KEY_THEME, AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);

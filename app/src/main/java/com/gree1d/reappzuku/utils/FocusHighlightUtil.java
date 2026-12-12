@@ -28,13 +28,13 @@ public final class FocusHighlightUtil {
 
         GradientDrawable focused = new GradientDrawable();
         focused.setShape(GradientDrawable.RECTANGLE);
-        focused.setCornerRadius(cornerRadiusPx);
+        focused.setCornerRadius(0f);
         focused.setStroke(strokeWidthPx, focusColor);
         focused.setColor((focusColor & 0x00FFFFFF) | 0x22000000);
 
         GradientDrawable defaultState = new GradientDrawable();
         defaultState.setShape(GradientDrawable.RECTANGLE);
-        defaultState.setCornerRadius(cornerRadiusPx);
+        defaultState.setCornerRadius(0f);
         defaultState.setColor(Color.TRANSPARENT);
 
         StateListDrawable stateList = new StateListDrawable();

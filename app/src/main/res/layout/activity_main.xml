@@ -98,7 +98,7 @@
                 android:layout_gravity="center_vertical"
                 android:layout_marginEnd="8dp"
                 android:indeterminate="false"
-                app:trackCornerRadius="4dp"
+                app:trackCornerRadius="0dp"
                 app:indicatorColor="?attr/colorPrimary"
                 app:trackColor="?attr/colorSurfaceVariant"
                 app:trackThickness="8dp" />

@@ -1031,7 +1031,7 @@ public class LogDetailActivity extends BaseActivity {
         tv.setPadding(padH, padV, padH, padV);
         android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
         bg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
-        bg.setCornerRadius(6 * dp);
+        bg.setCornerRadius(0f);
         bg.setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(badgeColor, 30));
         bg.setStroke(Math.round(dp), androidx.core.graphics.ColorUtils.setAlphaComponent(badgeColor, 70));
         tv.setBackground(bg);
@@ -1259,7 +1259,7 @@ public class LogDetailActivity extends BaseActivity {
                                     score, com.google.android.material.R.attr.colorSecondary);
                     android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
                     bg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
-                    bg.setCornerRadius(6 * score.getResources().getDisplayMetrics().density);
+                    bg.setCornerRadius(0f);
                     bg.setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(badgeColor, 40));
                     bg.setStroke(Math.round(score.getResources().getDisplayMetrics().density),
                             androidx.core.graphics.ColorUtils.setAlphaComponent(badgeColor, 80));

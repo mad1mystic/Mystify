@@ -12,6 +12,11 @@
     </style>
     
     <style name="AppTheme" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.App.ZeroCorner</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.App.ZeroCorner</item>
+        <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.App.ZeroCorner</item>
+        <item name="materialCardViewStyle">@style/Widget.App.NeonCard</item>
+        <item name="materialButtonStyle">@style/Widget.App.NeonButton</item>
         <item name="android:windowAnimationStyle">@style/NoAnimationWindow</item>
         <item name="colorPrimary">@color/colorPrimary</item>
         <item name="colorSecondary">@color/colorAccent</item>
@@ -22,6 +27,11 @@
     </style>
 
     <style name="AppTheme.Amoled" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.App.ZeroCorner</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.App.ZeroCorner</item>
+        <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.App.ZeroCorner</item>
+        <item name="materialCardViewStyle">@style/Widget.App.NeonCard</item>
+        <item name="materialButtonStyle">@style/Widget.App.NeonButton</item>
         <item name="android:windowAnimationStyle">@style/NoAnimationWindow</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowBackground">@color/amoled_background</item>
@@ -459,10 +469,32 @@
 
     <style name="AppBottomSheetShape" parent="">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSizeTopLeft">16dp</item>
-        <item name="cornerSizeTopRight">16dp</item>
+        <item name="cornerSizeTopLeft">0dp</item>
+        <item name="cornerSizeTopRight">0dp</item>
         <item name="cornerSizeBottomLeft">0dp</item>
         <item name="cornerSizeBottomRight">0dp</item>
+    </style>
+
+
+    <!-- Neon look: a dark fill with a bright accent edge and a glow in the accent colour. -->
+    <style name="Widget.App.NeonCard" parent="Widget.Material3.CardView.Outlined">
+        <item name="strokeColor">@color/neon_edge</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="cardElevation">8dp</item>
+        <item name="android:outlineSpotShadowColor">?attr/colorPrimary</item>
+        <item name="android:outlineAmbientShadowColor">?attr/colorPrimary</item>
+    </style>
+
+    <style name="Widget.App.NeonRow" parent="Widget.Material3.CardView.Outlined">
+        <item name="strokeColor">@color/neon_edge_dim</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="cardElevation">0dp</item>
+    </style>
+
+    <style name="Widget.App.NeonButton" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="strokeColor">@color/neon_edge</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="android:textColor">?attr/colorPrimary</item>
     </style>
 
 </resources>
