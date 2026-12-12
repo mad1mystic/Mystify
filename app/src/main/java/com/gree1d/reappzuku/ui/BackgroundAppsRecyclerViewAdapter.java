@@ -143,7 +143,6 @@ public class BackgroundAppsRecyclerViewAdapter extends RecyclerView.Adapter<Back
 
     class ViewHolder extends RecyclerView.ViewHolder {
         private final ItemBinding binding;
-        private Runnable pendingSingleTap;
         private long lastTapAt;
 
         ViewHolder(ItemBinding binding) {
@@ -152,10 +151,7 @@ public class BackgroundAppsRecyclerViewAdapter extends RecyclerView.Adapter<Back
         }
 
         void bind(AppModel app, int position) {
-            if (pendingSingleTap != null) {
-                binding.linear1.removeCallbacks(pendingSingleTap);
-                pendingSingleTap = null;
-            }
+            lastTapAt = 0L;
             binding.appName.setText(app.getAppName());
             binding.appPkg.setText(app.getPackageName());
 
@@ -222,35 +218,30 @@ public class BackgroundAppsRecyclerViewAdapter extends RecyclerView.Adapter<Back
                     }
                 });
                 binding.linear1.setOnLongClickListener(null);
+                binding.linearOverflow.setOnClickListener(null);
             } else {
-                // One tap opens the options after the double-tap window; a second
-                // tap inside it force-stops the app instead.
+                // A single tap does nothing, so there is no waiting. A second tap
+                // inside the double-tap window force-stops the app. The options
+                // open from the three-dot button.
                 binding.linear1.setOnClickListener(v -> {
                     int pos = getAdapterPosition();
                     if (actionListener == null || pos == RecyclerView.NO_POSITION) return;
                     long now = SystemClock.uptimeMillis();
-                    int window = ViewConfiguration.getDoubleTapTimeout();
+                    boolean second = lastTapAt != 0L
+                            && now - lastTapAt <= ViewConfiguration.getDoubleTapTimeout();
+                    lastTapAt = second ? 0L : now;
+                    if (!second) return;
                     AppModel tapped = items.get(pos);
-                    boolean killable = !tapped.isProtected() && !tapped.isWhitelisted();
-                    if (pendingSingleTap != null && now - lastTapAt <= window && killable) {
-                        v.removeCallbacks(pendingSingleTap);
-                        pendingSingleTap = null;
-                        v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-                        actionListener.onKillApp(tapped, pos);
-                        return;
+                    if (tapped.isProtected() || tapped.isWhitelisted()) return;
+                    v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                    actionListener.onKillApp(tapped, pos);
+                });
+                binding.linearOverflow.setVisibility(View.VISIBLE);
+                binding.linearOverflow.setOnClickListener(v -> {
+                    int p = getAdapterPosition();
+                    if (actionListener != null && p != RecyclerView.NO_POSITION) {
+                        actionListener.onOverflowClick(items.get(p), v);
                     }
-                    if (pendingSingleTap != null) {
-                        v.removeCallbacks(pendingSingleTap);
-                    }
-                    lastTapAt = now;
-                    pendingSingleTap = () -> {
-                        pendingSingleTap = null;
-                        int p = getAdapterPosition();
-                        if (actionListener != null && p != RecyclerView.NO_POSITION) {
-                            actionListener.onOverflowClick(items.get(p), v);
-                        }
-                    };
-                    v.postDelayed(pendingSingleTap, window);
                 });
                 binding.linear1.setOnLongClickListener(v -> {
                     int pos = getAdapterPosition();

@@ -548,7 +548,7 @@ public class SettingsActivity extends SettingsActivityDialogs
         });
         binding.layoutBackupRestore.setOnClickListener(v -> showBackupRestoreDialog());
         binding.layoutGithub.setOnClickListener(v -> openUrl("https://github.com/gree1d/ReAppzuku"));
-        binding.layoutCheckUpdates.setOnClickListener(v -> UpdateChecker.checkForUpdatesManual(this, sharedPreferences));
+        binding.layoutCheckUpdates.setVisibility(View.GONE);
         binding.layoutTelegram.setOnClickListener(v -> openUrl("https://t.me/AkM0o"));
         binding.layoutSpecialThanks.setOnClickListener(v -> showSpecialThanksDialog());
 

@@ -169,6 +169,15 @@ public class RamMonitor {
         return 0;
     }
 
+    /** Stops the timer while the screen is not in front; unlike stopMonitoring() it keeps the executor. */
+    public void pauseMonitoring() {
+        isMonitoring = false;
+        if (monitorRunnable != null) {
+            handler.removeCallbacks(monitorRunnable);
+            monitorRunnable = null;
+        }
+    }
+
     public void stopMonitoring() {
 
         isMonitoring = false;

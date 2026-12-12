@@ -374,7 +374,7 @@ public class ShappkyService extends Service {
         });
         watchdog.startIfNeeded();
 
-        UpdateChecker.schedulePeriodicCheck(getApplicationContext());
+        UpdateChecker.cancelPeriodicCheck(getApplicationContext());
         startRamMonitorNotification();
 
         reconcileSleepModeLifecycle("service-init", true);

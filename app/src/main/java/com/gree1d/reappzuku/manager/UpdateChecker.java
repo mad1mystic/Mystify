@@ -64,6 +64,11 @@ public class UpdateChecker {
     private static final long   CHECK_INTERVAL_HOURS = 12;
     private static final long   RETRY_BACKOFF_MINS   = 5;
 
+    /** Update checks are off: this removes the 12-hour job that earlier versions queued. */
+    public static void cancelPeriodicCheck(Context context) {
+        WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME);
+    }
+
     public static void schedulePeriodicCheck(Context context) {
         Constraints constraints = new Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.CONNECTED)

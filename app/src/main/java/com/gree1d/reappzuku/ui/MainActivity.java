@@ -930,7 +930,13 @@ public class MainActivity extends BaseActivity {
 
             if (state.isReady()) {
                 dismissShellAccessStatus();
-                loadBackgroundApps();
+                // Startup, the Shizuku connection and the screen resume all arrive here;
+                // one scan is enough, so skip it while one runs or one has just finished.
+                boolean justLoaded = hasCompletedAppLoad
+                        && SystemClock.elapsedRealtime() - lastLoadFinishedAt < 10_000L;
+                if (!loadInFlight && !justLoaded) {
+                    loadBackgroundApps();
+                }
                 return;
             }
             // A lost, denied or still-binding shell cannot prove that zero apps are running.
@@ -982,7 +988,6 @@ public class MainActivity extends BaseActivity {
         if (!quiet) {
             hasCompletedAppLoad = false;
             updateEmptyState();
-            binding.swiperefreshlayout1.setRefreshing(true);
         }
 
         final Set<String> selectedPackages = fullAppsList.stream()
@@ -1197,6 +1202,7 @@ public class MainActivity extends BaseActivity {
         updateRecommendationsCard();
         updateFirstRunCard();
         cpuMonitor.startMonitoring();
+        ramMonitor.startMonitoring();
     }
 
     @Override
@@ -1204,6 +1210,7 @@ public class MainActivity extends BaseActivity {
         super.onPause();
 
         cpuMonitor.stopMonitoring();
+        ramMonitor.pauseMonitoring();
     }
 
     /** What decides which rows the list holds and in which order. */
