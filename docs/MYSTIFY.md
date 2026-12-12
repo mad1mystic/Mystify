@@ -1,0 +1,63 @@
+# Mystify theme engine (Karui)
+
+Mystify is the Karui-themed product branch of ReAppzuku. The design language is
+taken from [Karui](https://github.com/ronynn/karui): a retro terminal / Windows
+Mobile interface with flat squared surfaces, hard 2px accent borders, no blur
+and no elevation.
+
+## Tokens
+
+Karui defines four colours per theme (`--bg`, `--surface`, `--border`, `--text`,
+`--accent`, `--accent-txt`). Android receives them as Material 3 theme
+attributes so every stock widget inherits the look:
+
+| Karui token | Android attribute |
+| --- | --- |
+| `--bg` | `android:colorBackground`, `colorSurfaceContainerLowest` |
+| `--surface` | `colorSurface` |
+| `--border` | `colorOutline` |
+| `--text` | `colorOnBackground`, `colorOnSurface` |
+| `--accent` | `colorPrimary`, `colorSecondary`, `colorAccent` |
+| `--accent-txt` | `colorOnPrimary`, `colorOnSecondary` |
+
+Nord is the default palette (`ACCENT_KARUI`), matching Karui's `nord` theme
+exactly. The picker exposes `ACCENT_KARUI_*` presets defined in
+`AppConstants`; labels and ordering live in `AccentCatalog`, the single source of
+truth for the accent dialog.
+
+## Component rules
+
+- `ShapeAppearance.Mystify.Zero` sets every corner to `0dp`; it is wired to the
+  Material shape slots (`shapeAppearanceCorner*`, `*Component`) so cards,
+  buttons, chips, text fields, dialogs and sheets are square.
+- `Widget.Mystify.Card` adds a `2dp` `colorOutline` stroke and no elevation.
+- Buttons are uppercase with `letter-spacing`; outlined buttons use a 2dp accent
+  stroke. FABs are square.
+- `bg_karui_header` draws a flat surface with a 2dp bottom rule under every
+  toolbar.
+- Layouts and drawables reference theme attributes (`?attr/colorSurface`,
+  `?attr/colorOnBackground`, `?attr/colorOutline`) instead of fixed colours, so
+  switching presets recolours the whole UI without an activity restart loop.
+- Karui accents always use night mode; the status/nav bar icons are forced light
+  in `BaseActivity.applyStatusBarAppearance`.
+
+## Predefined palettes
+
+Nord (default), Gruvbox, Catppuccin, Tokyo Night, Monokai, CRT Amber, Rosé Pine,
+Everforest, Solarized, Monokai Pro, Zenburn, Gruvbox Material.
+
+Each preset also has an `.Amoled` variant selected by the existing AMOLED switch.
+
+## Adding a palette
+
+1. Copy a palette block in `app/src/main/res/values/themes.xml`
+   (`AppTheme.AccentKarui<Name>` and `.Amoled`).
+2. Add `ACCENT_KARUI_<NAME>` to `AppConstants`.
+3. Wire the two `setTheme` cases in `BaseActivity` and append the value plus a
+   label in `AccentCatalog`.
+
+## Build
+
+All compilation runs on GitHub Actions (`.github/workflows/mystify-build.yml`);
+no local Android SDK or JDK is required. Pushing to `mystify` or running the
+workflow manually produces the `mystify-debug` artifact.
