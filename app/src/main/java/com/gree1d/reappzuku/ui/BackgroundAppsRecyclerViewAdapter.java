@@ -25,6 +25,9 @@ import com.gree1d.reappzuku.core.AppPolicyListState;
 
 public class BackgroundAppsRecyclerViewAdapter extends RecyclerView.Adapter<BackgroundAppsRecyclerViewAdapter.ViewHolder> {
 
+    /** A second tap inside this window force-stops; otherwise the first tap opens the options. */
+    private static final long DOUBLE_TAP_MS = 250L;
+
     private final Context context;
     private OnAppActionListener actionListener;
     private final List<AppModel> items = new ArrayList<>();
@@ -143,6 +146,7 @@ public class BackgroundAppsRecyclerViewAdapter extends RecyclerView.Adapter<Back
 
     class ViewHolder extends RecyclerView.ViewHolder {
         private final ItemBinding binding;
+        private Runnable pendingSingleTap;
         private long lastTapAt;
 
         ViewHolder(ItemBinding binding) {
@@ -151,6 +155,10 @@ public class BackgroundAppsRecyclerViewAdapter extends RecyclerView.Adapter<Back
         }
 
         void bind(AppModel app, int position) {
+            if (pendingSingleTap != null) {
+                binding.linear1.removeCallbacks(pendingSingleTap);
+                pendingSingleTap = null;
+            }
             lastTapAt = 0L;
             binding.appName.setText(app.getAppName());
             binding.appPkg.setText(app.getPackageName());
@@ -172,7 +180,10 @@ public class BackgroundAppsRecyclerViewAdapter extends RecyclerView.Adapter<Back
             binding.badgeSystem.setVisibility(!persistent && app.isSystemApp() ? View.VISIBLE : View.GONE);
             bindPolicyBadge(app);
 
-            binding.protectedIcon.setVisibility(app.isProtected() ? View.VISIBLE : View.GONE);
+            // The lock stands for protected apps; the badge text is not shown for them.
+            boolean lockShown = app.isProtected()
+                    || app.getPolicyListStatus() == AppPolicyListState.STATUS_PROTECTED;
+            binding.protectedIcon.setVisibility(lockShown ? View.VISIBLE : View.GONE);
             binding.protectedIcon.setContentDescription(context.getString(R.string.a11y_protected_app));
 
             boolean isTimerFreeze = context.getSharedPreferences(PreferenceKeys.PREFERENCES_NAME, Context.MODE_PRIVATE)
@@ -220,21 +231,34 @@ public class BackgroundAppsRecyclerViewAdapter extends RecyclerView.Adapter<Back
                 binding.linear1.setOnLongClickListener(null);
                 binding.linearOverflow.setOnClickListener(null);
             } else {
-                // A single tap does nothing, so there is no waiting. A second tap
-                // inside the double-tap window force-stops the app. The options
-                // open from the three-dot button.
+                // One tap opens the options; a second tap inside the short window
+                // force-stops the app instead. The three-dot button opens the
+                // options at once.
                 binding.linear1.setOnClickListener(v -> {
                     int pos = getAdapterPosition();
                     if (actionListener == null || pos == RecyclerView.NO_POSITION) return;
                     long now = SystemClock.uptimeMillis();
-                    boolean second = lastTapAt != 0L
-                            && now - lastTapAt <= ViewConfiguration.getDoubleTapTimeout();
-                    lastTapAt = second ? 0L : now;
-                    if (!second) return;
                     AppModel tapped = items.get(pos);
-                    if (tapped.isProtected() || tapped.isWhitelisted()) return;
-                    v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-                    actionListener.onKillApp(tapped, pos);
+                    boolean killable = !tapped.isProtected() && !tapped.isWhitelisted();
+                    if (pendingSingleTap != null && now - lastTapAt <= DOUBLE_TAP_MS && killable) {
+                        v.removeCallbacks(pendingSingleTap);
+                        pendingSingleTap = null;
+                        v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                        actionListener.onKillApp(tapped, pos);
+                        return;
+                    }
+                    if (pendingSingleTap != null) {
+                        v.removeCallbacks(pendingSingleTap);
+                    }
+                    lastTapAt = now;
+                    pendingSingleTap = () -> {
+                        pendingSingleTap = null;
+                        int p = getAdapterPosition();
+                        if (actionListener != null && p != RecyclerView.NO_POSITION) {
+                            actionListener.onOverflowClick(items.get(p), v);
+                        }
+                    };
+                    v.postDelayed(pendingSingleTap, DOUBLE_TAP_MS);
                 });
                 binding.linearOverflow.setVisibility(View.VISIBLE);
                 binding.linearOverflow.setOnClickListener(v -> {
@@ -324,15 +348,13 @@ public class BackgroundAppsRecyclerViewAdapter extends RecyclerView.Adapter<Back
                 case AppPolicyListState.STATUS_NEEDS_SETUP:
                     textRes = R.string.policy_badge_needs_setup;
                     break;
-                case AppPolicyListState.STATUS_PROTECTED:
-                    textRes = R.string.policy_badge_protected;
-                    break;
                 case AppPolicyListState.STATUS_SMART:
                     textRes = R.string.policy_badge_managed_smart;
                     break;
                 case AppPolicyListState.STATUS_IMMEDIATE:
                     textRes = R.string.policy_badge_managed_immediate;
                     break;
+                case AppPolicyListState.STATUS_PROTECTED:
                 case AppPolicyListState.STATUS_UNMANAGED:
                 default:
                     binding.badgePolicy.setVisibility(View.GONE);

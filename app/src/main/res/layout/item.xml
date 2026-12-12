@@ -67,8 +67,8 @@
                 <ImageView
                     android:id="@+id/protected_icon"
                     android:contentDescription="@string/a11y_protected_app"
-                    android:layout_width="14dp"
-                    android:layout_height="14dp"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
                     android:layout_marginStart="4dp"
                     android:src="@drawable/ic_protected"
                     android:visibility="gone"
