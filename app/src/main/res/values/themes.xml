@@ -532,7 +532,7 @@
     </style>
 
     <!-- Karui module tile (accordion launcher): square bordered tile label -->
-    <style name="Widget.Mystify.TileLabel">
+    <style name="Widget.Mystify.TileLabel" parent="">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">64dp</item>
         <item name="android:layout_weight">1</item>
