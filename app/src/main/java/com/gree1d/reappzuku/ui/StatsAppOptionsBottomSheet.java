@@ -19,7 +19,6 @@ import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 
 import com.gree1d.reappzuku.utils.AppModel;
-import com.gree1d.reappzuku.utils.FocusHighlightUtil;
 import com.gree1d.reappzuku.R;
 
 public class StatsAppOptionsBottomSheet extends BottomSheetDialogFragment {
@@ -159,9 +158,7 @@ public class StatsAppOptionsBottomSheet extends BottomSheetDialogFragment {
 
         checkBgRestrict.setButtonTintList(accentTint);
 
-        for (View row : new View[] { itemStrategy, itemBgRestrict }) {
-            FocusHighlightUtil.apply(row);
-        }
+        // Karui tiles carry their own bordered background; see AppOptionsBottomSheet.
 
         checkBgRestrict.setChecked(bgRestriction);
 

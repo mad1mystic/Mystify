@@ -20,7 +20,6 @@ import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 
 import com.gree1d.reappzuku.utils.AppModel;
-import com.gree1d.reappzuku.utils.FocusHighlightUtil;
 import com.gree1d.reappzuku.R;
 
 public class AppOptionsBottomSheet extends BottomSheetDialogFragment {
@@ -185,11 +184,9 @@ public class AppOptionsBottomSheet extends BottomSheetDialogFragment {
         checkHidden.setButtonTintList(accentTint);
         checkBgRestrict.setButtonTintList(accentTint);
 
-        for (View row : new View[] {
-                btnInfo, btnTriggers, btnPolicy, btnUninstall, btnHiddenSingle,
-                addToHeader, itemStrategy, itemHidden, itemBgRestrict }) {
-            FocusHighlightUtil.apply(row);
-        }
+        // Karui tiles carry their own bordered background + ripple foreground;
+        // FocusHighlightUtil would replace that background with a transparent
+        // state list, so it is intentionally not applied to these rows.
 
         btnInfo.post(btnInfo::requestFocus);
 

@@ -1,13 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    Mystify app-options sheet (single tap on an app row).
+    Karui layout: square sheet, app header first, then the
+    "Manage this app" bordered box directly under icon + package
+    name, then bordered action tiles. No rounded corners anywhere.
+-->
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical">
+    android:orientation="vertical"
+    android:background="?attr/colorSurface">
 
     <View
-        android:layout_width="36dp"
-        android:layout_height="4dp"
+        android:layout_width="match_parent"
+        android:layout_height="2dp"
+        android:background="?attr/colorOutline" />
+
+    <View
+        android:layout_width="48dp"
+        android:layout_height="3dp"
         android:layout_gravity="center_horizontal"
         android:layout_marginTop="10dp"
         android:layout_marginBottom="4dp"
@@ -22,40 +34,42 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:paddingBottom="16dp">
 
+            <!-- App icon + name + package -->
             <LinearLayout
                 android:id="@+id/sheet_app_header"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
-                android:paddingTop="20dp"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
+                android:paddingTop="16dp"
                 android:paddingBottom="16dp">
 
                 <ImageView
                     android:id="@+id/sheet_app_icon"
                     android:contentDescription="@null"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
                     android:scaleType="fitCenter" />
 
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:layout_marginStart="12dp"
+                    android:layout_marginStart="14dp"
                     android:orientation="vertical">
 
                     <TextView
                         android:id="@+id/sheet_app_name"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:textSize="16sp"
+                        android:textSize="20sp"
                         android:textStyle="bold"
-                        android:textColor="?android:attr/textColorPrimary"
+                        android:textColor="?attr/colorOnSurface"
                         android:maxLines="1"
                         android:ellipsize="end" />
 
@@ -63,8 +77,9 @@
                         android:id="@+id/sheet_package_name"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:textSize="12sp"
-                        android:textColor="?android:attr/textColorSecondary"
+                        android:layout_marginTop="2dp"
+                        android:textSize="14sp"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:maxLines="1"
                         android:ellipsize="end" />
 
@@ -72,99 +87,26 @@
 
             </LinearLayout>
 
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:background="?android:attr/listDivider" />
-
-            <TextView
-                android:id="@+id/sheet_btn_app_info"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:gravity="center_vertical"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
-                android:text="@string/menu_app_info"
-                android:textSize="15sp"
-                android:textColor="?android:attr/textColorPrimary"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true" />
-
-            <TextView
-                android:id="@+id/sheet_btn_app_triggers"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:gravity="center_vertical"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
-                android:text="@string/menu_app_triggers"
-                android:textSize="15sp"
-                android:textColor="?android:attr/textColorPrimary"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true" />
-
-            <TextView
-                android:id="@+id/sheet_btn_policy"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:gravity="center_vertical"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
-                android:text="@string/menu_policy_editor"
-                android:textSize="15sp"
-                android:textColor="?android:attr/textColorPrimary"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true" />
-
-            <TextView
-                android:id="@+id/sheet_btn_uninstall"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:gravity="center_vertical"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
-                android:text="@string/menu_uninstall"
-                android:textSize="15sp"
-                android:textColor="@color/sheet_delete_color"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true"
-                android:visibility="gone" />
-
-            <TextView
-                android:id="@+id/sheet_btn_hidden_single"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:gravity="center_vertical"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
-                android:text="@string/menu_hidden"
-                android:textSize="15sp"
-                android:textColor="?android:attr/textColorPrimary"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true"
-                android:visibility="gone" />
-
+            <!-- Manage this app: directly under icon + package name -->
             <View
                 android:id="@+id/sheet_divider_add_to"
                 android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:background="?android:attr/listDivider"
+                android:layout_height="2dp"
+                android:layout_marginHorizontal="16dp"
+                android:background="?attr/colorOutline"
                 android:visibility="gone" />
 
             <LinearLayout
                 android:id="@+id/sheet_add_to_header"
                 android:layout_width="match_parent"
                 android:layout_height="56dp"
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginTop="12dp"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
                 android:paddingStart="16dp"
                 android:paddingEnd="16dp"
-                android:background="?attr/selectableItemBackground"
+                android:background="@drawable/bg_karui_tile"
                 android:clickable="true"
                 android:focusable="true"
                 android:visibility="gone">
@@ -175,7 +117,11 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/menu_add_to"
-                    android:textSize="15sp" />
+                    android:textAllCaps="true"
+                    android:textStyle="bold"
+                    android:letterSpacing="0.05"
+                    android:textSize="15sp"
+                    android:textColor="?attr/colorPrimary" />
 
                 <ImageView
                     android:id="@+id/sheet_add_to_arrow"
@@ -190,7 +136,10 @@
                 android:id="@+id/sheet_add_to_container"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginTop="-2dp"
                 android:orientation="vertical"
+                android:background="@drawable/bg_karui_box"
                 android:visibility="gone">
 
                 <LinearLayout
@@ -211,16 +160,21 @@
                         android:layout_weight="1"
                         android:text="@string/policy_editor_strategy"
                         android:textSize="15sp"
-                        android:textColor="?android:attr/textColorPrimary" />
+                        android:textColor="?attr/colorOnSurface" />
 
                     <TextView
                         android:id="@+id/sheet_strategy_value"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:textSize="14sp"
-                        android:textColor="?android:attr/textColorSecondary" />
+                        android:textColor="?attr/colorOnSurfaceVariant" />
 
                 </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="?attr/colorOutlineVariant" />
 
                 <LinearLayout
                     android:id="@+id/sheet_item_hidden"
@@ -240,7 +194,7 @@
                         android:layout_weight="1"
                         android:text="@string/menu_hidden"
                         android:textSize="15sp"
-                        android:textColor="?android:attr/textColorPrimary" />
+                        android:textColor="?attr/colorOnSurface" />
 
                     <CheckBox
                         android:id="@+id/sheet_check_hidden"
@@ -270,7 +224,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:textSize="15sp"
-                        android:textColor="?android:attr/textColorPrimary" />
+                        android:textColor="?attr/colorOnSurface" />
 
                     <CheckBox
                         android:id="@+id/sheet_check_bg_restriction"
@@ -282,6 +236,94 @@
                 </LinearLayout>
 
             </LinearLayout>
+
+            <!-- Action tiles -->
+            <TextView
+                android:id="@+id/sheet_btn_app_info"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginTop="16dp"
+                android:gravity="center_vertical"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:text="@string/menu_app_info"
+                android:textSize="16sp"
+                android:textColor="?attr/colorOnSurface"
+                android:background="@drawable/bg_karui_tile"
+                android:foreground="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true" />
+
+            <TextView
+                android:id="@+id/sheet_btn_app_triggers"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginTop="10dp"
+                android:gravity="center_vertical"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:text="@string/menu_app_triggers"
+                android:textSize="16sp"
+                android:textColor="?attr/colorOnSurface"
+                android:background="@drawable/bg_karui_tile"
+                android:foreground="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true" />
+
+            <TextView
+                android:id="@+id/sheet_btn_policy"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginTop="10dp"
+                android:gravity="center_vertical"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:text="@string/menu_policy_editor"
+                android:textSize="16sp"
+                android:textColor="?attr/colorOnSurface"
+                android:background="@drawable/bg_karui_tile"
+                android:foreground="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true" />
+
+            <TextView
+                android:id="@+id/sheet_btn_uninstall"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginTop="10dp"
+                android:gravity="center_vertical"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:text="@string/menu_uninstall"
+                android:textSize="16sp"
+                android:textColor="@color/sheet_delete_color"
+                android:background="@drawable/bg_karui_tile"
+                android:foreground="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/sheet_btn_hidden_single"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginTop="10dp"
+                android:gravity="center_vertical"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:text="@string/menu_hidden"
+                android:textSize="16sp"
+                android:textColor="?attr/colorOnSurface"
+                android:background="@drawable/bg_karui_tile"
+                android:foreground="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true"
+                android:visibility="gone" />
 
             <View
                 android:id="@+id/sheet_bottom_spacer"
