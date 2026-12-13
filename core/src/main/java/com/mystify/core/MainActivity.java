@@ -64,6 +64,7 @@ public final class MainActivity extends Activity {
     private TextView protectedCountText;
     private TextView statsSampleText;
     private TextView ramTextView;
+    private TextView runningAppsText;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
@@ -103,6 +104,7 @@ public final class MainActivity extends Activity {
         btnRequestShizuku = findViewById(R.id.btn_request_shizuku);
         protectedCountText = findViewById(R.id.protected_count_text);
         statsSampleText = findViewById(R.id.stats_sample_text);
+        runningAppsText = findViewById(R.id.running_apps);
         wireBottomNav();
         wireSettings();
         bindTelemetry();
@@ -172,9 +174,10 @@ public final class MainActivity extends Activity {
         if (statsSampleText == null) {
             return;
         }
-        int count = entries == null ? 0 : entries.size();
         String ram = ramTextView == null ? "" : String.valueOf(ramTextView.getText());
-        statsSampleText.setText(getString(R.string.apps_count, count) + "\n" + ram);
+        int total = entries == null ? 0 : entries.size();
+        statsSampleText.setText(
+                getString(R.string.running_total, countRunning(), total) + "\n" + ram);
     }
 
     private void wireSettings() {
@@ -335,7 +338,6 @@ public final class MainActivity extends Activity {
 
         ListView list = findViewById(R.id.app_list);
         TextView empty = findViewById(R.id.main_list_empty_state);
-        TextView running = findViewById(R.id.running_apps);
 
         adapter = new AppListAdapter(this, entries);
         list.setAdapter(adapter);
@@ -358,10 +360,30 @@ public final class MainActivity extends Activity {
             list.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
             empty.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
         }
-        if (running != null) {
-            running.setText(getString(R.string.apps_count, entries.size()));
-        }
+        updateCounts();
         startRunningRefresh();
+    }
+
+    private int countRunning() {
+        int running = 0;
+        if (entries != null) {
+            for (AppListAdapter.Entry entry : entries) {
+                if (entry.running) {
+                    running++;
+                }
+            }
+        }
+        return running;
+    }
+
+    /** First telemetry block: running/total within the current list scope
+     *  (launchable user apps, or every package when Show system is on). */
+    private void updateCounts() {
+        if (runningAppsText == null) {
+            return;
+        }
+        int total = entries == null ? 0 : entries.size();
+        runningAppsText.setText(getString(R.string.running_total, countRunning(), total));
     }
 
     /** Row order: running first, protected below them, the rest last. */
@@ -426,6 +448,7 @@ public final class MainActivity extends Activity {
                         if (adapter != null) {
                             adapter.notifyDataSetChanged();
                         }
+                        updateCounts();
                     }
                 });
             }
@@ -570,6 +593,7 @@ public final class MainActivity extends Activity {
                             if (adapter != null) {
                                 adapter.notifyDataSetChanged();
                             }
+                            updateCounts();
                             toast(getString(R.string.stopped, entry.label));
                         } else if (!Privilege.shizukuGranted() && Privilege.shizukuAlive()) {
                             Privilege.requestShizuku();
