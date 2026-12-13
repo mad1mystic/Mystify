@@ -7,7 +7,7 @@
             <solid android:color="@color/karui_accent_container" />
             <stroke
                 android:width="2dp"
-                android:color="@color/karui_outline" />
+                android:color="@color/karui_neon_blue" />
         </shape>
     </item>
     <item>

@@ -387,6 +387,10 @@
 
             <TextView
                 android:id="@+id/nav_text_main"
+                android:shadowColor="@color/karui_neon_blue"
+                android:shadowDx="0"
+                android:shadowDy="0"
+                android:shadowRadius="10"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:letterSpacing="0.08"
@@ -416,6 +420,10 @@
 
             <TextView
                 android:id="@+id/nav_text_settings"
+                android:shadowColor="@color/karui_neon_blue"
+                android:shadowDx="0"
+                android:shadowDy="0"
+                android:shadowRadius="10"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:letterSpacing="0.08"
@@ -445,6 +453,10 @@
 
             <TextView
                 android:id="@+id/nav_text_statistics"
+                android:shadowColor="@color/karui_neon_blue"
+                android:shadowDx="0"
+                android:shadowDy="0"
+                android:shadowRadius="10"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:letterSpacing="0.08"
