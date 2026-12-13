@@ -19,6 +19,8 @@
     <string name="action_auto">Auto</string>
     <string name="action_auto_set">Auto: %1$d s</string>
     <string name="auto_hint_seconds">Seconds</string>
+    <string name="auto_label_min">MIN</string>
+    <string name="auto_label_sec">SEC</string>
     <string name="auto_current_none">Auto is off for this app.</string>
     <string name="auto_current_set">Current: closes %1$d s after opening</string>
     <string name="auto_set_button">Set</string>
@@ -26,7 +28,7 @@
     <string name="auto_set_toast">%1$s will auto-close %2$d s after opening</string>
     <string name="auto_cleared_toast">%1$s: Auto off</string>
     <string name="auto_stopped">%1$s auto-closed</string>
-    <string name="auto_invalid">Enter seconds (5-86400)</string>
+    <string name="auto_invalid">Enter sec/min (5 sec - 86400 sec)</string>
     <string name="status_auto">AUTO</string>
     <string name="action_protect">Protect</string>
     <string name="action_unprotect">Unprotect</string>

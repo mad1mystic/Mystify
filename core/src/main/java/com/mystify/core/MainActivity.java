@@ -741,6 +741,7 @@ public final class MainActivity extends Activity {
         TextView subtitle = content.findViewById(R.id.auto_subtitle);
         TextView current = content.findViewById(R.id.auto_current);
         final EditText input = content.findViewById(R.id.auto_seconds_input);
+        final EditText minutesInput = content.findViewById(R.id.auto_minutes_input);
         final View clearButton = content.findViewById(R.id.btn_auto_clear);
         title.setText(entry.label);
         subtitle.setText(entry.packageName);
@@ -748,25 +749,11 @@ public final class MainActivity extends Activity {
         final int currentSeconds = prefs.getAutoSeconds(entry.packageName);
         if (currentSeconds > 0) {
             current.setText(getString(R.string.auto_current_set, currentSeconds));
-            input.setText(String.valueOf(currentSeconds));
+            minutesInput.setText(String.valueOf(currentSeconds / 60));
+            input.setText(String.valueOf(currentSeconds % 60));
             clearButton.setVisibility(View.VISIBLE);
         } else {
             current.setText(getString(R.string.auto_current_none));
-        }
-
-        int[] presetIds = {
-                R.id.preset_15, R.id.preset_30, R.id.preset_60,
-                R.id.preset_120, R.id.preset_300};
-        String[] presetValues = {"15", "30", "60", "120", "300"};
-        for (int i = 0; i < presetIds.length; i++) {
-            final String value = presetValues[i];
-            content.findViewById(presetIds[i]).setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    input.setText(value);
-                    input.setSelection(value.length());
-                }
-            });
         }
 
         final Dialog dialog = new Dialog(this);
@@ -800,16 +787,19 @@ public final class MainActivity extends Activity {
                     toast(getString(R.string.protected_block, entry.label));
                     return;
                 }
-                int seconds;
+                long total;
                 try {
-                    seconds = Integer.parseInt(input.getText().toString().trim());
+                    long mins = parseOptional(minutesInput.getText().toString());
+                    long secs = parseOptional(input.getText().toString());
+                    total = mins * 60L + secs;
                 } catch (NumberFormatException bad) {
-                    seconds = -1;
+                    total = -1L;
                 }
-                if (seconds < 5 || seconds > 86400) {
+                if (total < 5L || total > 86400L) {
                     toast(getString(R.string.auto_invalid));
                     return;
                 }
+                int seconds = (int) total;
                 dialog.dismiss();
                 prefs.setAutoSeconds(entry.packageName, seconds);
                 entry.autoSeconds = seconds;
@@ -829,6 +819,11 @@ public final class MainActivity extends Activity {
         });
 
         dialog.show();
+    }
+
+    private static long parseOptional(String text) {
+        String trimmed = text.trim();
+        return trimmed.isEmpty() ? 0L : Long.parseLong(trimmed);
     }
 
     private void openAppInfo(String packageName) {
