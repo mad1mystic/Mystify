@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Karui: square, flat, 2dp rules, no elevation. Framework Material theme
+         only, so the base APK does not pull in AppCompat/Material3. -->
+    <style name="Theme.Mystify" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">@font/rajdhani</item>
+        <item name="android:windowBackground">@color/karui_bg</item>
+        <item name="android:colorBackground">@color/karui_bg</item>
+        <item name="android:colorPrimary">@color/karui_accent</item>
+        <item name="android:colorPrimaryDark">@color/karui_bg</item>
+        <item name="android:colorAccent">@color/karui_accent</item>
+        <item name="android:colorControlActivated">@color/karui_accent</item>
+        <item name="android:colorControlNormal">@color/karui_on_surface_variant</item>
+        <item name="android:colorEdgeEffect">@color/karui_accent</item>
+        <item name="android:textColorPrimary">@color/karui_on_surface</item>
+        <item name="android:textColorSecondary">@color/karui_on_surface_variant</item>
+        <item name="android:textColorHint">@color/karui_on_surface_variant</item>
+        <item name="android:statusBarColor">@color/karui_bg</item>
+        <item name="android:navigationBarColor">@color/karui_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowAnimationStyle">@style/KaruiWindowAnim</item>
+    </style>
+
+    <!-- Short alpha/scale transitions for activities and dialogs. -->
+    <style name="KaruiWindowAnim">
+        <item name="android:windowEnterAnimation">@anim/dialog_enter</item>
+        <item name="android:windowExitAnimation">@anim/dialog_exit</item>
+    </style>
+
+    <!-- Square Karui text button used in Settings. -->
+    <style name="KaruiButton">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:background">@drawable/bg_karui_button</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:gravity">center</item>
+        <item name="android:letterSpacing">0.06</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingTop">10dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:paddingBottom">10dp</item>
+        <item name="android:stateListAnimator">@animator/karui_press_alpha</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:textColor">@color/karui_on_surface</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- Orbitron section heading used inside Settings / Statistics. -->
+    <style name="KaruiSectionTitle">
+        <item name="android:fontFamily">@font/orbitron</item>
+        <item name="android:letterSpacing">0.04</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:textColor">@color/karui_accent</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+</resources>

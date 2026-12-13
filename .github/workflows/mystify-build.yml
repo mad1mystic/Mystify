@@ -1,10 +1,10 @@
 name: Mystify debug build
 
-# Mystify is the Karui-themed product branch of ReAppzuku.
+# Mystify is the Karui-themed product branch of Mystify.
 # All compilation happens on GitHub Actions; no local toolchain is required.
 on:
   push:
-    branches: [mystify]
+    branches: [mystify, core]
   workflow_dispatch:
 
 concurrency:
@@ -32,22 +32,37 @@ jobs:
       - name: Grant execute permission
         run: chmod +x gradlew
       - name: Compile unit tests (JVM)
-        run: ./gradlew testDebugUnitTest
-      - name: Build Mystify debug APK (testing)
-        run: ./gradlew assembleDebug
-      - name: Build Mystify release APK (minified, shrinkResources)
-        run: ./gradlew assembleRelease
+        run: ./gradlew :core:testDebugUnitTest
+      - name: Build Mystify core debug APK (testing)
+        run: ./gradlew :core:assembleDebug
+      - name: Prepare release signing (when secrets configured)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > core/release.keystore
+            chmod 600 core/release.keystore
+            echo "release.keystore decoded"
+          else
+            echo "no signing secrets; release will use the debug key"
+          fi
+      - name: Build Mystify core release APK (minified, shrinkResources)
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: ./gradlew :core:assembleRelease
       - name: Report APK sizes
-        run: ls -lh app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/release/app-release.apk
+        run: ls -lh core/build/outputs/apk/debug/core-debug.apk core/build/outputs/apk/release/core-release.apk
       - name: Upload Mystify debug APK
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: mystify-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: core/build/outputs/apk/debug/core-debug.apk
           if-no-files-found: error
       - name: Upload Mystify release APK
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: mystify-release
-          path: app/build/outputs/apk/release/app-release.apk
+          path: core/build/outputs/apk/release/core-release.apk
           if-no-files-found: error

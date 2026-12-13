@@ -1,0 +1,1374 @@
+package com.mystify.core;
+
+import android.app.Activity;
+import android.app.ActivityManager;
+import android.app.Dialog;
+import android.content.Intent;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.provider.Settings;
+import android.util.Log;
+import android.view.Gravity;
+import android.view.LayoutInflater;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.Window;
+import android.view.WindowManager;
+import android.widget.AdapterView;
+import android.widget.CompoundButton;
+import android.widget.EditText;
+import android.widget.ListView;
+import android.widget.Switch;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+import rikka.shizuku.Shizuku;
+
+/**
+ * Mystify core shell.
+ *
+ * Phase 4: Settings panel (backend status, double-tap toggle, show-all
+ * packages, protected management), statistics placeholder panel, and a
+ * custom square Karui options dialog.
+ */
+public final class MainActivity extends Activity {
+
+    private static final String TAG = "MystifyCore";
+    private static final long DOUBLE_TAP_MS = 120L;
+
+    private Prefs prefs;
+    private AppListAdapter adapter;
+    private List<AppListAdapter.Entry> entries;
+
+    private View appList;
+    private View emptyState;
+    private View panelSettings;
+    private View panelStatistics;
+    private TextView backendStatus;
+    private TextView btnRequestShizuku;
+    private View btnOpenAccessibility;
+    private TextView protectedCountText;
+    private TextView statsSampleText;
+    private TextView ramTextView;
+    private TextView runningAppsText;
+    private View floatingLotus;
+
+    private final Handler floatHandler = new Handler(Looper.getMainLooper());
+    private final Handler ramHandler = new Handler(Looper.getMainLooper());
+    private boolean ramPollingActive;
+
+    /**
+     * Per-app RAM poller: runs only while Mystify is resumed (foreground).
+     * Each cycle fetches PSS for running apps on the background executor,
+     * applies it, then re-arms after 10 s. onPause stops it completely, so
+     * nothing polls in the background (battery).
+     */
+    private final Runnable ramPoller = new Runnable() {
+        @Override
+        public void run() {
+            if (!ramPollingActive || entries == null) {
+                return;
+            }
+            // RAM values are only visible on the main list; don't burn
+            // battery polling dumpsys while Settings/Statistics is shown.
+            if ((panelSettings != null && panelSettings.getVisibility() == View.VISIBLE)
+                    || (panelStatistics != null
+                            && panelStatistics.getVisibility() == View.VISIBLE)) {
+                ramHandler.postDelayed(this, 10000L);
+                return;
+            }
+            final List<String> targets = new ArrayList<>();
+            for (AppListAdapter.Entry entry : entries) {
+                if (entry.running) {
+                    targets.add(entry.packageName);
+                }
+            }
+            if (targets.isEmpty()) {
+                ramHandler.postDelayed(this, 10000L);
+                return;
+            }
+            executor.execute(new Runnable() {
+                @Override
+                public void run() {
+                    final Map<String, Long> ram = Privilege.ramForPackages(targets, lastPidMap);
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (ram != null && entries != null) {
+                                boolean changed = false;
+                                for (AppListAdapter.Entry entry : entries) {
+                                    Long value = ram.get(entry.packageName);
+                                    if (value != null && value.longValue() != entry.ramPssKb) {
+                                        entry.ramPssKb = value;
+                                        changed = true;
+                                    }
+                                }
+                                if (changed && adapter != null) {
+                                    adapter.notifyDataSetChanged();
+                                }
+                            }
+                            if (ramPollingActive) {
+                                ramHandler.postDelayed(ramPoller, 10000L);
+                            }
+                        }
+                    });
+                }
+            });
+        }
+    };
+    private final Object floatToken = new Object();
+    private long lastFloatTapMs;
+    private boolean gestureExpanded;
+    private boolean aboutExpanded;
+
+    private final Runnable floatSingleTap = new Runnable() {
+        @Override
+        public void run() {
+            lastFloatTapMs = 0L;
+            showSettings();
+        }
+    };
+
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Handler autoHandler = new Handler(Looper.getMainLooper());
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    // User-initiated kills/pauses only: never queued behind refresh, icon
+    // preload, or RAM dumpsys work (that queue caused multi-second delays
+    // when returning to the app after it had been backgrounded).
+    private final ExecutorService killExecutor = Executors.newSingleThreadExecutor();
+    private boolean autoTickerRunning;
+
+    private final Runnable autoTicker = new Runnable() {
+        @Override
+        public void run() {
+            if (entries == null) {
+                autoTickerRunning = false;
+                return;
+            }
+            long now = System.currentTimeMillis();
+            boolean any = false;
+            boolean changed = false;
+            List<AppListAdapter.Entry> expired = null;
+            for (AppListAdapter.Entry entry : entries) {
+                if (entry.autoSeconds <= 0 || !entry.running || entry.protectedApp) {
+                    continue;
+                }
+                if (entry.autoDeadlineMs == 0L) {
+                    entry.autoDeadlineMs = now + entry.autoSeconds * 1000L;
+                }
+                if (now >= entry.autoDeadlineMs) {
+                    entry.autoDeadlineMs = 0L;
+                    if (expired == null) {
+                        expired = new ArrayList<>();
+                    }
+                    expired.add(entry);
+                } else {
+                    any = true;
+                    entry.autoRemainingSec =
+                            (int) ((entry.autoDeadlineMs - now + 999L) / 1000L);
+                    refreshEntryStatus(entry);
+                    changed = true;
+                }
+            }
+            if (expired != null) {
+                for (AppListAdapter.Entry entry : expired) {
+                    autoKill(entry);
+                }
+            }
+            if (changed && adapter != null) {
+                adapter.notifyDataSetChanged();
+            }
+            if (any || expired != null) {
+                autoHandler.postDelayed(this, 1000L);
+            } else {
+                autoTickerRunning = false;
+            }
+        }
+    };
+
+    private long lastTapTime;
+    private int lastTapPosition = -1;
+
+    private float swipeDownX;
+    private float swipeDownY;
+    private int swipePosition = -1;
+    private boolean swipeTriggered;
+
+    private Set<String> runningCache;
+    private Map<String, Long> lastOpenedCache;
+    private Map<String, List<Integer>> lastPidMap;
+    private boolean runningLoadStarted;
+    private long lastRunningFetchMs;
+
+    private final Shizuku.OnRequestPermissionResultListener shizukuListener =
+            new Shizuku.OnRequestPermissionResultListener() {
+                @Override
+                public void onRequestPermissionResult(int requestCode, int grantResult) {
+                    if (requestCode != Privilege.REQUEST_CODE) {
+                        return;
+                    }
+                    if (grantResult == PackageManager.PERMISSION_GRANTED) {
+                        toast(getString(R.string.shizuku_granted));
+                    } else {
+                        toast(getString(R.string.shizuku_denied));
+                    }
+                    refreshBackendStatus();
+                }
+            };
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        prefs = new Prefs(this);
+        setContentView(R.layout.activity_main);
+        appList = findViewById(R.id.app_list);
+        emptyState = findViewById(R.id.main_list_empty_state);
+        panelSettings = findViewById(R.id.panel_settings);
+        panelStatistics = findViewById(R.id.panel_statistics);
+        backendStatus = findViewById(R.id.backend_status);
+        btnRequestShizuku = findViewById(R.id.btn_request_shizuku);
+        btnOpenAccessibility = findViewById(R.id.btn_open_accessibility);
+        protectedCountText = findViewById(R.id.protected_count_text);
+        statsSampleText = findViewById(R.id.stats_sample_text);
+        runningAppsText = findViewById(R.id.running_apps);
+        floatingLotus = findViewById(R.id.floating_lotus);
+        if (floatingLotus != null) {
+            floatingLotus.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    handleFloatingTap();
+                }
+            });
+        }
+        wirePanelNav();
+        wireAbout();
+        wireSettings();
+        bindTelemetry();
+        loadApps();
+        try {
+            Shizuku.addRequestPermissionResultListener(shizukuListener);
+        } catch (Throwable ignored) {
+            // Shizuku manager not installed; root still works.
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Returning from another app (e.g. one just opened): refresh the
+        // running snapshot once. No polling while Mystify stays open.
+        bindTelemetry();
+        if (entries != null) {
+            startRunningRefresh(true, true);
+        }
+        startRamPolling();
+    }
+
+    @Override
+    protected void onPause() {
+        stopRamPolling();
+        // Release cached icon bitmaps (~1-2 MB) for the background lifetime.
+        if (adapter != null) {
+            adapter.clearIconCache();
+        }
+        super.onPause();
+    }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level >= TRIM_MEMORY_UI_HIDDEN && adapter != null) {
+            adapter.clearIconCache();
+        }
+    }
+
+    private void startRamPolling() {
+        if (!ramPollingActive) {
+            ramPollingActive = true;
+            ramHandler.post(ramPoller);
+        }
+    }
+
+    private void stopRamPolling() {
+        ramPollingActive = false;
+        ramHandler.removeCallbacks(ramPoller);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (currentDialog != null && currentDialog.isShowing()) {
+            currentDialog.dismiss();
+        }
+        currentDialog = null;
+        handler.removeCallbacksAndMessages(null);
+        autoHandler.removeCallbacksAndMessages(null);
+        floatHandler.removeCallbacksAndMessages(null);
+        ramHandler.removeCallbacks(ramPoller);
+        executor.shutdownNow();
+        killExecutor.shutdownNow();
+        try {
+            Shizuku.removeRequestPermissionResultListener(shizukuListener);
+        } catch (Throwable ignored) {
+        }
+        super.onDestroy();
+    }
+
+    private void wirePanelNav() {
+        View toMain = findViewById(R.id.btn_settings_main);
+        View toStatistics = findViewById(R.id.btn_settings_statistics);
+        View backToSettings = findViewById(R.id.btn_stats_back);
+        if (toMain != null) {
+            toMain.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    showMain();
+                }
+            });
+        }
+        if (toStatistics != null) {
+            toStatistics.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    showStatistics();
+                }
+            });
+        }
+        if (backToSettings != null) {
+            backToSettings.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    showSettings();
+                }
+            });
+        }
+        final View gestureHeader = findViewById(R.id.gesture_header);
+        final View gestureBody = findViewById(R.id.gesture_body);
+        final TextView gestureChevron = findViewById(R.id.gesture_chevron);
+        if (gestureHeader != null && gestureBody != null) {
+            gestureHeader.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    gestureExpanded = !gestureExpanded;
+                    gestureBody.setVisibility(gestureExpanded ? View.VISIBLE : View.GONE);
+                    if (gestureChevron != null) {
+                        gestureChevron.animate()
+                                .rotation(gestureExpanded ? 90f : 0f)
+                                .setDuration(180L)
+                                .start();
+                    }
+                    if (gestureExpanded) {
+                        fadeIn(gestureBody);
+                    }
+                }
+            });
+        }
+    }
+
+    /** Back navigation between panels: Statistics -> Settings -> Main.
+     *  Returns true when the back press was consumed. */
+    private boolean handleBackNavigation() {
+        if (panelStatistics != null && panelStatistics.getVisibility() == View.VISIBLE) {
+            showSettings();
+            return true;
+        }
+        if (panelSettings != null && panelSettings.getVisibility() == View.VISIBLE) {
+            showMain();
+            return true;
+        }
+        return false;
+    }
+
+    @SuppressWarnings("deprecation")
+    @Override
+    public void onBackPressed() {
+        // The framework dispatcher class is not in the public SDK, so the
+        // legacy callback is the framework-only path. It is invoked for
+        // button and gesture back when no dispatcher callback is registered
+        // (the default callback forwards here for compatibility).
+        if (!handleBackNavigation()) {
+            super.onBackPressed();
+        }
+    }
+
+    private void wireAbout() {
+        final View header = findViewById(R.id.about_header);
+        final View body = findViewById(R.id.about_body);
+        final TextView chevron = findViewById(R.id.about_chevron);
+        if (header != null && body != null) {
+            header.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    aboutExpanded = !aboutExpanded;
+                    body.setVisibility(aboutExpanded ? View.VISIBLE : View.GONE);
+                    if (chevron != null) {
+                        chevron.animate()
+                                .rotation(aboutExpanded ? 90f : 0f)
+                                .setDuration(180L)
+                                .start();
+                    }
+                    if (aboutExpanded) {
+                        fadeIn(body);
+                    }
+                }
+            });
+        }
+        wireAboutLink(R.id.about_our_repo, "https://github.com/mad1mystic/Mystify");
+        wireAboutLink(R.id.about_ktask_link, "https://github.com/ceejvfx/ktask");
+        wireAboutLink(R.id.about_karui_link, "https://github.com/ronynn/karui");
+
+        TextView version = findViewById(R.id.about_version_text);
+        if (version != null) {
+            try {
+                PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
+                long code = Build.VERSION.SDK_INT >= 28
+                        ? info.getLongVersionCode()
+                        : info.versionCode;
+                version.setText(getString(R.string.about_version_format,
+                        info.versionName, code));
+            } catch (Exception ignored) {
+                // Layout placeholder stays.
+            }
+        }
+    }
+
+    private void wireAboutLink(int viewId, final String url) {
+        View link = findViewById(viewId);
+        if (link != null) {
+            link.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                    } catch (Throwable t) {
+                        toast(getString(R.string.open_link_failed));
+                    }
+                }
+            });
+        }
+    }
+
+    private void showMain() {
+        panelSettings.setVisibility(View.GONE);
+        panelStatistics.setVisibility(View.GONE);
+        if (floatingLotus != null) {
+            floatingLotus.setVisibility(View.VISIBLE);
+        }
+        showMainList();
+        fadeIn(appList);
+        fadeIn(emptyState);
+    }
+
+    private void showSettings() {
+        panelSettings.setVisibility(View.VISIBLE);
+        panelStatistics.setVisibility(View.GONE);
+        appList.setVisibility(View.GONE);
+        emptyState.setVisibility(View.GONE);
+        if (floatingLotus != null) {
+            floatingLotus.setVisibility(View.GONE);
+        }
+        fadeIn(panelSettings);
+        refreshSettingsUi();
+    }
+
+    private void showStatistics() {
+        panelStatistics.setVisibility(View.VISIBLE);
+        panelSettings.setVisibility(View.GONE);
+        appList.setVisibility(View.GONE);
+        emptyState.setVisibility(View.GONE);
+        if (floatingLotus != null) {
+            floatingLotus.setVisibility(View.GONE);
+        }
+        fadeIn(panelStatistics);
+        updateStatsSample();
+    }
+
+    /** One-shot 180ms alpha fade for panel switches. No idle animation. */
+    private void fadeIn(View view) {
+        if (view == null) {
+            return;
+        }
+        view.setAlpha(0f);
+        view.animate().alpha(1f).setDuration(180L).start();
+    }
+
+    private void handleFloatingTap() {
+        long now = SystemClock.uptimeMillis();
+        if (now - lastFloatTapMs < DOUBLE_TAP_MS) {
+            floatHandler.removeCallbacksAndMessages(floatToken);
+            lastFloatTapMs = 0L;
+            killAllRunning();
+            return;
+        }
+        lastFloatTapMs = now;
+        floatHandler.postDelayed(floatSingleTap, floatToken, DOUBLE_TAP_MS);
+    }
+
+    /** Double-tap on the floating lotus: force-close every running app
+     *  except protected ones, on the background executor. */
+    private void killAllRunning() {
+        final List<AppListAdapter.Entry> targets = new ArrayList<>();
+        if (entries != null) {
+            for (AppListAdapter.Entry entry : entries) {
+                if (entry.running && !entry.protectedApp) {
+                    targets.add(entry);
+                }
+            }
+        }
+        if (targets.isEmpty()) {
+            toast(getString(R.string.no_running_toast));
+            return;
+        }
+        toast(getString(R.string.preparing));
+        killExecutor.execute(new Runnable() {
+            @Override
+            public void run() {
+                final List<AppListAdapter.Entry> stopped = new ArrayList<>();
+                for (AppListAdapter.Entry entry : targets) {
+                    if (Privilege.forceStop(MainActivity.this, entry.packageName)) {
+                        stopped.add(entry);
+                    }
+                }
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        long now = System.currentTimeMillis();
+                        for (AppListAdapter.Entry entry : stopped) {
+                            entry.slept = true;
+                            entry.sleptAtMs = now;
+                            entry.running = false;
+                            entry.autoDeadlineMs = 0L;
+                            refreshEntryStatus(entry);
+                        }
+                        sortEntries();
+                        if (adapter != null) {
+                            adapter.notifyDataSetChanged();
+                        }
+                        updateCounts();
+                        toast(stopped.isEmpty()
+                                ? getString(R.string.close_all_failed)
+                                : getString(R.string.all_closed_toast, stopped.size()));
+                    }
+                });
+            }
+        });
+    }
+
+    private void showMainList() {
+        boolean empty = entries == null || entries.isEmpty();
+        appList.setVisibility(empty ? View.GONE : View.VISIBLE);
+        emptyState.setVisibility(empty ? View.VISIBLE : View.GONE);
+    }
+
+    private void updateStatsSample() {
+        if (statsSampleText == null) {
+            return;
+        }
+        String ram = ramTextView == null ? "" : String.valueOf(ramTextView.getText());
+        int total = entries == null ? 0 : entries.size();
+        statsSampleText.setText(
+                getString(R.string.running_total, countRunning(), total) + "\n" + ram);
+    }
+
+    private void wireSettings() {
+        final Switch doubleTap = findViewById(R.id.switch_double_tap);
+        final Switch showAll = findViewById(R.id.switch_show_all);
+        if (doubleTap != null) {
+            doubleTap.setChecked(prefs.isDoubleTapKill());
+            doubleTap.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+                @Override
+                public void onCheckedChanged(CompoundButton button, boolean checked) {
+                    prefs.setDoubleTapKill(checked);
+                }
+            });
+        }
+        if (showAll != null) {
+            showAll.setChecked(prefs.isShowAllPackages());
+            showAll.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+                @Override
+                public void onCheckedChanged(CompoundButton button, boolean checked) {
+                    prefs.setShowAllPackages(checked);
+                    loadApps();
+                }
+            });
+        }
+
+        if (btnRequestShizuku != null) {
+            btnRequestShizuku.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    Privilege.requestShizuku();
+                }
+            });
+        }
+
+        if (btnOpenAccessibility != null) {
+            btnOpenAccessibility.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    try {
+                        startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+                    } catch (Throwable t) {
+                        toast(getString(R.string.open_settings_failed));
+                    }
+                }
+            });
+        }
+
+        View checkRoot = findViewById(R.id.btn_check_root);
+        if (checkRoot != null) {
+            checkRoot.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    executor.execute(new Runnable() {
+                        @Override
+                        public void run() {
+                            final boolean root = Privilege.isRootAvailable();
+                            runOnUiThread(new Runnable() {
+                                @Override
+                                public void run() {
+                                    refreshBackendStatus();
+                                    toast(getString(root
+                                            ? R.string.backend_root_yes
+                                            : R.string.backend_root_no));
+                                }
+                            });
+                        }
+                    });
+                }
+            });
+        }
+
+        View clearProtected = findViewById(R.id.btn_clear_protected);
+        if (clearProtected != null) {
+            clearProtected.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    prefs.clearProtected();
+                    refreshProtectedCount();
+                    loadApps();
+                    toast(getString(R.string.protected_cleared));
+                }
+            });
+        }
+        refreshProtectedCount();
+    }
+
+    private void refreshSettingsUi() {
+        refreshBackendStatus();
+        refreshProtectedCount();
+    }
+
+    private void refreshProtectedCount() {
+        if (protectedCountText != null) {
+            protectedCountText.setText(
+                    getString(R.string.protected_count, prefs.protectedCount()));
+        }
+    }
+
+    private void refreshBackendStatus() {
+        if (backendStatus == null) {
+            return;
+        }
+        boolean alive = Privilege.shizukuAlive();
+        boolean granted = alive && Privilege.shizukuGranted();
+        String shizuku = granted
+                ? getString(R.string.backend_shizuku_granted)
+                : alive
+                        ? getString(R.string.backend_shizuku_needed)
+                        : getString(R.string.backend_shizuku_off);
+        int root = Privilege.rootState();
+        String rootText = root == 1
+                ? getString(R.string.backend_root_yes)
+                : root == 0
+                        ? getString(R.string.backend_root_no)
+                        : getString(R.string.backend_root_unknown);
+        boolean accessibility = Privilege.isAccessibilityEnabled(this);
+        backendStatus.setText(shizuku + "\n" + rootText + "\n" + getString(accessibility
+                ? R.string.backend_a11y_yes
+                : R.string.backend_a11y_no));
+        if (btnRequestShizuku != null) {
+            btnRequestShizuku.setVisibility(
+                    alive && !granted ? View.VISIBLE : View.GONE);
+        }
+        if (btnOpenAccessibility != null) {
+            btnOpenAccessibility.setVisibility(
+                    accessibility ? View.GONE : View.VISIBLE);
+        }
+    }
+
+    private void bindTelemetry() {
+        ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+        TextView ramText = findViewById(R.id.ram_usage_text);
+        ramTextView = ramText;
+        if (am == null || ramText == null) {
+            return;
+        }
+        ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
+        am.getMemoryInfo(info);
+        double totalGb = info.totalMem / 1_000_000_000d;
+        double usedGb = (info.totalMem - info.availMem) / 1_000_000_000d;
+        ramText.setText(getString(R.string.ram_usage, usedGb, totalGb));
+    }
+
+    private void loadApps() {
+        // PackageManager queries stay off the UI thread; the list appears
+        // when the snapshot lands (no spinner, per core rules).
+        executor.execute(new Runnable() {
+            @Override
+            public void run() {
+                final List<AppListAdapter.Entry> built = buildEntries();
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        applyLoadedEntries(built);
+                    }
+                });
+            }
+        });
+    }
+
+    private List<AppListAdapter.Entry> buildEntries() {
+        PackageManager pm = getPackageManager();
+        String self = getPackageName();
+        List<AppListAdapter.Entry> built = new ArrayList<>();
+
+        if (prefs.isShowAllPackages()) {
+            // Exhaustive mode: every installed package (heavier, opt-in).
+            for (ApplicationInfo info : pm.getInstalledApplications(0)) {
+                if ((info.flags & ApplicationInfo.FLAG_INSTALLED) == 0
+                        || self.equals(info.packageName)) {
+                    continue;
+                }
+                addEntry(built, pm, info);
+            }
+        } else {
+            // Default fast path: resolve launchers directly instead of
+            // materialising every installed package on the device.
+            Map<String, ApplicationInfo> byPackage = new java.util.LinkedHashMap<>();
+            Intent launcher = new Intent(Intent.ACTION_MAIN);
+            launcher.addCategory(Intent.CATEGORY_LAUNCHER);
+            for (ResolveInfo resolved : pm.queryIntentActivities(launcher, 0)) {
+                if (resolved.activityInfo == null
+                        || resolved.activityInfo.applicationInfo == null) {
+                    continue;
+                }
+                ApplicationInfo info = resolved.activityInfo.applicationInfo;
+                if (self.equals(info.packageName)
+                        || (info.flags & ApplicationInfo.FLAG_INSTALLED) == 0) {
+                    continue;
+                }
+                byPackage.putIfAbsent(info.packageName, info);
+            }
+            for (ApplicationInfo info : byPackage.values()) {
+                addEntry(built, pm, info);
+            }
+        }
+
+        sortEntries(built);
+        return built;
+    }
+
+    private void addEntry(List<AppListAdapter.Entry> built, PackageManager pm,
+            ApplicationInfo info) {
+        CharSequence label = info.loadLabel(pm);
+        String name = label == null ? info.packageName : label.toString();
+        if (name.length() == 0) {
+            name = info.packageName;
+        }
+        AppListAdapter.Entry entry = new AppListAdapter.Entry(
+                name, info.packageName, info, getString(R.string.status_unknown));
+        entry.protectedApp = prefs.isProtected(info.packageName);
+        entry.paused = prefs.isPaused(info.packageName);
+        entry.autoSeconds = prefs.getAutoSeconds(info.packageName);
+        entry.running = runningCache != null
+                && runningCache.contains(info.packageName);
+        entry.lastOpenedMs = lastOpenedCache == null
+                ? 0L
+                : lastOpenedCache.getOrDefault(info.packageName, 0L);
+        refreshEntryStatus(entry);
+        built.add(entry);
+    }
+
+    private void applyLoadedEntries(List<AppListAdapter.Entry> built) {
+        entries = built;
+
+        ListView list = findViewById(R.id.app_list);
+        TextView empty = findViewById(R.id.main_list_empty_state);
+
+        adapter = new AppListAdapter(this, entries);
+        list.setAdapter(adapter);
+        list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
+            @Override
+            public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
+                handleRowTap(position);
+            }
+        });
+        list.setOnTouchListener(new View.OnTouchListener() {
+            @Override
+            public boolean onTouch(View v, MotionEvent event) {
+                ListView lv = (ListView) v;
+                int action = event.getActionMasked();
+                if (action == MotionEvent.ACTION_DOWN) {
+                    swipeDownX = event.getX();
+                    swipeDownY = event.getY();
+                    swipePosition = lv.pointToPosition((int) event.getX(), (int) event.getY());
+                    swipeTriggered = false;
+                } else if (action == MotionEvent.ACTION_MOVE && !swipeTriggered
+                        && swipePosition != ListView.INVALID_POSITION
+                        && entries != null
+                        && swipePosition >= 0 && swipePosition < entries.size()) {
+                    float dx = event.getX() - swipeDownX;
+                    float dy = event.getY() - swipeDownY;
+                    float thresholdPx = 80f * getResources().getDisplayMetrics().density;
+                    if (dx < -thresholdPx && Math.abs(dy) < Math.abs(dx) / 2f) {
+                        swipeTriggered = true;
+                        togglePause(adapter.getItem(swipePosition));
+                    }
+                } else if (action == MotionEvent.ACTION_UP
+                        || action == MotionEvent.ACTION_CANCEL) {
+                    swipePosition = -1;
+                    swipeTriggered = false;
+                }
+                // Never consume: ListView scrolling/taps keep working.
+                return false;
+            }
+        });
+
+        boolean panelVisible = (panelSettings != null
+                        && panelSettings.getVisibility() == View.VISIBLE)
+                || (panelStatistics != null
+                        && panelStatistics.getVisibility() == View.VISIBLE);
+        if (panelVisible) {
+            list.setVisibility(View.GONE);
+            empty.setVisibility(View.GONE);
+        } else {
+            boolean isEmpty = entries.isEmpty();
+            list.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
+            empty.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
+        }
+        updateCounts();
+        startRunningRefresh();
+        if (ramPollingActive) {
+            ramHandler.removeCallbacks(ramPoller);
+            ramHandler.post(ramPoller);
+        }
+    }
+
+    private int countRunning() {
+        int running = 0;
+        if (entries != null) {
+            for (AppListAdapter.Entry entry : entries) {
+                if (entry.running) {
+                    running++;
+                }
+            }
+        }
+        return running;
+    }
+
+    /** First telemetry block: running/total within the current list scope
+     *  (launchable user apps, or every package when Show system is on). */
+    private void updateCounts() {
+        if (runningAppsText == null) {
+            return;
+        }
+        int total = entries == null ? 0 : entries.size();
+        runningAppsText.setText(getString(R.string.running_total, countRunning(), total));
+    }
+
+    /**
+     * Row order: running first (most recently opened first), protected
+     * below them, recently force-stopped below protected (most recent
+     * stop first), the rest last. Alphabetical within the other groups
+     * and as tie-break when no time is known.
+     */
+    private void sortEntries() {
+        if (entries != null) {
+            sortEntries(entries);
+        }
+    }
+
+    private void sortEntries(List<AppListAdapter.Entry> list) {
+        if (list == null) {
+            return;
+        }
+        Collections.sort(list, new Comparator<AppListAdapter.Entry>() {
+            @Override
+            public int compare(AppListAdapter.Entry a, AppListAdapter.Entry b) {
+                int groupA = groupOf(a);
+                int groupB = groupOf(b);
+                if (groupA != groupB) {
+                    return groupA < groupB ? -1 : 1;
+                }
+                if (groupA == 0 && a.lastOpenedMs != b.lastOpenedMs) {
+                    return a.lastOpenedMs > b.lastOpenedMs ? -1 : 1;
+                }
+                if (groupA == 2 && a.sleptAtMs != b.sleptAtMs) {
+                    return a.sleptAtMs > b.sleptAtMs ? -1 : 1;
+                }
+                return a.label.compareToIgnoreCase(b.label);
+            }
+        });
+    }
+
+    private static int groupOf(AppListAdapter.Entry entry) {
+        if (entry.protectedApp) {
+            return 1;
+        }
+        if (entry.running) {
+            return 0;
+        }
+        return entry.slept ? 2 : 3;
+    }
+
+    private void refreshEntryStatus(AppListAdapter.Entry entry) {
+        if (entry.protectedApp) {
+            entry.status = getString(R.string.status_safe);
+        } else if (entry.running && entry.autoSeconds > 0) {
+            long remaining;
+            if (entry.autoDeadlineMs > 0L) {
+                remaining = Math.max(0L,
+                        (entry.autoDeadlineMs - System.currentTimeMillis() + 999L) / 1000L);
+            } else {
+                remaining = entry.autoSeconds;
+            }
+            entry.status = getString(R.string.status_auto) + " " + remaining + "s";
+        } else if (entry.running) {
+            entry.status = getString(R.string.status_running);
+        } else if (entry.slept) {
+            entry.status = getString(R.string.status_slept);
+        } else if (entry.autoSeconds > 0) {
+            entry.status = getString(R.string.status_auto);
+        } else {
+            entry.status = getString(R.string.status_unknown);
+        }
+    }
+
+    private void startAutoTicker() {
+        if (!autoTickerRunning) {
+            autoTickerRunning = true;
+            autoHandler.postDelayed(autoTicker, 1000L);
+        }
+    }
+
+    private void autoKill(final AppListAdapter.Entry entry) {
+        killExecutor.execute(new Runnable() {
+            @Override
+            public void run() {
+                final boolean stopped = Privilege.forceStop(MainActivity.this, entry.packageName);
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (stopped) {
+                            entry.slept = true;
+                            entry.sleptAtMs = System.currentTimeMillis();
+                            entry.running = false;
+                            entry.autoDeadlineMs = 0L;
+                            refreshEntryStatus(entry);
+                            sortEntries();
+                            if (adapter != null) {
+                                adapter.notifyDataSetChanged();
+                            }
+                            updateCounts();
+                            toast(getString(R.string.auto_stopped, entry.label));
+                        } else {
+                            toast(getString(R.string.could_not_stop, entry.label));
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    /**
+     * Running-state refresh via Shizuku/root `ps` on the background
+     * executor. The list is shown immediately; this only re-sorts it once
+     * the result lands. Never prompts for permission by itself. Runs once
+     * at load and again on each resume (throttled to 3 s), so apps opened
+     * after Mystify loaded still show up as RUNNING when you come back.
+     */
+    private void startRunningRefresh() {
+        startRunningRefresh(false, false);
+    }
+
+    private void startRunningRefresh(boolean force, final boolean scrollTop) {
+        long now = SystemClock.uptimeMillis();
+        if (runningLoadStarted && !force) {
+            return;
+        }
+        if (force && now - lastRunningFetchMs < 3000L) {
+            return;
+        }
+        runningLoadStarted = true;
+        lastRunningFetchMs = now;
+        executor.execute(new Runnable() {
+            @Override
+            public void run() {
+                final Privilege.RunningSnapshot snapshot = Privilege.runningSnapshot();
+                final Set<String> running = snapshot == null ? null : snapshot.packages;
+                final Map<String, Long> opened = Privilege.lastOpenedPackages();
+                runningCache = running;
+                lastOpenedCache = opened;
+                lastPidMap = snapshot == null ? null : snapshot.pids;
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (entries == null || running == null) {
+                            return;
+                        }
+                        for (AppListAdapter.Entry entry : entries) {
+                            entry.running = running.contains(entry.packageName);
+                            if (opened != null) {
+                                entry.lastOpenedMs = opened.getOrDefault(
+                                        entry.packageName, 0L);
+                            }
+                            if (entry.running) {
+                                entry.slept = false;
+                                if (entry.autoSeconds > 0 && entry.autoDeadlineMs == 0L
+                                        && !entry.protectedApp) {
+                                    entry.autoDeadlineMs = System.currentTimeMillis()
+                                            + entry.autoSeconds * 1000L;
+                                    entry.autoRemainingSec = entry.autoSeconds;
+                                }
+                            } else {
+                                entry.autoDeadlineMs = 0L;
+                            }
+                            refreshEntryStatus(entry);
+                        }
+                        startAutoTicker();
+                        sortEntries();
+                        if (adapter != null) {
+                            adapter.notifyDataSetChanged();
+                        }
+                        updateCounts();
+                        if (ramPollingActive) {
+                            // Running flags just landed: fetch RAM now, not
+                            // on the next 10 s tick.
+                            ramHandler.removeCallbacks(ramPoller);
+                            ramHandler.post(ramPoller);
+                        }
+                        if (scrollTop && appList instanceof ListView) {
+                            ((ListView) appList).setSelection(0);
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    /** Swipe-left on a running row toggles its background pause (AppOps). */
+    private void togglePause(final AppListAdapter.Entry entry) {
+        if (entry == null || !entry.running) {
+            toast(getString(R.string.pause_only_running));
+            return;
+        }
+        if (entry.protectedApp) {
+            toast(getString(R.string.protected_block, entry.label));
+            return;
+        }
+        final boolean target = !entry.paused;
+        toast(getString(R.string.preparing));
+        killExecutor.execute(new Runnable() {
+            @Override
+            public void run() {
+                final boolean ok = Privilege.setBackgroundPaused(entry.packageName, target);
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (ok) {
+                            entry.paused = target;
+                            prefs.setPaused(entry.packageName, target);
+                            if (adapter != null) {
+                                adapter.notifyDataSetChanged();
+                            }
+                            toast(getString(target
+                                    ? R.string.paused_toast
+                                    : R.string.resumed_toast, entry.label));
+                        } else {
+                            toast(getString(R.string.pause_failed));
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    private void handleRowTap(int position) {
+        if (!prefs.isDoubleTapKill()) {
+            showOptions(adapter.getItem(position));
+            return;
+        }
+        long now = SystemClock.uptimeMillis();
+        long delta = now - lastTapTime;
+        Log.d(TAG, "tap pos=" + position + " delta=" + delta + " last=" + lastTapPosition);
+        if (position == lastTapPosition && delta < DOUBLE_TAP_MS) {
+            Log.d(TAG, "double tap -> kill " + position);
+            lastTapPosition = -1;
+            lastTapTime = 0L;
+            handler.removeCallbacksAndMessages(null);
+            requestKill(adapter.getItem(position));
+            return;
+        }
+        lastTapTime = now;
+        lastTapPosition = position;
+        final int tapped = position;
+        handler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (lastTapPosition == tapped) {
+                    lastTapPosition = -1;
+                    showOptions(adapter.getItem(tapped));
+                }
+            }
+        }, DOUBLE_TAP_MS);
+    }
+
+    private void showOptions(final AppListAdapter.Entry entry) {
+        final boolean protectedNow = prefs.isProtected(entry.packageName);
+
+        View content = LayoutInflater.from(this).inflate(R.layout.dialog_options, null);
+        TextView title = content.findViewById(R.id.dialog_title);
+        TextView subtitle = content.findViewById(R.id.dialog_subtitle);
+        TextView protectRow = content.findViewById(R.id.opt_protect);
+        TextView autoRow = content.findViewById(R.id.opt_auto);
+        title.setText(entry.label);
+        subtitle.setText(entry.packageName);
+        protectRow.setText(getString(protectedNow
+                ? R.string.action_unprotect
+                : R.string.action_protect));
+        int autoNow = prefs.getAutoSeconds(entry.packageName);
+        autoRow.setText(autoNow > 0
+                ? getString(R.string.action_auto_set, autoNow)
+                : getString(R.string.action_auto));
+
+        final Dialog dialog = new Dialog(this);
+        prepareKaruiDialog(dialog, content);
+
+        autoRow.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                dialog.dismiss();
+                showAutoDialog(entry);
+            }
+        });
+        content.findViewById(R.id.opt_force_stop).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                dialog.dismiss();
+                requestKill(entry);
+            }
+        });
+        protectRow.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                dialog.dismiss();
+                prefs.setProtected(entry.packageName, !protectedNow);
+                entry.protectedApp = !protectedNow;
+                if (entry.protectedApp) {
+                    entry.autoDeadlineMs = 0L;
+                }
+                refreshEntryStatus(entry);
+                sortEntries();
+                if (adapter != null) {
+                    adapter.notifyDataSetChanged();
+                }
+                refreshProtectedCount();
+            }
+        });
+        content.findViewById(R.id.opt_app_info).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                dialog.dismiss();
+                openAppInfo(entry.packageName);
+            }
+        });
+        content.findViewById(R.id.opt_cancel).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                dialog.dismiss();
+            }
+        });
+
+        dialog.show();
+    }
+
+    private Dialog currentDialog;
+
+    private void prepareKaruiDialog(Dialog dialog, View content) {
+        currentDialog = dialog;
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(content);
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            WindowManager.LayoutParams params = window.getAttributes();
+            params.width = (int) (getResources().getDisplayMetrics().widthPixels * 0.9);
+            params.gravity = Gravity.CENTER;
+            params.windowAnimations = R.style.KaruiWindowAnim;
+            window.setAttributes(params);
+        }
+    }
+
+    private void showAutoDialog(final AppListAdapter.Entry entry) {
+        View content = LayoutInflater.from(this).inflate(R.layout.dialog_auto, null);
+        TextView title = content.findViewById(R.id.auto_title);
+        TextView subtitle = content.findViewById(R.id.auto_subtitle);
+        TextView current = content.findViewById(R.id.auto_current);
+        final EditText input = content.findViewById(R.id.auto_seconds_input);
+        final EditText minutesInput = content.findViewById(R.id.auto_minutes_input);
+        final View clearButton = content.findViewById(R.id.btn_auto_clear);
+        title.setText(entry.label);
+        subtitle.setText(entry.packageName);
+
+        final int currentSeconds = prefs.getAutoSeconds(entry.packageName);
+        if (currentSeconds > 0) {
+            current.setText(getString(R.string.auto_current_set, currentSeconds));
+            minutesInput.setText(String.valueOf(currentSeconds / 60));
+            input.setText(String.valueOf(currentSeconds % 60));
+            clearButton.setVisibility(View.VISIBLE);
+        } else {
+            current.setText(getString(R.string.auto_current_none));
+        }
+
+        final Dialog dialog = new Dialog(this);
+        prepareKaruiDialog(dialog, content);
+
+        clearButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                dialog.dismiss();
+                prefs.setAutoSeconds(entry.packageName, 0);
+                entry.autoSeconds = 0;
+                entry.autoDeadlineMs = 0L;
+                refreshEntryStatus(entry);
+                if (adapter != null) {
+                    adapter.notifyDataSetChanged();
+                }
+                toast(getString(R.string.auto_cleared_toast, entry.label));
+            }
+        });
+        content.findViewById(R.id.btn_auto_cancel).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                dialog.dismiss();
+            }
+        });
+        content.findViewById(R.id.btn_auto_set).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (prefs.isProtected(entry.packageName)) {
+                    dialog.dismiss();
+                    toast(getString(R.string.protected_block, entry.label));
+                    return;
+                }
+                long total;
+                try {
+                    long mins = parseOptional(minutesInput.getText().toString());
+                    long secs = parseOptional(input.getText().toString());
+                    total = mins * 60L + secs;
+                } catch (NumberFormatException bad) {
+                    total = -1L;
+                }
+                if (total < 5L || total > 86400L) {
+                    toast(getString(R.string.auto_invalid));
+                    return;
+                }
+                int seconds = (int) total;
+                dialog.dismiss();
+                prefs.setAutoSeconds(entry.packageName, seconds);
+                entry.autoSeconds = seconds;
+                entry.autoDeadlineMs = 0L;
+                if (entry.running) {
+                    entry.autoDeadlineMs =
+                            System.currentTimeMillis() + seconds * 1000L;
+                    entry.autoRemainingSec = seconds;
+                    startAutoTicker();
+                }
+                refreshEntryStatus(entry);
+                if (adapter != null) {
+                    adapter.notifyDataSetChanged();
+                }
+                toast(getString(R.string.auto_set_toast, entry.label, seconds));
+            }
+        });
+
+        dialog.show();
+    }
+
+    private static long parseOptional(String text) {
+        String trimmed = text.trim();
+        return trimmed.isEmpty() ? 0L : Long.parseLong(trimmed);
+    }
+
+    private void openAppInfo(String packageName) {
+        Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:" + packageName));
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        startActivity(intent);
+    }
+
+    private void requestKill(final AppListAdapter.Entry entry) {
+        if (prefs.isProtected(entry.packageName)) {
+            toast(getString(R.string.protected_block, entry.label));
+            return;
+        }
+        toast(getString(R.string.preparing));
+        killExecutor.execute(new Runnable() {
+            @Override
+            public void run() {
+                Log.d(TAG, "kill start " + entry.packageName
+                        + " shizukuAlive=" + Privilege.shizukuAlive()
+                        + " shizukuGranted=" + Privilege.shizukuGranted());
+                final boolean stopped = Privilege.forceStop(MainActivity.this, entry.packageName);
+                Log.d(TAG, "kill result " + entry.packageName + " stopped=" + stopped);
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (stopped) {
+                            entry.slept = true;
+                            entry.sleptAtMs = System.currentTimeMillis();
+                            entry.running = false;
+                            entry.autoDeadlineMs = 0L;
+                            refreshEntryStatus(entry);
+                            sortEntries();
+                            if (adapter != null) {
+                                adapter.notifyDataSetChanged();
+                            }
+                            updateCounts();
+                            toast(getString(R.string.stopped, entry.label));
+                        } else if (!Privilege.shizukuGranted() && Privilege.shizukuAlive()) {
+                            Privilege.requestShizuku();
+                            toast(getString(R.string.grant_shizuku_hint));
+                        } else {
+                            toast(getString(R.string.could_not_stop, entry.label));
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    private void toast(String message) {
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+    }
+}

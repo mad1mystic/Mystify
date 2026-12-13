@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Karui press feedback: dim to 80% while pressed, full alpha otherwise. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true">
+        <objectAnimator
+            android:duration="0"
+            android:propertyName="alpha"
+            android:valueTo="0.8" />
+    </item>
+    <item>
+        <objectAnimator
+            android:duration="0"
+            android:propertyName="alpha"
+            android:valueTo="1.0" />
+    </item>
+</selector>

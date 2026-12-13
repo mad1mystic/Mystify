@@ -1,0 +1,72 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Mystify core: framework-only rebuild (no AndroidX/Material/Kotlin/Room).
+// Phase 1 = minimal shell. Shizuku + root backends land in Phase 3.
+android {
+    // `super` is a Java keyword, so it cannot be the Java namespace (R class
+    // package). The installed package id stays com.mystify.super below.
+    namespace = 'com.mystify.core'
+    compileSdk = 37
+
+    defaultConfig {
+        // Same package as the full Mystify so this replaces it on install.
+        // versionCode must stay higher than the 1.0.x line.
+        applicationId = 'com.mystify.super'
+        minSdk = 26
+        targetSdk = 37
+        versionCode = 216
+        versionName = '2.0.0'
+    }
+
+    // Release signing: real keystore when present (core/release.keystore,
+    // decoded in CI from the KEYSTORE_BASE64 secret; env KEYSTORE_PASSWORD /
+    // KEY_ALIAS / KEY_PASSWORD), otherwise the debug key so CI release builds
+    // stay installable for testing. Never commit the keystore.
+    def releaseKeystore = file("release.keystore")
+    signingConfigs {
+        if (releaseKeystore.exists()) {
+            release {
+                storeFile = releaseKeystore
+                storeType = "PKCS12"
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig = releaseKeystore.exists() ? signingConfigs.release : signingConfigs.debug
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    packaging {
+        resources {
+            // AGP's built-in Kotlin packs *.kotlin_builtins (~54 KB raw) even
+            // with zero Kotlin sources; nothing in core reads them at runtime.
+            excludes += [
+                "kotlin/**",
+                "META-INF/*.SF",
+                "META-INF/*.DSA",
+                "META-INF/*.RSA",
+                "META-INF/MANIFEST.MF"
+            ]
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'dev.rikka.shizuku:api:13.1.5'
+    implementation 'dev.rikka.shizuku:provider:13.1.5'
+}

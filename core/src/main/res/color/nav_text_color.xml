@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bottom nav labels: selected tab neon blue, unselected dim neon blue. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_selected="true" android:color="@color/karui_neon_blue" />
+    <item android:color="@color/karui_neon_blue_dim" />
+</selector>
