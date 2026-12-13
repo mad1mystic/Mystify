@@ -28,6 +28,7 @@ public final class AppListAdapter extends BaseAdapter {
         public boolean running;
         public boolean protectedApp;
         public boolean slept;
+        public long sleptAtMs;
         public long lastOpenedMs;
         public int autoSeconds;
         public long autoDeadlineMs;

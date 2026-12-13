@@ -457,8 +457,9 @@ public final class MainActivity extends Activity {
 
     /**
      * Row order: running first (most recently opened first), protected
-     * below them, the rest last. Alphabetical within the other groups and
-     * as the tie-break when no open-time is known.
+     * below them, recently force-stopped below protected (most recent
+     * stop first), the rest last. Alphabetical within the other groups
+     * and as tie-break when no time is known.
      */
     private void sortEntries() {
         Collections.sort(entries, new Comparator<AppListAdapter.Entry>() {
@@ -472,6 +473,9 @@ public final class MainActivity extends Activity {
                 if (groupA == 0 && a.lastOpenedMs != b.lastOpenedMs) {
                     return a.lastOpenedMs > b.lastOpenedMs ? -1 : 1;
                 }
+                if (groupA == 2 && a.sleptAtMs != b.sleptAtMs) {
+                    return a.sleptAtMs > b.sleptAtMs ? -1 : 1;
+                }
                 return a.label.compareToIgnoreCase(b.label);
             }
         });
@@ -481,7 +485,10 @@ public final class MainActivity extends Activity {
         if (entry.protectedApp) {
             return 1;
         }
-        return entry.running ? 0 : 2;
+        if (entry.running) {
+            return 0;
+        }
+        return entry.slept ? 2 : 3;
     }
 
     private void refreshEntryStatus(AppListAdapter.Entry entry) {
@@ -524,6 +531,7 @@ public final class MainActivity extends Activity {
                     public void run() {
                         if (stopped) {
                             entry.slept = true;
+                            entry.sleptAtMs = System.currentTimeMillis();
                             entry.running = false;
                             entry.autoDeadlineMs = 0L;
                             refreshEntryStatus(entry);
@@ -852,6 +860,7 @@ public final class MainActivity extends Activity {
                     public void run() {
                         if (stopped) {
                             entry.slept = true;
+                            entry.sleptAtMs = System.currentTimeMillis();
                             entry.running = false;
                             entry.autoDeadlineMs = 0L;
                             refreshEntryStatus(entry);
