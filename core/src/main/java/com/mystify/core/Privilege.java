@@ -7,7 +7,13 @@ import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.lang.reflect.Method;
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import rikka.shizuku.Shizuku;
 
@@ -173,6 +179,60 @@ public final class Privilege {
         return packages;
     }
 
+    /**
+     * Most recent ACTIVITY_RESUMED time per package, from
+     * `dumpsys usagestats` (readable with Shizuku/root, no Usage Access
+     * grant needed). Lines look like:
+     *   time="2026-12-13 08:42:30" type=ACTIVITY_RESUMED package=com.x ...
+     * Returns null when no backend produced output.
+     */
+    public static Map<String, Long> lastOpenedPackages() {
+        String command = "dumpsys usagestats | grep -E "
+                + "'type=(ACTIVITY_RESUMED|MOVE_TO_FOREGROUND)'";
+        String output = null;
+        if (shizukuGranted()) {
+            output = captureShizuku(command);
+        } else if (rootState() == 1) {
+            output = captureRoot(command);
+        }
+        if (output == null) {
+            return null;
+        }
+        Map<String, Long> latest = new HashMap<>();
+        SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US);
+        format.setLenient(false);
+        for (String line : output.split("\n")) {
+            int timeIdx = line.indexOf("time=\"");
+            int pkgIdx = line.indexOf("package=");
+            if (timeIdx < 0 || pkgIdx < 0) {
+                continue;
+            }
+            int timeEnd = line.indexOf('"', timeIdx + 6);
+            int pkgEnd = line.indexOf(' ', pkgIdx + 8);
+            if (timeEnd < 0) {
+                continue;
+            }
+            if (pkgEnd < 0) {
+                pkgEnd = line.length();
+            }
+            String pkg = line.substring(pkgIdx + 8, pkgEnd);
+            try {
+                Date date = format.parse(line.substring(timeIdx + 6, timeEnd));
+                if (date == null) {
+                    continue;
+                }
+                long millis = date.getTime();
+                Long prev = latest.get(pkg);
+                if (prev == null || millis > prev) {
+                    latest.put(pkg, millis);
+                }
+            } catch (ParseException ignored) {
+                // Skip malformed lines; ordering just falls back for them.
+            }
+        }
+        return latest;
+    }
+
     private static String captureShizuku(String command) {
         Process process = null;
         try {
@@ -234,6 +294,9 @@ public final class Privilege {
         reader.setDaemon(true);
         reader.start();
         readAsync(process.getErrorStream());
+        // Wait for the process to finish first: dumpsys writes the newest
+        // events last, so returning early would lose exactly those.
+        waitForExit(process);
         try {
             reader.join(2000L);
         } catch (InterruptedException interrupted) {

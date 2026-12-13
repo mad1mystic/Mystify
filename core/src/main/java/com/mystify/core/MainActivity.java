@@ -33,6 +33,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -73,6 +74,7 @@ public final class MainActivity extends Activity {
     private int lastTapPosition = -1;
 
     private Set<String> runningCache;
+    private Map<String, Long> lastOpenedCache;
     private boolean runningLoadStarted;
     private long lastRunningFetchMs;
 
@@ -341,6 +343,9 @@ public final class MainActivity extends Activity {
             entry.protectedApp = prefs.isProtected(info.packageName);
             entry.running = runningCache != null
                     && runningCache.contains(info.packageName);
+            entry.lastOpenedMs = lastOpenedCache == null
+                    ? 0L
+                    : lastOpenedCache.getOrDefault(info.packageName, 0L);
             refreshEntryStatus(entry);
             entries.add(entry);
         }
@@ -397,14 +402,22 @@ public final class MainActivity extends Activity {
         runningAppsText.setText(getString(R.string.running_total, countRunning(), total));
     }
 
-    /** Row order: running first, protected below them, the rest last. */
+    /**
+     * Row order: running first (most recently opened first), protected
+     * below them, the rest last. Alphabetical within the other groups and
+     * as the tie-break when no open-time is known.
+     */
     private void sortEntries() {
         Collections.sort(entries, new Comparator<AppListAdapter.Entry>() {
             @Override
             public int compare(AppListAdapter.Entry a, AppListAdapter.Entry b) {
-                int byGroup = Integer.compare(groupOf(a), groupOf(b));
-                if (byGroup != 0) {
-                    return byGroup;
+                int groupA = groupOf(a);
+                int groupB = groupOf(b);
+                if (groupA != groupB) {
+                    return groupA < groupB ? -1 : 1;
+                }
+                if (groupA == 0 && a.lastOpenedMs != b.lastOpenedMs) {
+                    return a.lastOpenedMs > b.lastOpenedMs ? -1 : 1;
                 }
                 return a.label.compareToIgnoreCase(b.label);
             }
@@ -455,7 +468,9 @@ public final class MainActivity extends Activity {
             @Override
             public void run() {
                 final Set<String> running = Privilege.runningPackages();
+                final Map<String, Long> opened = Privilege.lastOpenedPackages();
                 runningCache = running;
+                lastOpenedCache = opened;
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
@@ -464,6 +479,10 @@ public final class MainActivity extends Activity {
                         }
                         for (AppListAdapter.Entry entry : entries) {
                             entry.running = running.contains(entry.packageName);
+                            if (opened != null) {
+                                entry.lastOpenedMs = opened.getOrDefault(
+                                        entry.packageName, 0L);
+                            }
                             refreshEntryStatus(entry);
                         }
                         sortEntries();
