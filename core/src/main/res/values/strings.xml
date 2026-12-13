@@ -10,4 +10,17 @@
     <string name="ram_usage">RAM: %1$.1f / %2$.1f GB</string>
     <string name="apps_count">Apps: %1$d</string>
     <string name="status_unknown">—</string>
+    <string name="status_safe">SAFE</string>
+    <string name="status_slept">SLEPT</string>
+    <string name="action_force_stop">Force stop</string>
+    <string name="action_protect">Protect</string>
+    <string name="action_unprotect">Unprotect</string>
+    <string name="action_app_info">App info</string>
+    <string name="protected_block">%1$s is protected</string>
+    <string name="preparing">Preparing…</string>
+    <string name="stopped">%1$s stopped</string>
+    <string name="could_not_stop">Could not stop %1$s — no Shizuku or root access.</string>
+    <string name="grant_shizuku_hint">Approve Shizuku for Mystify, then try again.</string>
+    <string name="shizuku_granted">Shizuku granted</string>
+    <string name="shizuku_denied">Shizuku denied</string>
 </resources>

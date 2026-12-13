@@ -24,11 +24,13 @@ public final class AppListAdapter extends BaseAdapter {
         public final String label;
         public final String packageName;
         public final ApplicationInfo info;
+        public String status;
 
-        public Entry(String label, String packageName, ApplicationInfo info) {
+        public Entry(String label, String packageName, ApplicationInfo info, String status) {
             this.label = label;
             this.packageName = packageName;
             this.info = info;
+            this.status = status;
         }
     }
 
@@ -72,6 +74,7 @@ public final class AppListAdapter extends BaseAdapter {
             holder.icon = convertView.findViewById(R.id.app_icon);
             holder.name = convertView.findViewById(R.id.app_name);
             holder.pkg = convertView.findViewById(R.id.app_package);
+            holder.status = convertView.findViewById(R.id.app_status);
             convertView.setTag(holder);
         } else {
             holder = (ViewHolder) convertView.getTag();
@@ -80,6 +83,7 @@ public final class AppListAdapter extends BaseAdapter {
         Entry entry = entries.get(position);
         holder.name.setText(entry.label);
         holder.pkg.setText(entry.packageName);
+        holder.status.setText(entry.status);
         holder.icon.setImageDrawable(iconFor(entry));
         return convertView;
     }
@@ -99,5 +103,6 @@ public final class AppListAdapter extends BaseAdapter {
         ImageView icon;
         TextView name;
         TextView pkg;
+        TextView status;
     }
 }

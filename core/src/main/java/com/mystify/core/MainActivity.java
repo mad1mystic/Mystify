@@ -2,33 +2,91 @@ package com.mystify.core;
 
 import android.app.Activity;
 import android.app.ActivityManager;
+import android.app.AlertDialog;
+import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.provider.Settings;
 import android.view.View;
+import android.widget.AdapterView;
 import android.widget.ListView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+import rikka.shizuku.Shizuku;
 
 /**
  * Mystify core shell.
  *
- * Phase 2 adds the real installed-app list and live RAM telemetry. Force-stop
- * (Shizuku/root) and protected apps arrive in Phase 3.
+ * Phase 3: launchable-app list, Shizuku/root force-stop, double-tap to kill,
+ * single tap for options, protected apps.
  */
 public final class MainActivity extends Activity {
+
+    private Prefs prefs;
+    private AppListAdapter adapter;
+    private List<AppListAdapter.Entry> entries;
+
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+
+    private long lastTapTime;
+    private int lastTapPosition = -1;
+
+    private final Shizuku.OnRequestPermissionResultListener shizukuListener =
+            new Shizuku.OnRequestPermissionResultListener() {
+                @Override
+                public void onRequestPermissionResult(int requestCode, int grantResult) {
+                    if (requestCode != Privilege.REQUEST_CODE) {
+                        return;
+                    }
+                    if (grantResult == PackageManager.PERMISSION_GRANTED) {
+                        toast(getString(R.string.shizuku_granted));
+                    } else {
+                        toast(getString(R.string.shizuku_denied));
+                    }
+                }
+            };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        prefs = new Prefs(this);
         setContentView(R.layout.activity_main);
         wireBottomNav();
         bindTelemetry();
         loadApps();
+        try {
+            Shizuku.addRequestPermissionResultListener(shizukuListener);
+        } catch (Throwable ignored) {
+            // Shizuku manager not installed; root still works.
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        handler.removeCallbacksAndMessages(null);
+        executor.shutdownNow();
+        try {
+            Shizuku.removeRequestPermissionResultListener(shizukuListener);
+        } catch (Throwable ignored) {
+        }
+        super.onDestroy();
     }
 
     private void wireBottomNav() {
@@ -67,13 +125,14 @@ public final class MainActivity extends Activity {
     private void loadApps() {
         PackageManager pm = getPackageManager();
         String self = getPackageName();
-        List<AppListAdapter.Entry> entries = new ArrayList<>();
+        entries = new ArrayList<>();
 
+        Set<String> launchable = launchablePackages(pm);
         for (ApplicationInfo info : pm.getInstalledApplications(0)) {
             if ((info.flags & ApplicationInfo.FLAG_INSTALLED) == 0) {
                 continue;
             }
-            if (self.equals(info.packageName)) {
+            if (self.equals(info.packageName) || !launchable.contains(info.packageName)) {
                 continue;
             }
             CharSequence label = info.loadLabel(pm);
@@ -81,7 +140,10 @@ public final class MainActivity extends Activity {
             if (name.length() == 0) {
                 name = info.packageName;
             }
-            entries.add(new AppListAdapter.Entry(name, info.packageName, info));
+            String status = prefs.isProtected(info.packageName)
+                    ? getString(R.string.status_safe)
+                    : getString(R.string.status_unknown);
+            entries.add(new AppListAdapter.Entry(name, info.packageName, info, status));
         }
 
         Collections.sort(entries, new Comparator<AppListAdapter.Entry>() {
@@ -95,12 +157,129 @@ public final class MainActivity extends Activity {
         TextView empty = findViewById(R.id.main_list_empty_state);
         TextView running = findViewById(R.id.running_apps);
 
-        list.setAdapter(new AppListAdapter(this, entries));
+        adapter = new AppListAdapter(this, entries);
+        list.setAdapter(adapter);
+        list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
+            @Override
+            public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
+                handleRowTap(position);
+            }
+        });
+
         boolean isEmpty = entries.isEmpty();
         list.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
         empty.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
         if (running != null) {
             running.setText(getString(R.string.apps_count, entries.size()));
         }
+    }
+
+    private static Set<String> launchablePackages(PackageManager pm) {
+        Set<String> packages = new HashSet<>();
+        Intent intent = new Intent(Intent.ACTION_MAIN);
+        intent.addCategory(Intent.CATEGORY_LAUNCHER);
+        List<ResolveInfo> resolved = pm.queryIntentActivities(intent, 0);
+        for (ResolveInfo info : resolved) {
+            if (info.activityInfo != null) {
+                packages.add(info.activityInfo.packageName);
+            }
+        }
+        return packages;
+    }
+
+    private void handleRowTap(int position) {
+        long now = SystemClock.uptimeMillis();
+        if (position == lastTapPosition && now - lastTapTime < 300L) {
+            lastTapPosition = -1;
+            lastTapTime = 0L;
+            handler.removeCallbacksAndMessages(null);
+            requestKill(adapter.getItem(position));
+            return;
+        }
+        lastTapTime = now;
+        lastTapPosition = position;
+        final int tapped = position;
+        handler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (lastTapPosition == tapped) {
+                    lastTapPosition = -1;
+                    showOptions(adapter.getItem(tapped));
+                }
+            }
+        }, 300L);
+    }
+
+    private void showOptions(final AppListAdapter.Entry entry) {
+        final boolean protectedNow = prefs.isProtected(entry.packageName);
+        String[] items = new String[]{
+                getString(R.string.action_force_stop),
+                getString(protectedNow ? R.string.action_unprotect : R.string.action_protect),
+                getString(R.string.action_app_info)
+        };
+        new AlertDialog.Builder(this)
+                .setTitle(entry.label)
+                .setItems(items, new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface dialog, int which) {
+                        if (which == 0) {
+                            requestKill(entry);
+                        } else if (which == 1) {
+                            prefs.setProtected(entry.packageName, !protectedNow);
+                            entry.status = getString(protectedNow
+                                    ? R.string.status_unknown
+                                    : R.string.status_safe);
+                            if (adapter != null) {
+                                adapter.notifyDataSetChanged();
+                            }
+                        } else {
+                            openAppInfo(entry.packageName);
+                        }
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void openAppInfo(String packageName) {
+        Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:" + packageName));
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        startActivity(intent);
+    }
+
+    private void requestKill(final AppListAdapter.Entry entry) {
+        if (prefs.isProtected(entry.packageName)) {
+            toast(getString(R.string.protected_block, entry.label));
+            return;
+        }
+        toast(getString(R.string.preparing));
+        executor.execute(new Runnable() {
+            @Override
+            public void run() {
+                final boolean stopped = Privilege.forceStop(entry.packageName);
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (stopped) {
+                            entry.status = getString(R.string.status_slept);
+                            if (adapter != null) {
+                                adapter.notifyDataSetChanged();
+                            }
+                            toast(getString(R.string.stopped, entry.label));
+                        } else if (!Privilege.shizukuGranted() && Privilege.shizukuAlive()) {
+                            Privilege.requestShizuku();
+                            toast(getString(R.string.grant_shizuku_hint));
+                        } else {
+                            toast(getString(R.string.could_not_stop, entry.label));
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    private void toast(String message) {
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
     }
 }
