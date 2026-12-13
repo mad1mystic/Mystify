@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Mid Nord blue, NOT black and NOT transparent: some launchers
-         render a transparent adaptive background as a black circle, and
-         dark slate also reads as black. This blue is visibly not black,
-         and the neon-yellow lotus glow stays readable on it. -->
-    <color name="ic_launcher_background">#5E81AC</color>
+    <!-- No background at all: only the neon-yellow lotus foreground.
+         Transparent here, and explicit transparent legacy PNGs are provided
+         (mipmap-xxxhdpi) so fallback icon generation cannot composite the
+         lotus onto black. -->
+    <color name="ic_launcher_background">#00000000</color>
 </resources>
