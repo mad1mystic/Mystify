@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Transparent: the pure neon-yellow (#FFFC00) lotus foreground glows
-         on the launcher wallpaper. No black (or any) fill behind it. -->
-    <color name="ic_launcher_background">#00000000</color>
+    <!-- Nord slate, NOT pure black and NOT transparent: some launchers
+         render a transparent adaptive background as a black circle. An
+         opaque brand color stops that, and the neon-yellow lotus glow
+         reads best on dark slate. -->
+    <color name="ic_launcher_background">#2E3440</color>
 </resources>
