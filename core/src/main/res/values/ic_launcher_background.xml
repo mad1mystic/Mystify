@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Snapchat yellow fill, like the Snapchat icon in the drawer:
-         full neon-yellow background with the white lotus glyph on top.
-         Opaque, so no launcher can render a black circle behind it. -->
-    <color name="ic_launcher_background">#FFFC00</color>
+    <!-- No background at all (and no adaptive icon): only the neon-yellow
+         lotus. Legacy transparent PNGs render floating like Snapchat's
+         ghost in the drawer; adaptive icons got filled black by the
+         launcher. This color is now unused but kept transparent. -->
+    <color name="ic_launcher_background">#00000000</color>
 </resources>
