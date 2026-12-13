@@ -13,6 +13,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.Settings;
+import android.util.Log;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ListView;
@@ -37,6 +38,9 @@ import rikka.shizuku.Shizuku;
  * single tap for options, protected apps.
  */
 public final class MainActivity extends Activity {
+
+    private static final String TAG = "MystifyCore";
+    private static final long DOUBLE_TAP_MS = 400L;
 
     private Prefs prefs;
     private AppListAdapter adapter;
@@ -189,7 +193,10 @@ public final class MainActivity extends Activity {
 
     private void handleRowTap(int position) {
         long now = SystemClock.uptimeMillis();
-        if (position == lastTapPosition && now - lastTapTime < 300L) {
+        long delta = now - lastTapTime;
+        Log.d(TAG, "tap pos=" + position + " delta=" + delta + " last=" + lastTapPosition);
+        if (position == lastTapPosition && delta < DOUBLE_TAP_MS) {
+            Log.d(TAG, "double tap -> kill " + position);
             lastTapPosition = -1;
             lastTapTime = 0L;
             handler.removeCallbacksAndMessages(null);
@@ -207,7 +214,7 @@ public final class MainActivity extends Activity {
                     showOptions(adapter.getItem(tapped));
                 }
             }
-        }, 300L);
+        }, DOUBLE_TAP_MS);
     }
 
     private void showOptions(final AppListAdapter.Entry entry) {
@@ -257,7 +264,11 @@ public final class MainActivity extends Activity {
         executor.execute(new Runnable() {
             @Override
             public void run() {
+                Log.d(TAG, "kill start " + entry.packageName
+                        + " shizukuAlive=" + Privilege.shizukuAlive()
+                        + " shizukuGranted=" + Privilege.shizukuGranted());
                 final boolean stopped = Privilege.forceStop(entry.packageName);
+                Log.d(TAG, "kill result " + entry.packageName + " stopped=" + stopped);
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
