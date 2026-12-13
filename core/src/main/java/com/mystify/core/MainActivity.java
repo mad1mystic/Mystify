@@ -74,6 +74,7 @@ public final class MainActivity extends Activity {
 
     private Set<String> runningCache;
     private boolean runningLoadStarted;
+    private long lastRunningFetchMs;
 
     private final Shizuku.OnRequestPermissionResultListener shizukuListener =
             new Shizuku.OnRequestPermissionResultListener() {
@@ -113,6 +114,16 @@ public final class MainActivity extends Activity {
             Shizuku.addRequestPermissionResultListener(shizukuListener);
         } catch (Throwable ignored) {
             // Shizuku manager not installed; root still works.
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Returning from another app (e.g. one just opened): refresh the
+        // running snapshot once. No polling while Mystify stays open.
+        if (entries != null) {
+            startRunningRefresh(true, true);
         }
     }
 
@@ -420,15 +431,26 @@ public final class MainActivity extends Activity {
     }
 
     /**
-     * One-shot running-state refresh via Shizuku/root `ps` on the background
-     * executor. List is shown immediately; this only re-sorts it once the
-     * result lands. Never prompts for permission by itself.
+     * Running-state refresh via Shizuku/root `ps` on the background
+     * executor. The list is shown immediately; this only re-sorts it once
+     * the result lands. Never prompts for permission by itself. Runs once
+     * at load and again on each resume (throttled to 3 s), so apps opened
+     * after Mystify loaded still show up as RUNNING when you come back.
      */
     private void startRunningRefresh() {
-        if (runningLoadStarted) {
+        startRunningRefresh(false, false);
+    }
+
+    private void startRunningRefresh(boolean force, final boolean scrollTop) {
+        long now = SystemClock.uptimeMillis();
+        if (runningLoadStarted && !force) {
+            return;
+        }
+        if (force && now - lastRunningFetchMs < 3000L) {
             return;
         }
         runningLoadStarted = true;
+        lastRunningFetchMs = now;
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -437,7 +459,7 @@ public final class MainActivity extends Activity {
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
-                        if (entries == null || running.isEmpty()) {
+                        if (entries == null || running == null) {
                             return;
                         }
                         for (AppListAdapter.Entry entry : entries) {
@@ -449,6 +471,9 @@ public final class MainActivity extends Activity {
                             adapter.notifyDataSetChanged();
                         }
                         updateCounts();
+                        if (scrollTop && appList instanceof ListView) {
+                            ((ListView) appList).setSelection(0);
+                        }
                     }
                 });
             }

@@ -137,8 +137,9 @@ public final class Privilege {
      *
      * Uses Shizuku only when already granted, or root only when a probe
      * already succeeded (rootState), so opening the app never triggers a
-     * permission request or a su prompt on its own. Empty when no backend
-     * is available; callers then just keep alphabetical order.
+     * permission request or a su prompt on its own. Returns null when no
+     * backend produced output (callers keep the previous state); an empty
+     * set means the snapshot succeeded and nothing was running.
      */
     public static Set<String> runningPackages() {
         String output = null;
@@ -149,7 +150,7 @@ public final class Privilege {
         }
         Set<String> packages = new HashSet<>();
         if (output == null) {
-            return packages;
+            return null;
         }
         for (String line : output.split("\n")) {
             String trimmed = line.trim();
