@@ -545,8 +545,10 @@
     <style name="TextAppearance.Mystify.Toolbar" parent="TextAppearance.Material3.TitleLarge">
         <item name="android:fontFamily">@font/orbitron</item>
         <item name="android:textSize">26sp</item>
-        <item name="android:textStyle">normal</item>
-        <item name="android:letterSpacing">0</item>
+        <!-- Sprawlrun chrome: uppercase bold display face (e.g. SPRAWL//RUN). -->
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:letterSpacing">0.02</item>
     </style>
 
     <style name="ThemeOverlay.Mystify.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
