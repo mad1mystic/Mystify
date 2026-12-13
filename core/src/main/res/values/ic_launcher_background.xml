@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Nord slate, NOT pure black and NOT transparent: some launchers
-         render a transparent adaptive background as a black circle. An
-         opaque brand color stops that, and the neon-yellow lotus glow
-         reads best on dark slate. -->
-    <color name="ic_launcher_background">#2E3440</color>
+    <!-- Mid Nord blue, NOT black and NOT transparent: some launchers
+         render a transparent adaptive background as a black circle, and
+         dark slate also reads as black. This blue is visibly not black,
+         and the neon-yellow lotus glow stays readable on it. -->
+    <color name="ic_launcher_background">#5E81AC</color>
 </resources>
