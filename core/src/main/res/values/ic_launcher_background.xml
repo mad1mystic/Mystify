@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- No background at all: only the neon-yellow lotus foreground.
-         Transparent here, and explicit transparent legacy PNGs are provided
-         (mipmap-xxxhdpi) so fallback icon generation cannot composite the
-         lotus onto black. -->
-    <color name="ic_launcher_background">#00000000</color>
+    <!-- Snapchat yellow fill, like the Snapchat icon in the drawer:
+         full neon-yellow background with the white lotus glyph on top.
+         Opaque, so no launcher can render a black circle behind it. -->
+    <color name="ic_launcher_background">#FFFC00</color>
 </resources>
