@@ -22,7 +22,7 @@
             android:elevation="4dp"
             android:theme="@style/AppTheme.AppBarOverlay"
             app:popupTheme="@style/AppTheme.PopupOverlay"
-            app:titleTextColor="?attr/colorOnSurface" />
+            app:titleTextColor="#FFEA00" />
 
     </com.google.android.material.appbar.AppBarLayout>
 

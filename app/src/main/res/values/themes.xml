@@ -538,7 +538,7 @@
     <style name="Widget.Mystify.Toolbar" parent="Widget.Material3.Toolbar">
         <item name="android:background">@drawable/bg_karui_header</item>
         <item name="android:elevation">0dp</item>
-        <item name="titleTextColor">?attr/colorOnSurface</item>
+        <item name="titleTextColor">#FFEA00</item>
         <item name="subtitleTextColor">?attr/colorPrimary</item>
         <item name="titleTextAppearance">@style/TextAppearance.Mystify.Toolbar</item>
     </style>
@@ -549,6 +549,11 @@
         <item name="android:textStyle">bold</item>
         <item name="android:textAllCaps">true</item>
         <item name="android:letterSpacing">0.02</item>
+        <!-- Neon glow behind the title text -->
+        <item name="android:shadowColor">#E6C200</item>
+        <item name="android:shadowRadius">10</item>
+        <item name="android:shadowDx">0</item>
+        <item name="android:shadowDy">0</item>
     </style>
 
     <style name="ThemeOverlay.Mystify.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">

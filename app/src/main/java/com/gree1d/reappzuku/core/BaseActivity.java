@@ -141,6 +141,26 @@ public abstract class BaseActivity extends AppCompatActivity {
         }
     }
 
+    @Override
+    protected void onPostCreate(@Nullable Bundle savedInstanceState) {
+        super.onPostCreate(savedInstanceState);
+        // Mystify brand title: neon yellow glow under Karui accents. Runs after
+        // each subclass's own toolbar colour logic, so it wins centrally
+        // without touching every activity's accent branches.
+        int accent = sharedPreferences.getInt(KEY_ACCENT, ACCENT_SYSTEM);
+        if (!AppConstants.isKaruiAccent(accent) || getWindow() == null) {
+            return;
+        }
+        View decor = getWindow().getDecorView();
+        int[] toolbarIds = {R.id.toolbar, R.id.log_detail_toolbar};
+        for (int id : toolbarIds) {
+            View found = decor.findViewById(id);
+            if (found instanceof androidx.appcompat.widget.Toolbar) {
+                ((androidx.appcompat.widget.Toolbar) found).setTitleTextColor(0xFFFFEA00);
+            }
+        }
+    }
+
     private void applyCustomAccentOverlay() {
         int color = sharedPreferences.getInt(KEY_ACCENT_CUSTOM_COLOR, ACCENT_CUSTOM_DEFAULT_COLOR);
         int darkColor = darkenColor(color, 0.75f);

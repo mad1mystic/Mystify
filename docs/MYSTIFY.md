@@ -70,7 +70,11 @@ Each preset also has an `.Amoled` variant selected by the existing AMOLED switch
 - `ProtectedApps` protects both `BuildConfig.APPLICATION_ID` and the legacy
   id while both installs coexist.
 
-## Status
+## Status — FUNCTIONAL (1.0.8)
+
+Mystify 1.0.8 is the first stable release: user-confirmed functional on a
+physical device (Redmi Note 9 Pro Max), debug-signed until a real release
+keystore is supplied. From here: improve, refine, add features one by one.
 
 - **Main / Settings / Statistics blocks: UI fixed** (user-confirmed on device,
   2026-12-12): middle-ground app rows (72dp), smaller text-only Karui bottom
@@ -79,8 +83,14 @@ Each preset also has an `.Amoled` variant selected by the existing AMOLED switch
   presets: `ThemeOverlay.Mystify.Dialog` set `colorSurface` to
   `?attr/colorSurface` (self-reference), which `MaterialAlertDialogBuilder`
   cannot resolve. Fixed by removing that item (`d327cbfa`); the base Karui
-  theme already provides `colorSurface`. On-device re-test of the three
-  dialogs is pending a device unlock.
+  theme already provides `colorSurface`.
+- Package id `com.mystify.super`; glowing neon-yellow lotus icon; toolbar
+  titles neon yellow, uppercase Orbitron bold (Sprawlrun chrome style);
+  interface font Rajdhani, telemetry numbers Share Tech Mono.
+- Builds: `mystify-debug` (testing, ~20 MB) and `mystify-release`
+  (minified + shrinkResources) artifacts from the workflow below. Release
+  signing uses `app/release.keystore` + env vars when present, otherwise
+  the debug key (installable test builds only).
 
 ## Build
 

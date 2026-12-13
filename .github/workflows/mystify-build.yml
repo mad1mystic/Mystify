@@ -33,11 +33,21 @@ jobs:
         run: chmod +x gradlew
       - name: Compile unit tests (JVM)
         run: ./gradlew testDebugUnitTest
-      - name: Build Mystify debug APK
+      - name: Build Mystify debug APK (testing)
         run: ./gradlew assembleDebug
+      - name: Build Mystify release APK (minified, shrinkResources)
+        run: ./gradlew assembleRelease
+      - name: Report APK sizes
+        run: ls -lh app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/release/app-release.apk
       - name: Upload Mystify debug APK
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: mystify-debug
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - name: Upload Mystify release APK
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: mystify-release
+          path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
