@@ -7,6 +7,8 @@ import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.lang.reflect.Method;
+import java.util.HashSet;
+import java.util.Set;
 import rikka.shizuku.Shizuku;
 
 /**
@@ -128,6 +130,117 @@ public final class Privilege {
             return runRoot(command);
         }
         return false;
+    }
+
+    /**
+     * Packages with a live process right now, parsed from `ps -A`.
+     *
+     * Uses Shizuku only when already granted, or root only when a probe
+     * already succeeded (rootState), so opening the app never triggers a
+     * permission request or a su prompt on its own. Empty when no backend
+     * is available; callers then just keep alphabetical order.
+     */
+    public static Set<String> runningPackages() {
+        String output = null;
+        if (shizukuGranted()) {
+            output = captureShizuku("ps -A");
+        } else if (rootState() == 1) {
+            output = captureRoot("ps -A");
+        }
+        Set<String> packages = new HashSet<>();
+        if (output == null) {
+            return packages;
+        }
+        for (String line : output.split("\n")) {
+            String trimmed = line.trim();
+            if (trimmed.length() == 0) {
+                continue;
+            }
+            String[] parts = trimmed.split("\\s+");
+            String name = parts[parts.length - 1];
+            if (name.startsWith("[") && name.endsWith("]")) {
+                continue;
+            }
+            int colon = name.indexOf(':');
+            if (colon >= 0) {
+                name = name.substring(0, colon);
+            }
+            if (name.contains(".") && name.matches("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+")) {
+                packages.add(name);
+            }
+        }
+        return packages;
+    }
+
+    private static String captureShizuku(String command) {
+        Process process = null;
+        try {
+            Method newProcess = Shizuku.class.getDeclaredMethod(
+                    "newProcess", String[].class, String[].class, String.class);
+            newProcess.setAccessible(true);
+            process = (Process) newProcess.invoke(null,
+                    new String[]{"sh", "-c", command}, null, null);
+            if (process == null) {
+                return null;
+            }
+            String output = capture(process);
+            return waitForExit(process) ? output : null;
+        } catch (Throwable t) {
+            Log.w(TAG, "Shizuku capture failed", t);
+            return null;
+        } finally {
+            if (process != null) {
+                process.destroy();
+            }
+        }
+    }
+
+    private static String captureRoot(String command) {
+        Process process = null;
+        try {
+            process = new ProcessBuilder("su", "-c", command)
+                    .redirectErrorStream(true)
+                    .start();
+            String output = capture(process);
+            return waitForExit(process) ? output : null;
+        } catch (Throwable t) {
+            Log.w(TAG, "root capture failed", t);
+            return null;
+        } finally {
+            if (process != null) {
+                process.destroy();
+            }
+        }
+    }
+
+    private static String capture(final Process process) {
+        final StringBuilder buffer = new StringBuilder();
+        Thread reader = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try (BufferedReader in = new BufferedReader(
+                        new InputStreamReader(process.getInputStream()))) {
+                    String line;
+                    while ((line = in.readLine()) != null) {
+                        synchronized (buffer) {
+                            buffer.append(line).append('\n');
+                        }
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+        });
+        reader.setDaemon(true);
+        reader.start();
+        readAsync(process.getErrorStream());
+        try {
+            reader.join(2000L);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        }
+        synchronized (buffer) {
+            return buffer.toString();
+        }
     }
 
     private static boolean runShizuku(String command) {

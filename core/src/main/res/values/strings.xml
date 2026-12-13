@@ -12,6 +12,8 @@
     <string name="status_unknown">—</string>
     <string name="status_safe">SAFE</string>
     <string name="status_slept">SLEPT</string>
+    <string name="status_running">RUNNING</string>
+    <string name="tagline">A Mystic Revelation</string>
     <string name="action_force_stop">Force stop</string>
     <string name="action_protect">Protect</string>
     <string name="action_unprotect">Unprotect</string>

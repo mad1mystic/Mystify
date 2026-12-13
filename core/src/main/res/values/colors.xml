@@ -11,4 +11,9 @@
     <color name="karui_accent_container">#434C5E</color>
     <color name="karui_outline">#88C0D0</color>
     <color name="karui_outline_variant">#4C566A</color>
+    <!-- Neon accents (Phase 4 follow-up): lime header glow, green tagline,
+         orange telemetry. -->
+    <color name="karui_neon_lime">#D4FF00</color>
+    <color name="karui_neon_green">#39FF14</color>
+    <color name="karui_neon_orange">#FF7A00</color>
 </resources>

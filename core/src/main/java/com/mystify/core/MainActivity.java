@@ -71,6 +71,9 @@ public final class MainActivity extends Activity {
     private long lastTapTime;
     private int lastTapPosition = -1;
 
+    private Set<String> runningCache;
+    private boolean runningLoadStarted;
+
     private final Shizuku.OnRequestPermissionResultListener shizukuListener =
             new Shizuku.OnRequestPermissionResultListener() {
                 @Override
@@ -319,18 +322,16 @@ public final class MainActivity extends Activity {
             if (name.length() == 0) {
                 name = info.packageName;
             }
-            String status = prefs.isProtected(info.packageName)
-                    ? getString(R.string.status_safe)
-                    : getString(R.string.status_unknown);
-            entries.add(new AppListAdapter.Entry(name, info.packageName, info, status));
+            AppListAdapter.Entry entry = new AppListAdapter.Entry(
+                    name, info.packageName, info, getString(R.string.status_unknown));
+            entry.protectedApp = prefs.isProtected(info.packageName);
+            entry.running = runningCache != null
+                    && runningCache.contains(info.packageName);
+            refreshEntryStatus(entry);
+            entries.add(entry);
         }
 
-        Collections.sort(entries, new Comparator<AppListAdapter.Entry>() {
-            @Override
-            public int compare(AppListAdapter.Entry a, AppListAdapter.Entry b) {
-                return a.label.compareToIgnoreCase(b.label);
-            }
-        });
+        sortEntries();
 
         ListView list = findViewById(R.id.app_list);
         TextView empty = findViewById(R.id.main_list_empty_state);
@@ -360,6 +361,75 @@ public final class MainActivity extends Activity {
         if (running != null) {
             running.setText(getString(R.string.apps_count, entries.size()));
         }
+        startRunningRefresh();
+    }
+
+    /** Row order: running first, protected below them, the rest last. */
+    private void sortEntries() {
+        Collections.sort(entries, new Comparator<AppListAdapter.Entry>() {
+            @Override
+            public int compare(AppListAdapter.Entry a, AppListAdapter.Entry b) {
+                int byGroup = Integer.compare(groupOf(a), groupOf(b));
+                if (byGroup != 0) {
+                    return byGroup;
+                }
+                return a.label.compareToIgnoreCase(b.label);
+            }
+        });
+    }
+
+    private static int groupOf(AppListAdapter.Entry entry) {
+        if (entry.protectedApp) {
+            return 1;
+        }
+        return entry.running ? 0 : 2;
+    }
+
+    private void refreshEntryStatus(AppListAdapter.Entry entry) {
+        if (entry.protectedApp) {
+            entry.status = getString(R.string.status_safe);
+        } else if (entry.slept) {
+            entry.status = getString(R.string.status_slept);
+        } else if (entry.running) {
+            entry.status = getString(R.string.status_running);
+        } else {
+            entry.status = getString(R.string.status_unknown);
+        }
+    }
+
+    /**
+     * One-shot running-state refresh via Shizuku/root `ps` on the background
+     * executor. List is shown immediately; this only re-sorts it once the
+     * result lands. Never prompts for permission by itself.
+     */
+    private void startRunningRefresh() {
+        if (runningLoadStarted) {
+            return;
+        }
+        runningLoadStarted = true;
+        executor.execute(new Runnable() {
+            @Override
+            public void run() {
+                final Set<String> running = Privilege.runningPackages();
+                runningCache = running;
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (entries == null || running.isEmpty()) {
+                            return;
+                        }
+                        for (AppListAdapter.Entry entry : entries) {
+                            entry.running = running.contains(entry.packageName);
+                            refreshEntryStatus(entry);
+                        }
+                        sortEntries();
+                        if (adapter != null) {
+                            adapter.notifyDataSetChanged();
+                        }
+                    }
+                });
+            }
+        });
     }
 
     private static Set<String> launchablePackages(PackageManager pm) {
@@ -442,9 +512,9 @@ public final class MainActivity extends Activity {
             public void onClick(View v) {
                 dialog.dismiss();
                 prefs.setProtected(entry.packageName, !protectedNow);
-                entry.status = getString(protectedNow
-                        ? R.string.status_unknown
-                        : R.string.status_safe);
+                entry.protectedApp = !protectedNow;
+                refreshEntryStatus(entry);
+                sortEntries();
                 if (adapter != null) {
                     adapter.notifyDataSetChanged();
                 }
@@ -493,7 +563,10 @@ public final class MainActivity extends Activity {
                     @Override
                     public void run() {
                         if (stopped) {
-                            entry.status = getString(R.string.status_slept);
+                            entry.slept = true;
+                            entry.running = false;
+                            refreshEntryStatus(entry);
+                            sortEntries();
                             if (adapter != null) {
                                 adapter.notifyDataSetChanged();
                             }

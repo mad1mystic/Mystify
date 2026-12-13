@@ -25,6 +25,9 @@ public final class AppListAdapter extends BaseAdapter {
         public final String packageName;
         public final ApplicationInfo info;
         public String status;
+        public boolean running;
+        public boolean protectedApp;
+        public boolean slept;
 
         public Entry(String label, String packageName, ApplicationInfo info, String status) {
             this.label = label;

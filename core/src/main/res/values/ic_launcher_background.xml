@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Transparent: the lotus and its neon glow float on the launcher
-         wallpaper instead of sitting inside a black circle. -->
+    <!-- Transparent: the pure neon-yellow (#FFFC00) lotus foreground glows
+         on the launcher wallpaper. No black (or any) fill behind it. -->
     <color name="ic_launcher_background">#00000000</color>
 </resources>
