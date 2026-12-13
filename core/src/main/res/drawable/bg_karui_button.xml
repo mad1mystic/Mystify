@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Square Karui button: flat surface, 2dp border; pressed uses the accent
+     container fill. The 80% press dim is applied by @animator/karui_press_alpha. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/karui_accent_container" />
+            <corners android:radius="0dp" />
+            <stroke
+                android:width="2dp"
+                android:color="@color/karui_accent" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/karui_surface" />
+            <corners android:radius="0dp" />
+            <stroke
+                android:width="2dp"
+                android:color="@color/karui_outline_variant" />
+        </shape>
+    </item>
+</selector>

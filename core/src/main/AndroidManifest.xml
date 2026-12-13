@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Phase 3 lists launchable apps only; Android 11+ hides them otherwise. -->
+    <!-- Phase 4: default launchable apps; Settings can show all packages.
+         Android 11+ hides them otherwise. -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
 
     <application

@@ -2,11 +2,13 @@ package com.mystify.core;
 
 import android.app.Activity;
 import android.app.ActivityManager;
-import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -14,9 +16,15 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.util.Log;
+import android.view.Gravity;
+import android.view.LayoutInflater;
 import android.view.View;
+import android.view.Window;
+import android.view.WindowManager;
 import android.widget.AdapterView;
+import android.widget.CompoundButton;
 import android.widget.ListView;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -34,8 +42,9 @@ import rikka.shizuku.Shizuku;
 /**
  * Mystify core shell.
  *
- * Phase 3: launchable-app list, Shizuku/root force-stop, double-tap to kill,
- * single tap for options, protected apps.
+ * Phase 4: Settings panel (backend status, double-tap toggle, show-all
+ * packages, protected management), statistics placeholder panel, and a
+ * custom square Karui options dialog.
  */
 public final class MainActivity extends Activity {
 
@@ -45,6 +54,16 @@ public final class MainActivity extends Activity {
     private Prefs prefs;
     private AppListAdapter adapter;
     private List<AppListAdapter.Entry> entries;
+
+    private View appList;
+    private View emptyState;
+    private View panelSettings;
+    private View panelStatistics;
+    private TextView backendStatus;
+    private TextView btnRequestShizuku;
+    private TextView protectedCountText;
+    private TextView statsSampleText;
+    private TextView ramTextView;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
@@ -64,6 +83,7 @@ public final class MainActivity extends Activity {
                     } else {
                         toast(getString(R.string.shizuku_denied));
                     }
+                    refreshBackendStatus();
                 }
             };
 
@@ -72,7 +92,16 @@ public final class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         prefs = new Prefs(this);
         setContentView(R.layout.activity_main);
+        appList = findViewById(R.id.app_list);
+        emptyState = findViewById(R.id.main_list_empty_state);
+        panelSettings = findViewById(R.id.panel_settings);
+        panelStatistics = findViewById(R.id.panel_statistics);
+        backendStatus = findViewById(R.id.backend_status);
+        btnRequestShizuku = findViewById(R.id.btn_request_shizuku);
+        protectedCountText = findViewById(R.id.protected_count_text);
+        statsSampleText = findViewById(R.id.stats_sample_text);
         wireBottomNav();
+        wireSettings();
         bindTelemetry();
         loadApps();
         try {
@@ -104,6 +133,23 @@ public final class MainActivity extends Activity {
                 main.setSelected(v == main);
                 settings.setSelected(v == settings);
                 statistics.setSelected(v == statistics);
+                if (v == settings) {
+                    panelSettings.setVisibility(View.VISIBLE);
+                    panelStatistics.setVisibility(View.GONE);
+                    appList.setVisibility(View.GONE);
+                    emptyState.setVisibility(View.GONE);
+                    refreshSettingsUi();
+                } else if (v == statistics) {
+                    panelStatistics.setVisibility(View.VISIBLE);
+                    panelSettings.setVisibility(View.GONE);
+                    appList.setVisibility(View.GONE);
+                    emptyState.setVisibility(View.GONE);
+                    updateStatsSample();
+                } else {
+                    panelSettings.setVisibility(View.GONE);
+                    panelStatistics.setVisibility(View.GONE);
+                    showMainList();
+                }
             }
         };
 
@@ -113,9 +159,132 @@ public final class MainActivity extends Activity {
         statistics.setOnClickListener(listener);
     }
 
+    private void showMainList() {
+        boolean empty = entries == null || entries.isEmpty();
+        appList.setVisibility(empty ? View.GONE : View.VISIBLE);
+        emptyState.setVisibility(empty ? View.VISIBLE : View.GONE);
+    }
+
+    private void updateStatsSample() {
+        if (statsSampleText == null) {
+            return;
+        }
+        int count = entries == null ? 0 : entries.size();
+        String ram = ramTextView == null ? "" : String.valueOf(ramTextView.getText());
+        statsSampleText.setText(getString(R.string.apps_count, count) + "\n" + ram);
+    }
+
+    private void wireSettings() {
+        final Switch doubleTap = findViewById(R.id.switch_double_tap);
+        final Switch showAll = findViewById(R.id.switch_show_all);
+        if (doubleTap != null) {
+            doubleTap.setChecked(prefs.isDoubleTapKill());
+            doubleTap.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+                @Override
+                public void onCheckedChanged(CompoundButton button, boolean checked) {
+                    prefs.setDoubleTapKill(checked);
+                }
+            });
+        }
+        if (showAll != null) {
+            showAll.setChecked(prefs.isShowAllPackages());
+            showAll.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+                @Override
+                public void onCheckedChanged(CompoundButton button, boolean checked) {
+                    prefs.setShowAllPackages(checked);
+                    loadApps();
+                }
+            });
+        }
+
+        if (btnRequestShizuku != null) {
+            btnRequestShizuku.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    Privilege.requestShizuku();
+                }
+            });
+        }
+
+        View checkRoot = findViewById(R.id.btn_check_root);
+        if (checkRoot != null) {
+            checkRoot.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    executor.execute(new Runnable() {
+                        @Override
+                        public void run() {
+                            final boolean root = Privilege.isRootAvailable();
+                            runOnUiThread(new Runnable() {
+                                @Override
+                                public void run() {
+                                    refreshBackendStatus();
+                                    toast(getString(root
+                                            ? R.string.backend_root_yes
+                                            : R.string.backend_root_no));
+                                }
+                            });
+                        }
+                    });
+                }
+            });
+        }
+
+        View clearProtected = findViewById(R.id.btn_clear_protected);
+        if (clearProtected != null) {
+            clearProtected.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    prefs.clearProtected();
+                    refreshProtectedCount();
+                    loadApps();
+                    toast(getString(R.string.protected_cleared));
+                }
+            });
+        }
+        refreshProtectedCount();
+    }
+
+    private void refreshSettingsUi() {
+        refreshBackendStatus();
+        refreshProtectedCount();
+    }
+
+    private void refreshProtectedCount() {
+        if (protectedCountText != null) {
+            protectedCountText.setText(
+                    getString(R.string.protected_count, prefs.protectedCount()));
+        }
+    }
+
+    private void refreshBackendStatus() {
+        if (backendStatus == null) {
+            return;
+        }
+        boolean alive = Privilege.shizukuAlive();
+        boolean granted = alive && Privilege.shizukuGranted();
+        String shizuku = granted
+                ? getString(R.string.backend_shizuku_granted)
+                : alive
+                        ? getString(R.string.backend_shizuku_needed)
+                        : getString(R.string.backend_shizuku_off);
+        int root = Privilege.rootState();
+        String rootText = root == 1
+                ? getString(R.string.backend_root_yes)
+                : root == 0
+                        ? getString(R.string.backend_root_no)
+                        : getString(R.string.backend_root_unknown);
+        backendStatus.setText(shizuku + "\n" + rootText);
+        if (btnRequestShizuku != null) {
+            btnRequestShizuku.setVisibility(
+                    alive && !granted ? View.VISIBLE : View.GONE);
+        }
+    }
+
     private void bindTelemetry() {
         ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
         TextView ramText = findViewById(R.id.ram_usage_text);
+        ramTextView = ramText;
         if (am == null || ramText == null) {
             return;
         }
@@ -131,12 +300,18 @@ public final class MainActivity extends Activity {
         String self = getPackageName();
         entries = new ArrayList<>();
 
-        Set<String> launchable = launchablePackages(pm);
+        // Default: launchable apps only. Settings can opt into every package.
+        Set<String> launchable = prefs.isShowAllPackages()
+                ? null
+                : launchablePackages(pm);
         for (ApplicationInfo info : pm.getInstalledApplications(0)) {
             if ((info.flags & ApplicationInfo.FLAG_INSTALLED) == 0) {
                 continue;
             }
-            if (self.equals(info.packageName) || !launchable.contains(info.packageName)) {
+            if (self.equals(info.packageName)) {
+                continue;
+            }
+            if (launchable != null && !launchable.contains(info.packageName)) {
                 continue;
             }
             CharSequence label = info.loadLabel(pm);
@@ -170,9 +345,18 @@ public final class MainActivity extends Activity {
             }
         });
 
-        boolean isEmpty = entries.isEmpty();
-        list.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
-        empty.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
+        boolean panelVisible = (panelSettings != null
+                        && panelSettings.getVisibility() == View.VISIBLE)
+                || (panelStatistics != null
+                        && panelStatistics.getVisibility() == View.VISIBLE);
+        if (panelVisible) {
+            list.setVisibility(View.GONE);
+            empty.setVisibility(View.GONE);
+        } else {
+            boolean isEmpty = entries.isEmpty();
+            list.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
+            empty.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
+        }
         if (running != null) {
             running.setText(getString(R.string.apps_count, entries.size()));
         }
@@ -192,6 +376,10 @@ public final class MainActivity extends Activity {
     }
 
     private void handleRowTap(int position) {
+        if (!prefs.isDoubleTapKill()) {
+            showOptions(adapter.getItem(position));
+            return;
+        }
         long now = SystemClock.uptimeMillis();
         long delta = now - lastTapTime;
         Log.d(TAG, "tap pos=" + position + " delta=" + delta + " last=" + lastTapPosition);
@@ -219,33 +407,65 @@ public final class MainActivity extends Activity {
 
     private void showOptions(final AppListAdapter.Entry entry) {
         final boolean protectedNow = prefs.isProtected(entry.packageName);
-        String[] items = new String[]{
-                getString(R.string.action_force_stop),
-                getString(protectedNow ? R.string.action_unprotect : R.string.action_protect),
-                getString(R.string.action_app_info)
-        };
-        new AlertDialog.Builder(this)
-                .setTitle(entry.label)
-                .setItems(items, new android.content.DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(android.content.DialogInterface dialog, int which) {
-                        if (which == 0) {
-                            requestKill(entry);
-                        } else if (which == 1) {
-                            prefs.setProtected(entry.packageName, !protectedNow);
-                            entry.status = getString(protectedNow
-                                    ? R.string.status_unknown
-                                    : R.string.status_safe);
-                            if (adapter != null) {
-                                adapter.notifyDataSetChanged();
-                            }
-                        } else {
-                            openAppInfo(entry.packageName);
-                        }
-                    }
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+
+        View content = LayoutInflater.from(this).inflate(R.layout.dialog_options, null);
+        TextView title = content.findViewById(R.id.dialog_title);
+        TextView subtitle = content.findViewById(R.id.dialog_subtitle);
+        TextView protectRow = content.findViewById(R.id.opt_protect);
+        title.setText(entry.label);
+        subtitle.setText(entry.packageName);
+        protectRow.setText(getString(protectedNow
+                ? R.string.action_unprotect
+                : R.string.action_protect));
+
+        final Dialog dialog = new Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(content);
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            WindowManager.LayoutParams params = window.getAttributes();
+            params.width = (int) (getResources().getDisplayMetrics().widthPixels * 0.9);
+            params.gravity = Gravity.CENTER;
+            window.setAttributes(params);
+        }
+
+        content.findViewById(R.id.opt_force_stop).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                dialog.dismiss();
+                requestKill(entry);
+            }
+        });
+        protectRow.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                dialog.dismiss();
+                prefs.setProtected(entry.packageName, !protectedNow);
+                entry.status = getString(protectedNow
+                        ? R.string.status_unknown
+                        : R.string.status_safe);
+                if (adapter != null) {
+                    adapter.notifyDataSetChanged();
+                }
+                refreshProtectedCount();
+            }
+        });
+        content.findViewById(R.id.opt_app_info).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                dialog.dismiss();
+                openAppInfo(entry.packageName);
+            }
+        });
+        content.findViewById(R.id.opt_cancel).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                dialog.dismiss();
+            }
+        });
+
+        dialog.show();
     }
 
     private void openAppInfo(String packageName) {

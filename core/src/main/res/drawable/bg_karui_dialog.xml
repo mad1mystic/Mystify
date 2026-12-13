@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Karui dialog: square, flat surface, 2dp accent border, no elevation. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/karui_surface" />
+    <corners android:radius="0dp" />
+    <stroke
+        android:width="2dp"
+        android:color="@color/karui_outline" />
+</shape>

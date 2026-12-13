@@ -56,6 +56,15 @@ public final class Privilege {
         }
     }
 
+    /** Cached root probe result without probing: -1 unknown, 0 no, 1 yes. */
+    public static int rootState() {
+        Boolean root = rootAvailable;
+        if (root == null) {
+            return -1;
+        }
+        return root ? 1 : 0;
+    }
+
     /** Probes `su` once and caches the result. May show the root prompt. */
     public static synchronized boolean isRootAvailable() {
         if (rootAvailable != null) {

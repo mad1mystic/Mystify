@@ -23,4 +23,22 @@
     <string name="grant_shizuku_hint">Approve Shizuku for Mystify, then try again.</string>
     <string name="shizuku_granted">Shizuku granted</string>
     <string name="shizuku_denied">Shizuku denied</string>
+    <string name="settings_title">Settings</string>
+    <string name="statistics_title">Statistics</string>
+    <string name="backend_default">Backend: —</string>
+    <string name="backend_shizuku_granted">Shizuku: granted</string>
+    <string name="backend_shizuku_needed">Shizuku: not granted</string>
+    <string name="backend_shizuku_off">Shizuku: not running</string>
+    <string name="backend_root_yes">Root: available</string>
+    <string name="backend_root_no">Root: unavailable</string>
+    <string name="backend_root_unknown">Root: not checked</string>
+    <string name="grant_shizuku_button">Grant Shizuku</string>
+    <string name="check_root_button">Check root</string>
+    <string name="label_double_tap_kill">Double-tap row to force-stop</string>
+    <string name="label_show_all_packages">Show system packages</string>
+    <string name="protected_count">Protected apps: %1$d</string>
+    <string name="clear_protected_button">Clear protected</string>
+    <string name="protected_cleared">Protected list cleared</string>
+    <string name="about_core">MYSTIFY CORE — framework views only. No auto-refresh.</string>
+    <string name="statistics_addon_hint">Statistics and logs ship as a separate add-on APK so core stays small. Core shows the live app count and RAM above.</string>
 </resources>
