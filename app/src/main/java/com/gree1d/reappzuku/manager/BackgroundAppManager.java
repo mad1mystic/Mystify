@@ -2,6 +2,7 @@ package com.gree1d.reappzuku.manager;
 
 import com.gree1d.reappzuku.core.CapabilityMatrix;
 import com.gree1d.reappzuku.core.App;
+import com.gree1d.reappzuku.core.AppPolicyListState;
 import com.gree1d.reappzuku.db.AppDatabase;
 import com.gree1d.reappzuku.db.AppPolicy;
 import com.gree1d.reappzuku.db.AppPolicyDao;
@@ -673,37 +674,49 @@ public class BackgroundAppManager {
             return;
         }
 
+        Comparator<AppModel> byMode;
         switch (sortMode) {
             case SORT_MODE_RAM_DESC:
-                Collections.sort(apps, (a1, a2) -> Long.compare(a2.getAppRamBytes(), a1.getAppRamBytes()));
+                byMode = (a1, a2) -> Long.compare(a2.getAppRamBytes(), a1.getAppRamBytes());
                 break;
             case SORT_MODE_RAM_ASC:
-                Collections.sort(apps, (a1, a2) -> Long.compare(a1.getAppRamBytes(), a2.getAppRamBytes()));
+                byMode = (a1, a2) -> Long.compare(a1.getAppRamBytes(), a2.getAppRamBytes());
                 break;
             case SORT_MODE_CPU_DESC:
-                Collections.sort(apps, (a1, a2) -> Float.compare(
+                byMode = (a1, a2) -> Float.compare(
                         parseCpuValue(a2.getCpuUsage()),
-                        parseCpuValue(a1.getCpuUsage())));
+                        parseCpuValue(a1.getCpuUsage()));
                 break;
             case SORT_MODE_CPU_ASC:
-                Collections.sort(apps, (a1, a2) -> Float.compare(
+                byMode = (a1, a2) -> Float.compare(
                         parseCpuValue(a1.getCpuUsage()),
-                        parseCpuValue(a2.getCpuUsage())));
+                        parseCpuValue(a2.getCpuUsage()));
                 break;
             case SORT_MODE_NAME_ASC:
-                Collections.sort(apps, (a1, a2) -> a1.getAppName().compareToIgnoreCase(a2.getAppName()));
+                byMode = (a1, a2) -> a1.getAppName().compareToIgnoreCase(a2.getAppName());
                 break;
             case SORT_MODE_NAME_DESC:
-                Collections.sort(apps, (a1, a2) -> a2.getAppName().compareToIgnoreCase(a1.getAppName()));
+                byMode = (a1, a2) -> a2.getAppName().compareToIgnoreCase(a1.getAppName());
                 break;
             case SORT_MODE_DEFAULT:
             default:
-                Collections.sort(apps,
-                        Comparator.comparing(AppModel::isSystemApp)
-                                .thenComparing(AppModel::isPersistentApp)
-                                .thenComparing(a -> a.getAppName().toLowerCase(Locale.getDefault())));
+                byMode = Comparator.comparing(AppModel::isSystemApp)
+                        .thenComparing(AppModel::isPersistentApp)
+                        .thenComparing(a -> a.getAppName().toLowerCase(Locale.getDefault()));
                 break;
         }
+
+        // Protected (locked) apps always sit below the running apps, in every
+        // sort mode. Within each group the chosen mode still applies.
+        Collections.sort(apps,
+                Comparator.comparing((AppModel a) -> isProtectedForSort(a))
+                        .thenComparing(byMode));
+    }
+
+    /** Matches the lock shown in the list: protected flag or protected policy status. */
+    private static boolean isProtectedForSort(AppModel app) {
+        return app.isProtected()
+                || app.getPolicyListStatus() == AppPolicyListState.STATUS_PROTECTED;
     }
 
     private float parseCpuValue(String cpuUsage) {
