@@ -41,11 +41,21 @@ public final class AppListAdapter extends BaseAdapter {
     private final PackageManager pm;
     private final List<Entry> entries;
     private final LruCache<String, Drawable> iconCache = new LruCache<>(96);
+    private final String runningLabel;
+    private final String safeLabel;
+    private final int colorRunning;
+    private final int colorSafe;
+    private final int colorVariant;
 
     public AppListAdapter(Context context, List<Entry> entries) {
         this.inflater = LayoutInflater.from(context);
         this.pm = context.getPackageManager();
         this.entries = entries;
+        this.runningLabel = context.getString(R.string.status_running);
+        this.safeLabel = context.getString(R.string.status_safe);
+        this.colorRunning = context.getColor(R.color.karui_neon_green);
+        this.colorSafe = context.getColor(R.color.karui_accent);
+        this.colorVariant = context.getColor(R.color.karui_on_surface_variant);
     }
 
     @Override
@@ -87,6 +97,18 @@ public final class AppListAdapter extends BaseAdapter {
         holder.name.setText(entry.label);
         holder.pkg.setText(entry.packageName);
         holder.status.setText(entry.status);
+        // RUNNING glows neon green; SAFE is accent; the rest stays muted.
+        // Reset on every bind so recycled rows never keep a stale color.
+        if (runningLabel.equals(entry.status)) {
+            holder.status.setTextColor(colorRunning);
+            holder.status.setShadowLayer(10f, 0f, 0f, colorRunning);
+        } else if (safeLabel.equals(entry.status)) {
+            holder.status.setTextColor(colorSafe);
+            holder.status.setShadowLayer(8f, 0f, 0f, colorSafe);
+        } else {
+            holder.status.setTextColor(colorVariant);
+            holder.status.setShadowLayer(0f, 0f, 0f, colorVariant);
+        }
         holder.icon.setImageDrawable(iconFor(entry));
         return convertView;
     }
