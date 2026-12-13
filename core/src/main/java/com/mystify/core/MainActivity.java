@@ -1,4 +1,4 @@
-package com.mystify.super;
+package com.mystify.core;
 
 import android.app.Activity;
 import android.os.Bundle;

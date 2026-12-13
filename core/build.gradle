@@ -5,7 +5,9 @@ plugins {
 // Mystify core: framework-only rebuild (no AndroidX/Material/Kotlin/Room).
 // Phase 1 = minimal shell. Shizuku + root backends land in Phase 3.
 android {
-    namespace = 'com.mystify.super'
+    // `super` is a Java keyword, so it cannot be the Java namespace (R class
+    // package). The installed package id stays com.mystify.super below.
+    namespace = 'com.mystify.core'
     compileSdk = 37
 
     defaultConfig {
