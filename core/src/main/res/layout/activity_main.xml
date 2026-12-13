@@ -149,7 +149,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="10dp"
-                    android:style="@style/KaruiSectionTitle"
+                    style="@style/KaruiSectionTitle"
                     android:text="@string/settings_title" />
 
                 <LinearLayout
@@ -174,14 +174,14 @@
                     <TextView
                         android:id="@+id/btn_request_shizuku"
                         android:layout_marginTop="10dp"
-                        android:style="@style/KaruiButton"
+                        style="@style/KaruiButton"
                         android:text="@string/grant_shizuku_button"
                         android:visibility="gone" />
 
                     <TextView
                         android:id="@+id/btn_check_root"
                         android:layout_marginTop="10dp"
-                        android:style="@style/KaruiButton"
+                        style="@style/KaruiButton"
                         android:text="@string/check_root_button" />
 
                 </LinearLayout>
@@ -272,7 +272,7 @@
                     <TextView
                         android:id="@+id/btn_clear_protected"
                         android:layout_marginTop="10dp"
-                        android:style="@style/KaruiButton"
+                        style="@style/KaruiButton"
                         android:text="@string/clear_protected_button" />
 
                 </LinearLayout>
@@ -305,7 +305,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="10dp"
-                android:style="@style/KaruiSectionTitle"
+                style="@style/KaruiSectionTitle"
                 android:text="@string/statistics_title" />
 
             <TextView
