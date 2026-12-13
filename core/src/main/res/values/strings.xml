@@ -7,4 +7,7 @@
     <string name="running_apps_label">Running apps: —</string>
     <string name="ram_label">RAM: —</string>
     <string name="empty_state">No apps loaded yet.</string>
+    <string name="ram_usage">RAM: %1$.1f / %2$.1f GB</string>
+    <string name="apps_count">Apps: %1$d</string>
+    <string name="status_unknown">—</string>
 </resources>

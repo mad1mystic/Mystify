@@ -3,7 +3,7 @@
     <!-- Karui: square, flat, 2dp rules, no elevation. Framework Material theme
          only, so the base APK does not pull in AppCompat/Material3. -->
     <style name="Theme.Mystify" parent="@android:style/Theme.Material.NoActionBar">
-        <item name="android:fontFamily">sans-serif-condensed</item>
+        <item name="android:fontFamily">@font/rajdhani</item>
         <item name="android:windowBackground">@color/karui_bg</item>
         <item name="android:colorBackground">@color/karui_bg</item>
         <item name="android:colorPrimary">@color/karui_accent</item>
