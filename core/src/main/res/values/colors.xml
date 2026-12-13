@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Nord (Karui default). Direct colours only: framework themes have no
+         Material colorSurface/colorOutline attributes. -->
+    <color name="karui_bg">#2E3440</color>
+    <color name="karui_surface">#3B4252</color>
+    <color name="karui_surface_variant">#434C5E</color>
+    <color name="karui_on_surface">#ECEFF4</color>
+    <color name="karui_on_surface_variant">#A7B1C2</color>
+    <color name="karui_accent">#88C0D0</color>
+    <color name="karui_accent_container">#434C5E</color>
+    <color name="karui_outline">#88C0D0</color>
+    <color name="karui_outline_variant">#4C566A</color>
+</resources>

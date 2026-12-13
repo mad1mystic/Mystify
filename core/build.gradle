@@ -1,0 +1,35 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Mystify core: framework-only rebuild (no AndroidX/Material/Kotlin/Room).
+// Phase 1 = minimal shell. Shizuku + root backends land in Phase 3.
+android {
+    namespace = 'com.mystify.super'
+    compileSdk = 37
+
+    defaultConfig {
+        // Same package as the full Mystify so this replaces it on install.
+        // versionCode must stay higher than the 1.0.x line.
+        applicationId = 'com.mystify.super'
+        minSdk = 26
+        targetSdk = 37
+        versionCode = 200
+        versionName = '2.0.0-core'
+    }
+
+    buildTypes {
+        release {
+            // Placeholder until Phase 5 adds the stable release keystore.
+            signingConfig = signingConfigs.debug
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}

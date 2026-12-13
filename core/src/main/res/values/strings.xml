@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Mystify</string>
+    <string name="nav_main">Main</string>
+    <string name="nav_settings">Settings</string>
+    <string name="nav_statistics">Statistics</string>
+    <string name="running_apps_label">Running apps: —</string>
+    <string name="ram_label">RAM: —</string>
+    <string name="empty_state">No apps loaded yet.</string>
+</resources>

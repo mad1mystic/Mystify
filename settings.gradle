@@ -19,5 +19,8 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "shappky"
+// The full app stays on the branch for reference; the `core` branch ships the
+// framework-only rebuild (same com.mystify.super package id, replaces on install).
 include(":app")
+include(":core")
 include(":securityProbe")

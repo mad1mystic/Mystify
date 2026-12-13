@@ -4,7 +4,7 @@ name: Mystify debug build
 # All compilation happens on GitHub Actions; no local toolchain is required.
 on:
   push:
-    branches: [mystify]
+    branches: [mystify, core]
   workflow_dispatch:
 
 concurrency:
@@ -32,22 +32,22 @@ jobs:
       - name: Grant execute permission
         run: chmod +x gradlew
       - name: Compile unit tests (JVM)
-        run: ./gradlew testDebugUnitTest
-      - name: Build Mystify debug APK (testing)
-        run: ./gradlew assembleDebug
-      - name: Build Mystify release APK (minified, shrinkResources)
-        run: ./gradlew assembleRelease
+        run: ./gradlew :core:testDebugUnitTest
+      - name: Build Mystify core debug APK (testing)
+        run: ./gradlew :core:assembleDebug
+      - name: Build Mystify core release APK (minified, shrinkResources)
+        run: ./gradlew :core:assembleRelease
       - name: Report APK sizes
-        run: ls -lh app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/release/app-release.apk
+        run: ls -lh core/build/outputs/apk/debug/core-debug.apk core/build/outputs/apk/release/core-release.apk
       - name: Upload Mystify debug APK
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: mystify-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: core/build/outputs/apk/debug/core-debug.apk
           if-no-files-found: error
       - name: Upload Mystify release APK
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: mystify-release
-          path: app/build/outputs/apk/release/app-release.apk
+          path: core/build/outputs/apk/release/core-release.apk
           if-no-files-found: error

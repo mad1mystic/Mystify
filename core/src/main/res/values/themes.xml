@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Karui: square, flat, 2dp rules, no elevation. Framework Material theme
+         only, so the base APK does not pull in AppCompat/Material3. -->
+    <style name="Theme.Mystify" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans-serif-condensed</item>
+        <item name="android:windowBackground">@color/karui_bg</item>
+        <item name="android:colorBackground">@color/karui_bg</item>
+        <item name="android:colorPrimary">@color/karui_accent</item>
+        <item name="android:colorPrimaryDark">@color/karui_bg</item>
+        <item name="android:colorAccent">@color/karui_accent</item>
+        <item name="android:colorControlActivated">@color/karui_accent</item>
+        <item name="android:colorControlNormal">@color/karui_on_surface_variant</item>
+        <item name="android:colorEdgeEffect">@color/karui_accent</item>
+        <item name="android:textColorPrimary">@color/karui_on_surface</item>
+        <item name="android:textColorSecondary">@color/karui_on_surface_variant</item>
+        <item name="android:textColorHint">@color/karui_on_surface_variant</item>
+        <item name="android:statusBarColor">@color/karui_bg</item>
+        <item name="android:navigationBarColor">@color/karui_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+</resources>
