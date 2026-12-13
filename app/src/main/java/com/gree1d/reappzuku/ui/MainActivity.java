@@ -1547,6 +1547,9 @@ public class MainActivity extends BaseActivity {
                 menuItem.getIcon().setTint(color);
             }
         }
-        binding.toolbar.setTitleTextColor(color);
+        // Under the Karui themes the brand title is always neon yellow; the
+        // white/black value above is for the menu icons only. Without this the
+        // Main title stayed white while Settings/Statistics showed neon.
+        binding.toolbar.setTitleTextColor(AppConstants.isKaruiAccent(accent) ? 0xFFFFEA00 : color);
     }
 }

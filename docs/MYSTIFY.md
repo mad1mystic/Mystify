@@ -70,11 +70,31 @@ Each preset also has an `.Amoled` variant selected by the existing AMOLED switch
 - `ProtectedApps` protects both `BuildConfig.APPLICATION_ID` and the legacy
   id while both installs coexist.
 
-## Status — FUNCTIONAL (1.0.8)
+## Status — FUNCTIONAL (1.0.9)
 
-Mystify 1.0.8 is the first stable release: user-confirmed functional on a
+Mystify 1.0.9 is the first stable release: user-confirmed functional on a
 physical device (Redmi Note 9 Pro Max), debug-signed until a real release
 keystore is supplied. From here: improve, refine, add features one by one.
+
+### 1.0.9 — release-build fixes
+
+The minified 1.0.8 release build had two release-only regressions that the
+debug build did not show:
+
+- **Empty app list / Shizuku never ready.** R8 renamed the Shizuku UserService
+  class (`InstantiationException: Class<sl0> cannot be instantiated` in the
+  separate `:shell_service` process), so no shell backend ever became ready
+  and the list stayed empty even with Shizuku permission granted. Fixed with
+  explicit keep rules for `ShizukuUserServiceImpl`, `IShellService` and
+  `ShellExecResult` in `app/proguard-rules.pro`.
+- **Title colour mismatch.** `MainActivity.applyToolbarIconTint` re-set the
+  Main toolbar title to white after `BaseActivity.onPostCreate` applied the
+  neon yellow, so Main looked white while Settings/Statistics were neon.
+  Menu icons keep their contrast colour; the title now stays `#FFEA00` under
+  Karui accents.
+
+The lotus launcher icon was also re-rendered with a brighter, layered neon
+halo and petals that stay inside the adaptive-icon safe circle.
 
 - **Main / Settings / Statistics blocks: UI fixed** (user-confirmed on device,
   2026-12-12): middle-ground app rows (72dp), smaller text-only Karui bottom
