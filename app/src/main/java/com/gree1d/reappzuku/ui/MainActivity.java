@@ -163,6 +163,15 @@ public class MainActivity extends BaseActivity {
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
+        // Telemetry readouts in Share Tech Mono (Sprawlrun's numbers face);
+        // everything else takes the theme's Rajdhani interface font.
+        android.graphics.Typeface telemetryTypeface =
+                androidx.core.content.res.ResourcesCompat.getFont(this, R.font.share_tech_mono);
+        if (telemetryTypeface != null) {
+            binding.runningApps.setTypeface(telemetryTypeface);
+            binding.ramUsageText.setTypeface(telemetryTypeface);
+        }
+
         setSupportActionBar(binding.toolbar);
         int accent = sharedPreferences.getInt(KEY_ACCENT, ACCENT_SYSTEM);
         boolean isAmoled = sharedPreferences.getBoolean(KEY_AMOLED, false);

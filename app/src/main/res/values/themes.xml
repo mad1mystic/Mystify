@@ -484,7 +484,7 @@
 
     <!-- ── Components ── -->
     <style name="Widget.Mystify.Button" parent="Widget.Material3.Button">
-        <item name="android:fontFamily">@font/share_tech_mono</item>
+        <item name="android:fontFamily">@font/rajdhani</item>
         <item name="shapeAppearance">@style/ShapeAppearance.Mystify.Zero</item>
         <item name="android:textAllCaps">true</item>
         <item name="android:letterSpacing">0.05</item>
@@ -492,7 +492,7 @@
         <item name="android:textColor">?attr/colorOnPrimary</item>
     </style>
     <style name="Widget.Mystify.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
-        <item name="android:fontFamily">@font/share_tech_mono</item>
+        <item name="android:fontFamily">@font/rajdhani</item>
         <item name="shapeAppearance">@style/ShapeAppearance.Mystify.Zero</item>
         <item name="android:textAllCaps">true</item>
         <item name="strokeColor">?attr/colorOutline</item>
@@ -500,7 +500,7 @@
         <item name="android:textColor">?attr/colorPrimary</item>
     </style>
     <style name="Widget.Mystify.Button.Text" parent="Widget.Material3.Button.TextButton">
-        <item name="android:fontFamily">@font/share_tech_mono</item>
+        <item name="android:fontFamily">@font/rajdhani</item>
         <item name="shapeAppearance">@style/ShapeAppearance.Mystify.Zero</item>
         <item name="android:textAllCaps">true</item>
         <item name="android:textColor">?attr/colorPrimary</item>
@@ -528,7 +528,7 @@
     </style>
 
     <style name="Widget.Mystify.Chip" parent="Widget.Material3.Chip.Assist">
-        <item name="android:fontFamily">@font/share_tech_mono</item>
+        <item name="android:fontFamily">@font/rajdhani</item>
         <item name="shapeAppearance">@style/ShapeAppearance.Mystify.Zero</item>
         <item name="chipStrokeWidth">2dp</item>
         <item name="chipStrokeColor">?attr/colorOutline</item>
@@ -588,8 +588,10 @@
     <!-- ── Base Karui theme (Nord tokens + shared component wiring) ── -->
     <style name="AppTheme.Karui" parent="Theme.Material3.Dark.NoActionBar">
         <item name="android:windowAnimationStyle">@style/NoAnimationWindow</item>
-        <!-- UI font: Share Tech Mono (Sprawlrun, OFL). Headers use Orbitron. -->
-        <item name="android:fontFamily">@font/share_tech_mono</item>
+        <!-- UI font roles (from Sprawlrun): Rajdhani = interface text,
+             Orbitron = display/headers, Share Tech Mono = telemetry numbers
+             (applied programmatically to the RAM/running-apps readouts). -->
+        <item name="android:fontFamily">@font/rajdhani</item>
 
         <item name="android:windowBackground">#2E3440</item>
         <item name="android:colorBackground">#2E3440</item>
