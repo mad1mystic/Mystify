@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Karui options dialog for one app row: square, 2dp border, uppercase
-     bold rows, Share Tech Mono package line. Cancel is handled in code. -->
+     bold rows, Share Tech Mono package line.
+     Order: Auto, Protect, App info, Force stop. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -41,7 +42,7 @@
         android:background="@color/karui_outline_variant" />
 
     <TextView
-        android:id="@+id/opt_force_stop"
+        android:id="@+id/opt_auto"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="?android:attr/selectableItemBackgroundBorderless"
@@ -51,7 +52,6 @@
         android:paddingTop="11dp"
         android:paddingBottom="11dp"
         android:stateListAnimator="@animator/karui_press_alpha"
-        android:text="@string/action_force_stop"
         android:textAllCaps="true"
         android:textColor="@color/karui_on_surface"
         android:textSize="15sp"
@@ -85,6 +85,23 @@
         android:paddingBottom="11dp"
         android:stateListAnimator="@animator/karui_press_alpha"
         android:text="@string/action_app_info"
+        android:textAllCaps="true"
+        android:textColor="@color/karui_on_surface"
+        android:textSize="15sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/opt_force_stop"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:clickable="true"
+        android:focusable="true"
+        android:letterSpacing="0.05"
+        android:paddingTop="11dp"
+        android:paddingBottom="11dp"
+        android:stateListAnimator="@animator/karui_press_alpha"
+        android:text="@string/action_force_stop"
         android:textAllCaps="true"
         android:textColor="@color/karui_on_surface"
         android:textSize="15sp"

@@ -23,6 +23,7 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.widget.AdapterView;
 import android.widget.CompoundButton;
+import android.widget.EditText;
 import android.widget.ListView;
 import android.widget.Switch;
 import android.widget.TextView;
@@ -68,7 +69,57 @@ public final class MainActivity extends Activity {
     private TextView runningAppsText;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Handler autoHandler = new Handler(Looper.getMainLooper());
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private boolean autoTickerRunning;
+
+    private final Runnable autoTicker = new Runnable() {
+        @Override
+        public void run() {
+            if (entries == null) {
+                autoTickerRunning = false;
+                return;
+            }
+            long now = System.currentTimeMillis();
+            boolean any = false;
+            boolean changed = false;
+            List<AppListAdapter.Entry> expired = null;
+            for (AppListAdapter.Entry entry : entries) {
+                if (entry.autoSeconds <= 0 || !entry.running || entry.protectedApp) {
+                    continue;
+                }
+                if (entry.autoDeadlineMs == 0L) {
+                    entry.autoDeadlineMs = now + entry.autoSeconds * 1000L;
+                }
+                if (now >= entry.autoDeadlineMs) {
+                    entry.autoDeadlineMs = 0L;
+                    if (expired == null) {
+                        expired = new ArrayList<>();
+                    }
+                    expired.add(entry);
+                } else {
+                    any = true;
+                    entry.autoRemainingSec =
+                            (int) ((entry.autoDeadlineMs - now + 999L) / 1000L);
+                    refreshEntryStatus(entry);
+                    changed = true;
+                }
+            }
+            if (expired != null) {
+                for (AppListAdapter.Entry entry : expired) {
+                    autoKill(entry);
+                }
+            }
+            if (changed && adapter != null) {
+                adapter.notifyDataSetChanged();
+            }
+            if (any || expired != null) {
+                autoHandler.postDelayed(this, 1000L);
+            } else {
+                autoTickerRunning = false;
+            }
+        }
+    };
 
     private long lastTapTime;
     private int lastTapPosition = -1;
@@ -132,6 +183,7 @@ public final class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
+        autoHandler.removeCallbacksAndMessages(null);
         executor.shutdownNow();
         try {
             Shizuku.removeRequestPermissionResultListener(shizukuListener);
@@ -341,6 +393,7 @@ public final class MainActivity extends Activity {
             AppListAdapter.Entry entry = new AppListAdapter.Entry(
                     name, info.packageName, info, getString(R.string.status_unknown));
             entry.protectedApp = prefs.isProtected(info.packageName);
+            entry.autoSeconds = prefs.getAutoSeconds(info.packageName);
             entry.running = runningCache != null
                     && runningCache.contains(info.packageName);
             entry.lastOpenedMs = lastOpenedCache == null
@@ -434,13 +487,59 @@ public final class MainActivity extends Activity {
     private void refreshEntryStatus(AppListAdapter.Entry entry) {
         if (entry.protectedApp) {
             entry.status = getString(R.string.status_safe);
-        } else if (entry.slept) {
-            entry.status = getString(R.string.status_slept);
+        } else if (entry.running && entry.autoSeconds > 0) {
+            long remaining;
+            if (entry.autoDeadlineMs > 0L) {
+                remaining = Math.max(0L,
+                        (entry.autoDeadlineMs - System.currentTimeMillis() + 999L) / 1000L);
+            } else {
+                remaining = entry.autoSeconds;
+            }
+            entry.status = getString(R.string.status_auto) + " " + remaining + "s";
         } else if (entry.running) {
             entry.status = getString(R.string.status_running);
+        } else if (entry.slept) {
+            entry.status = getString(R.string.status_slept);
+        } else if (entry.autoSeconds > 0) {
+            entry.status = getString(R.string.status_auto);
         } else {
             entry.status = getString(R.string.status_unknown);
         }
+    }
+
+    private void startAutoTicker() {
+        if (!autoTickerRunning) {
+            autoTickerRunning = true;
+            autoHandler.postDelayed(autoTicker, 1000L);
+        }
+    }
+
+    private void autoKill(final AppListAdapter.Entry entry) {
+        executor.execute(new Runnable() {
+            @Override
+            public void run() {
+                final boolean stopped = Privilege.forceStop(entry.packageName);
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (stopped) {
+                            entry.slept = true;
+                            entry.running = false;
+                            entry.autoDeadlineMs = 0L;
+                            refreshEntryStatus(entry);
+                            sortEntries();
+                            if (adapter != null) {
+                                adapter.notifyDataSetChanged();
+                            }
+                            updateCounts();
+                            toast(getString(R.string.auto_stopped, entry.label));
+                        } else {
+                            toast(getString(R.string.could_not_stop, entry.label));
+                        }
+                    }
+                });
+            }
+        });
     }
 
     /**
@@ -483,8 +582,20 @@ public final class MainActivity extends Activity {
                                 entry.lastOpenedMs = opened.getOrDefault(
                                         entry.packageName, 0L);
                             }
+                            if (entry.running) {
+                                entry.slept = false;
+                                if (entry.autoSeconds > 0 && entry.autoDeadlineMs == 0L
+                                        && !entry.protectedApp) {
+                                    entry.autoDeadlineMs = System.currentTimeMillis()
+                                            + entry.autoSeconds * 1000L;
+                                    entry.autoRemainingSec = entry.autoSeconds;
+                                }
+                            } else {
+                                entry.autoDeadlineMs = 0L;
+                            }
                             refreshEntryStatus(entry);
                         }
+                        startAutoTicker();
                         sortEntries();
                         if (adapter != null) {
                             adapter.notifyDataSetChanged();
@@ -549,24 +660,27 @@ public final class MainActivity extends Activity {
         TextView title = content.findViewById(R.id.dialog_title);
         TextView subtitle = content.findViewById(R.id.dialog_subtitle);
         TextView protectRow = content.findViewById(R.id.opt_protect);
+        TextView autoRow = content.findViewById(R.id.opt_auto);
         title.setText(entry.label);
         subtitle.setText(entry.packageName);
         protectRow.setText(getString(protectedNow
                 ? R.string.action_unprotect
                 : R.string.action_protect));
+        int autoNow = prefs.getAutoSeconds(entry.packageName);
+        autoRow.setText(autoNow > 0
+                ? getString(R.string.action_auto_set, autoNow)
+                : getString(R.string.action_auto));
 
         final Dialog dialog = new Dialog(this);
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        dialog.setContentView(content);
-        Window window = dialog.getWindow();
-        if (window != null) {
-            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            WindowManager.LayoutParams params = window.getAttributes();
-            params.width = (int) (getResources().getDisplayMetrics().widthPixels * 0.9);
-            params.gravity = Gravity.CENTER;
-            window.setAttributes(params);
-        }
+        prepareKaruiDialog(dialog, content);
 
+        autoRow.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                dialog.dismiss();
+                showAutoDialog(entry);
+            }
+        });
         content.findViewById(R.id.opt_force_stop).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -580,6 +694,9 @@ public final class MainActivity extends Activity {
                 dialog.dismiss();
                 prefs.setProtected(entry.packageName, !protectedNow);
                 entry.protectedApp = !protectedNow;
+                if (entry.protectedApp) {
+                    entry.autoDeadlineMs = 0L;
+                }
                 refreshEntryStatus(entry);
                 sortEntries();
                 if (adapter != null) {
@@ -599,6 +716,115 @@ public final class MainActivity extends Activity {
             @Override
             public void onClick(View v) {
                 dialog.dismiss();
+            }
+        });
+
+        dialog.show();
+    }
+
+    private void prepareKaruiDialog(Dialog dialog, View content) {
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(content);
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            WindowManager.LayoutParams params = window.getAttributes();
+            params.width = (int) (getResources().getDisplayMetrics().widthPixels * 0.9);
+            params.gravity = Gravity.CENTER;
+            window.setAttributes(params);
+        }
+    }
+
+    private void showAutoDialog(final AppListAdapter.Entry entry) {
+        View content = LayoutInflater.from(this).inflate(R.layout.dialog_auto, null);
+        TextView title = content.findViewById(R.id.auto_title);
+        TextView subtitle = content.findViewById(R.id.auto_subtitle);
+        TextView current = content.findViewById(R.id.auto_current);
+        final EditText input = content.findViewById(R.id.auto_seconds_input);
+        final View clearButton = content.findViewById(R.id.btn_auto_clear);
+        title.setText(entry.label);
+        subtitle.setText(entry.packageName);
+
+        final int currentSeconds = prefs.getAutoSeconds(entry.packageName);
+        if (currentSeconds > 0) {
+            current.setText(getString(R.string.auto_current_set, currentSeconds));
+            input.setText(String.valueOf(currentSeconds));
+            clearButton.setVisibility(View.VISIBLE);
+        } else {
+            current.setText(getString(R.string.auto_current_none));
+        }
+
+        int[] presetIds = {
+                R.id.preset_15, R.id.preset_30, R.id.preset_60,
+                R.id.preset_120, R.id.preset_300};
+        String[] presetValues = {"15", "30", "60", "120", "300"};
+        for (int i = 0; i < presetIds.length; i++) {
+            final String value = presetValues[i];
+            content.findViewById(presetIds[i]).setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    input.setText(value);
+                    input.setSelection(value.length());
+                }
+            });
+        }
+
+        final Dialog dialog = new Dialog(this);
+        prepareKaruiDialog(dialog, content);
+
+        clearButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                dialog.dismiss();
+                prefs.setAutoSeconds(entry.packageName, 0);
+                entry.autoSeconds = 0;
+                entry.autoDeadlineMs = 0L;
+                refreshEntryStatus(entry);
+                if (adapter != null) {
+                    adapter.notifyDataSetChanged();
+                }
+                toast(getString(R.string.auto_cleared_toast, entry.label));
+            }
+        });
+        content.findViewById(R.id.btn_auto_cancel).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                dialog.dismiss();
+            }
+        });
+        content.findViewById(R.id.btn_auto_set).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (prefs.isProtected(entry.packageName)) {
+                    dialog.dismiss();
+                    toast(getString(R.string.protected_block, entry.label));
+                    return;
+                }
+                int seconds;
+                try {
+                    seconds = Integer.parseInt(input.getText().toString().trim());
+                } catch (NumberFormatException bad) {
+                    seconds = -1;
+                }
+                if (seconds < 5 || seconds > 86400) {
+                    toast(getString(R.string.auto_invalid));
+                    return;
+                }
+                dialog.dismiss();
+                prefs.setAutoSeconds(entry.packageName, seconds);
+                entry.autoSeconds = seconds;
+                entry.autoDeadlineMs = 0L;
+                if (entry.running) {
+                    entry.autoDeadlineMs =
+                            System.currentTimeMillis() + seconds * 1000L;
+                    entry.autoRemainingSec = seconds;
+                    startAutoTicker();
+                }
+                refreshEntryStatus(entry);
+                if (adapter != null) {
+                    adapter.notifyDataSetChanged();
+                }
+                toast(getString(R.string.auto_set_toast, entry.label, seconds));
             }
         });
 
@@ -632,6 +858,7 @@ public final class MainActivity extends Activity {
                         if (stopped) {
                             entry.slept = true;
                             entry.running = false;
+                            entry.autoDeadlineMs = 0L;
                             refreshEntryStatus(entry);
                             sortEntries();
                             if (adapter != null) {

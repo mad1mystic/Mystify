@@ -13,6 +13,7 @@ public final class Prefs {
     private static final String KEY_PROTECTED = "protected";
     private static final String KEY_DOUBLE_TAP_KILL = "double_tap_kill";
     private static final String KEY_SHOW_ALL = "show_all_packages";
+    private static final String PREFIX_AUTO = "auto_sec_";
 
     private final SharedPreferences prefs;
 
@@ -61,5 +62,18 @@ public final class Prefs {
 
     public void setShowAllPackages(boolean showAll) {
         prefs.edit().putBoolean(KEY_SHOW_ALL, showAll).apply();
+    }
+
+    /** Auto-close delay in seconds for a package; 0 means Auto is off. */
+    public int getAutoSeconds(String packageName) {
+        return prefs.getInt(PREFIX_AUTO + packageName, 0);
+    }
+
+    public void setAutoSeconds(String packageName, int seconds) {
+        if (seconds <= 0) {
+            prefs.edit().remove(PREFIX_AUTO + packageName).apply();
+        } else {
+            prefs.edit().putInt(PREFIX_AUTO + packageName, seconds).apply();
+        }
     }
 }

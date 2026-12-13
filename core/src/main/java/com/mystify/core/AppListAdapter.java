@@ -29,6 +29,9 @@ public final class AppListAdapter extends BaseAdapter {
         public boolean protectedApp;
         public boolean slept;
         public long lastOpenedMs;
+        public int autoSeconds;
+        public long autoDeadlineMs;
+        public int autoRemainingSec;
 
         public Entry(String label, String packageName, ApplicationInfo info, String status) {
             this.label = label;
@@ -43,6 +46,7 @@ public final class AppListAdapter extends BaseAdapter {
     private final List<Entry> entries;
     private final LruCache<String, Drawable> iconCache = new LruCache<>(96);
     private final String runningLabel;
+    private final String autoLabel;
     private final String safeLabel;
     private final int colorRunning;
     private final int colorSafe;
@@ -53,6 +57,7 @@ public final class AppListAdapter extends BaseAdapter {
         this.pm = context.getPackageManager();
         this.entries = entries;
         this.runningLabel = context.getString(R.string.status_running);
+        this.autoLabel = context.getString(R.string.status_auto);
         this.safeLabel = context.getString(R.string.status_safe);
         this.colorRunning = context.getColor(R.color.karui_neon_green);
         this.colorSafe = context.getColor(R.color.karui_accent);
@@ -100,7 +105,8 @@ public final class AppListAdapter extends BaseAdapter {
         holder.status.setText(entry.status);
         // RUNNING glows neon green; SAFE is accent; the rest stays muted.
         // Reset on every bind so recycled rows never keep a stale color.
-        if (runningLabel.equals(entry.status)) {
+        if (runningLabel.equals(entry.status)
+                || (entry.status != null && entry.status.startsWith(autoLabel))) {
             holder.status.setTextColor(colorRunning);
             holder.status.setShadowLayer(10f, 0f, 0f, colorRunning);
         } else if (safeLabel.equals(entry.status)) {

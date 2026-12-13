@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Karui Auto dialog: set the seconds after opening when this app is
+     force-closed. Presets fill the seconds box; typing overrides them. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_karui_dialog"
+    android:orientation="vertical"
+    android:paddingStart="18dp"
+    android:paddingTop="16dp"
+    android:paddingEnd="18dp"
+    android:paddingBottom="12dp">
+
+    <TextView
+        android:id="@+id/auto_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:fontFamily="@font/orbitron"
+        android:maxLines="1"
+        android:textColor="@color/karui_accent"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/auto_subtitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:ellipsize="end"
+        android:fontFamily="@font/share_tech_mono"
+        android:maxLines="1"
+        android:textColor="@color/karui_on_surface_variant"
+        android:textSize="11sp" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="2dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginBottom="4dp"
+        android:background="@color/karui_outline_variant" />
+
+    <TextView
+        android:id="@+id/auto_current"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:fontFamily="@font/share_tech_mono"
+        android:textColor="@color/karui_on_surface_variant"
+        android:textSize="12sp" />
+
+    <EditText
+        android:id="@+id/auto_seconds_input"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_karui_box"
+        android:fontFamily="@font/share_tech_mono"
+        android:hint="@string/auto_hint_seconds"
+        android:inputType="number"
+        android:maxLines="1"
+        android:paddingStart="12dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="10dp"
+        android:textColor="@color/karui_on_surface"
+        android:textColorHint="@color/karui_on_surface_variant"
+        android:textSize="16sp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/preset_15"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="3dp"
+            android:layout_weight="1"
+            android:style="@style/KaruiButton"
+            android:text="15s"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/preset_30"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="3dp"
+            android:layout_marginEnd="3dp"
+            android:layout_weight="1"
+            android:style="@style/KaruiButton"
+            android:text="30s"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/preset_60"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="3dp"
+            android:layout_marginEnd="3dp"
+            android:layout_weight="1"
+            android:style="@style/KaruiButton"
+            android:text="60s"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/preset_120"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="3dp"
+            android:layout_marginEnd="3dp"
+            android:layout_weight="1"
+            android:style="@style/KaruiButton"
+            android:text="120s"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/preset_300"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="3dp"
+            android:layout_weight="1"
+            android:style="@style/KaruiButton"
+            android:text="300s"
+            android:textSize="12sp" />
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="end"
+        android:layout_marginTop="14dp"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/btn_auto_clear"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:style="@style/KaruiButton"
+            android:text="@string/auto_off"
+            android:textColor="@color/karui_neon_orange"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/btn_auto_cancel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:style="@style/KaruiButton"
+            android:text="@android:string/cancel" />
+
+        <TextView
+            android:id="@+id/btn_auto_set"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:style="@style/KaruiButton"
+            android:text="@string/auto_set_button"
+            android:textColor="@color/karui_accent" />
+
+    </LinearLayout>
+
+</LinearLayout>
