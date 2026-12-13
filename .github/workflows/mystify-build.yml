@@ -35,7 +35,22 @@ jobs:
         run: ./gradlew :core:testDebugUnitTest
       - name: Build Mystify core debug APK (testing)
         run: ./gradlew :core:assembleDebug
+      - name: Prepare release signing (when secrets configured)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > core/release.keystore
+            chmod 600 core/release.keystore
+            echo "release.keystore decoded"
+          else
+            echo "no signing secrets; release will use the debug key"
+          fi
       - name: Build Mystify core release APK (minified, shrinkResources)
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: ./gradlew :core:assembleRelease
       - name: Report APK sizes
         run: ls -lh core/build/outputs/apk/debug/core-debug.apk core/build/outputs/apk/release/core-release.apk

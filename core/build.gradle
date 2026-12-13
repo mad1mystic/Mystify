@@ -20,10 +20,26 @@ android {
         versionName = '2.0.0-core'
     }
 
+    // Release signing: real keystore when present (core/release.keystore,
+    // decoded in CI from the KEYSTORE_BASE64 secret; env KEYSTORE_PASSWORD /
+    // KEY_ALIAS / KEY_PASSWORD), otherwise the debug key so CI release builds
+    // stay installable for testing. Never commit the keystore.
+    def releaseKeystore = file("release.keystore")
+    signingConfigs {
+        if (releaseKeystore.exists()) {
+            release {
+                storeFile = releaseKeystore
+                storeType = "PKCS12"
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // Placeholder until Phase 5 adds the stable release keystore.
-            signingConfig = signingConfigs.debug
+            signingConfig = releaseKeystore.exists() ? signingConfigs.release : signingConfigs.debug
             minifyEnabled = true
             shrinkResources = true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
