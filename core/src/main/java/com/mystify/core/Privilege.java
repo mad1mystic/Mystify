@@ -7,8 +7,6 @@ import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.lang.reflect.Method;
-import java.util.concurrent.TimeUnit;
-
 import rikka.shizuku.Shizuku;
 
 /**
@@ -88,7 +86,7 @@ public final class Privilege {
             drain.setDaemon(true);
             drain.start();
 
-            boolean exited = process.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            boolean exited = waitForExit(process);
             if (!exited) {
                 process.destroy();
                 rootAvailable = Boolean.FALSE;
@@ -137,7 +135,7 @@ public final class Privilege {
                 return false;
             }
             drain(process);
-            boolean exited = process.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            boolean exited = waitForExit(process);
             if (!exited) {
                 process.destroy();
                 return false;
@@ -160,7 +158,7 @@ public final class Privilege {
                     .redirectErrorStream(true)
                     .start();
             drain(process);
-            boolean exited = process.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            boolean exited = waitForExit(process);
             if (!exited) {
                 process.destroy();
                 return false;
@@ -174,6 +172,29 @@ public final class Privilege {
                 process.destroy();
             }
         }
+    }
+
+    /**
+     * ShizukuRemoteProcess.exitValue() throws IllegalArgumentException while
+     * the remote process is still alive, and Process.waitFor(timeout) only
+     * handles IllegalThreadStateException, so poll the exit code ourselves.
+     */
+    private static boolean waitForExit(Process process) {
+        long deadline = System.currentTimeMillis() + TIMEOUT_SECONDS * 1000L;
+        while (System.currentTimeMillis() < deadline) {
+            try {
+                process.exitValue();
+                return true;
+            } catch (IllegalArgumentException stillRunning) {
+                try {
+                    Thread.sleep(50L);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    return false;
+                }
+            }
+        }
+        return false;
     }
 
     private static void drain(final Process process) {
