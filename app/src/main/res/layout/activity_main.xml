@@ -32,76 +32,76 @@
         android:fitsSystemWindows="false"
         app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
+        <!-- Running apps + RAM usage: two bordered Karui blocks side by side.
+             Scan lives on the toolbar rail (menu action_scan), right of select-all. -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:background="?android:attr/colorBackground"
-            android:paddingTop="4dp"
-            android:paddingBottom="4dp"
-            android:paddingStart="8dp"
-            android:paddingEnd="4dp">
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="6dp">
 
-            <TextView
-                android:id="@+id/running_apps"
+            <LinearLayout
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:paddingEnd="8dp"
-                android:paddingTop="4dp"
-                android:paddingBottom="4dp"
-                android:textColor="?attr/colorOnBackground"
-                android:textSize="18sp" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/scan_button_layout"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/scan_button_label"
-                android:textColor="?attr/colorOnBackground"
-                android:textSize="14sp"
-                app:icon="@drawable/ic_scan"
-                app:iconSize="18dp"
-                app:iconGravity="textStart"
-                app:iconTint="?attr/colorOnBackground"
-                app:rippleColor="?attr/colorOnBackground"
-                style="@style/Widget.Material3.Button.TextButton" />
-
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/linear1"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="?android:attr/colorBackground"
-            android:paddingBottom="8dp"
-            android:paddingTop="2dp"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/ram_usage_text"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_vertical"
-                android:paddingStart="8dp"
-                android:paddingEnd="6dp"
-                android:textColor="?attr/colorOnBackground"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-
-            <com.google.android.material.progressindicator.LinearProgressIndicator
-                android:id="@+id/ram_usage"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_gravity="center_vertical"
+                android:layout_height="match_parent"
+                android:layout_weight="1.15"
                 android:layout_marginEnd="8dp"
-                android:indeterminate="false"
-                app:trackCornerRadius="0dp"
-                app:indicatorColor="?attr/colorPrimary"
-                app:trackColor="?attr/colorSurfaceVariant"
-                app:trackThickness="8dp" />
+                android:gravity="center_vertical"
+                android:orientation="vertical"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp"
+                android:background="@drawable/bg_karui_box">
+
+                <TextView
+                    android:id="@+id/running_apps"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:textColor="?attr/colorOnBackground"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center_vertical"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp"
+                android:background="@drawable/bg_karui_box">
+
+                <TextView
+                    android:id="@+id/ram_usage_text"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="?attr/colorOnBackground"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <com.google.android.material.progressindicator.LinearProgressIndicator
+                    android:id="@+id/ram_usage"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:indeterminate="false"
+                    app:trackCornerRadius="0dp"
+                    app:indicatorColor="?attr/colorPrimary"
+                    app:trackColor="?attr/colorSurfaceVariant"
+                    app:trackThickness="8dp" />
+
+            </LinearLayout>
 
         </LinearLayout>
 
@@ -141,226 +141,6 @@
             android:textColor="?attr/colorPrimary"
             android:textSize="14sp"
             android:visibility="gone" />
-
-        <!-- Mystify super-app sections: Karui expanded by default, Plainer
-             collapsed below it. Opening one collapses the other (animated). -->
-        <LinearLayout
-            android:id="@+id/section_karui_box"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginEnd="16dp"
-            android:layout_marginTop="8dp"
-            android:orientation="vertical"
-            android:background="@drawable/bg_karui_box">
-
-            <LinearLayout
-                android:id="@+id/section_karui_header"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingStart="16dp"
-                android:paddingEnd="12dp"
-                android:paddingTop="12dp"
-                android:paddingBottom="12dp"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true">
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/section_karui_title"
-                        android:textAllCaps="true"
-                        android:textStyle="bold"
-                        android:letterSpacing="0.08"
-                        android:textSize="17sp"
-                        android:textColor="?attr/colorPrimary" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="@string/section_karui_subtitle"
-                        android:textSize="13sp"
-                        android:textColor="?attr/colorOnSurfaceVariant" />
-
-                </LinearLayout>
-
-                <ImageView
-                    android:id="@+id/section_karui_arrow"
-                    android:contentDescription="@string/section_expand"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:src="@drawable/ic_arrow_down"
-                    android:tint="?attr/colorPrimary" />
-
-            </LinearLayout>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="2dp"
-                android:background="?attr/colorOutline" />
-
-            <LinearLayout
-                android:id="@+id/section_karui_content"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="8dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:id="@+id/karui_tile_notes"
-                        style="@style/Widget.Mystify.TileLabel"
-                        android:text="@string/karui_module_notes" />
-
-                    <TextView
-                        android:id="@+id/karui_tile_tasks"
-                        style="@style/Widget.Mystify.TileLabel"
-                        android:text="@string/karui_module_tasks" />
-
-                    <TextView
-                        android:id="@+id/karui_tile_calendar"
-                        android:layout_marginEnd="0dp"
-                        style="@style/Widget.Mystify.TileLabel"
-                        android:text="@string/karui_module_calendar" />
-
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:id="@+id/karui_tile_pomodoro"
-                        style="@style/Widget.Mystify.TileLabel"
-                        android:text="@string/karui_module_pomodoro" />
-
-                    <TextView
-                        android:id="@+id/karui_tile_qr"
-                        style="@style/Widget.Mystify.TileLabel"
-                        android:text="@string/karui_module_qr" />
-
-                    <TextView
-                        android:id="@+id/karui_tile_clock"
-                        android:layout_marginEnd="0dp"
-                        style="@style/Widget.Mystify.TileLabel"
-                        android:text="@string/karui_module_clock" />
-
-                </LinearLayout>
-
-            </LinearLayout>
-
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/section_plainer_box"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginEnd="16dp"
-            android:layout_marginTop="10dp"
-            android:orientation="vertical"
-            android:background="@drawable/bg_karui_box">
-
-            <LinearLayout
-                android:id="@+id/section_plainer_header"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingStart="16dp"
-                android:paddingEnd="12dp"
-                android:paddingTop="12dp"
-                android:paddingBottom="12dp"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true">
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/section_plainer_title"
-                        android:textAllCaps="true"
-                        android:textStyle="bold"
-                        android:letterSpacing="0.08"
-                        android:textSize="17sp"
-                        android:textColor="?attr/colorPrimary" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="@string/section_plainer_subtitle"
-                        android:textSize="13sp"
-                        android:textColor="?attr/colorOnSurfaceVariant" />
-
-                </LinearLayout>
-
-                <ImageView
-                    android:id="@+id/section_plainer_arrow"
-                    android:contentDescription="@string/section_expand"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:src="@drawable/ic_arrow_down"
-                    android:tint="?attr/colorPrimary" />
-
-            </LinearLayout>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="2dp"
-                android:background="?attr/colorOutline" />
-
-            <LinearLayout
-                android:id="@+id/section_plainer_content"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
-                android:paddingTop="12dp"
-                android:paddingBottom="16dp"
-                android:visibility="gone">
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/plainer_intro"
-                    android:textSize="14sp"
-                    android:textColor="?attr/colorOnSurface" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/plainer_open_button"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:text="@string/plainer_open"
-                    style="@style/Widget.Mystify.Button.Outlined" />
-
-            </LinearLayout>
-
-        </LinearLayout>
 
         <FrameLayout
             android:layout_width="match_parent"

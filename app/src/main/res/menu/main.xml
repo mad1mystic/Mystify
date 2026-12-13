@@ -21,4 +21,10 @@
         android:title="@string/menu_select_all"
         app:showAsAction="always" />
 
+    <item
+        android:id="@+id/action_scan"
+        android:icon="@drawable/ic_scan"
+        android:title="@string/scan_button_label"
+        app:showAsAction="always" />
+
 </menu>

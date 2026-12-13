@@ -207,7 +207,6 @@ public class MainActivity extends BaseActivity {
 
         setupKillButton();
         setupBottomNavigation();
-        setupSections();
         setupListeners();
 
         loadSettingsAndApplyToManager();
@@ -322,127 +321,6 @@ public class MainActivity extends BaseActivity {
         applyNavBarInsets(binding.bottomNavigation.getRoot());
     }
 
-    // ---- Mystify super-app sections (Karui accordion) ----
-
-    private android.animation.ValueAnimator sectionKaruiAnimator;
-    private android.animation.ValueAnimator sectionPlainerAnimator;
-
-    private void setupSections() {
-        String open = sharedPreferences.getString(KEY_MYSTIFY_OPEN_SECTION, "karui");
-        applySectionState(binding.sectionKaruiContent, binding.sectionKaruiArrow,
-                "karui".equals(open), false);
-        applySectionState(binding.sectionPlainerContent, binding.sectionPlainerArrow,
-                "plainer".equals(open), false);
-
-        binding.sectionKaruiHeader.setOnClickListener(v -> onSectionHeaderClicked(true));
-        binding.sectionPlainerHeader.setOnClickListener(v -> onSectionHeaderClicked(false));
-
-        View.OnClickListener tileListener = v -> {
-            CharSequence label = ((TextView) v).getText();
-            Toast.makeText(this,
-                    getString(R.string.karui_module_coming_soon, label),
-                    Toast.LENGTH_SHORT).show();
-        };
-        binding.karuiTileNotes.setOnClickListener(tileListener);
-        binding.karuiTileTasks.setOnClickListener(tileListener);
-        binding.karuiTileCalendar.setOnClickListener(tileListener);
-        binding.karuiTilePomodoro.setOnClickListener(tileListener);
-        binding.karuiTileQr.setOnClickListener(tileListener);
-        binding.karuiTileClock.setOnClickListener(tileListener);
-
-        binding.plainerOpenButton.setOnClickListener(v ->
-                Toast.makeText(this, R.string.plainer_coming_soon, Toast.LENGTH_SHORT).show());
-    }
-
-    private void onSectionHeaderClicked(boolean karuiHeader) {
-        String current = sharedPreferences.getString(KEY_MYSTIFY_OPEN_SECTION, "karui");
-        String tapped = karuiHeader ? "karui" : "plainer";
-        String other = karuiHeader ? "plainer" : "karui";
-        boolean tappedOpen = tapped.equals(current);
-
-        sharedPreferences.edit()
-                .putString(KEY_MYSTIFY_OPEN_SECTION, tappedOpen ? "none" : tapped)
-                .apply();
-
-        View tappedContent = karuiHeader ? binding.sectionKaruiContent : binding.sectionPlainerContent;
-        View tappedArrow = karuiHeader ? binding.sectionKaruiArrow : binding.sectionPlainerArrow;
-        View otherContent = karuiHeader ? binding.sectionPlainerContent : binding.sectionKaruiContent;
-        View otherArrow = karuiHeader ? binding.sectionPlainerArrow : binding.sectionKaruiArrow;
-
-        if (otherContent.getVisibility() == View.VISIBLE) {
-            applySectionState(otherContent, otherArrow, false, true);
-        }
-        applySectionState(tappedContent, tappedArrow, !tappedOpen, true);
-    }
-
-    private void applySectionState(View content, View arrow, boolean expand, boolean animate) {
-        if (expand) {
-            arrow.setContentDescription(getString(R.string.section_collapse));
-            animateArrow(arrow, 180f);
-            if (!animate) {
-                content.setVisibility(View.VISIBLE);
-                content.getLayoutParams().height =
-                        android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
-                content.requestLayout();
-                return;
-            }
-            cancelSectionAnimator(content);
-            content.setVisibility(View.VISIBLE);
-            int target = KaruiAnim.measuredHeight(content);
-            content.getLayoutParams().height = 0;
-            android.animation.ValueAnimator animator = KaruiAnim.animateHeight(content, 0, target, () -> {
-                content.getLayoutParams().height =
-                        android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
-                content.requestLayout();
-            });
-            trackSectionAnimator(content, animator);
-        } else {
-            arrow.setContentDescription(getString(R.string.section_expand));
-            animateArrow(arrow, 0f);
-            if (!animate) {
-                content.setVisibility(View.GONE);
-                content.getLayoutParams().height =
-                        android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
-                content.requestLayout();
-                return;
-            }
-            cancelSectionAnimator(content);
-            int from = content.getHeight() > 0
-                    ? content.getHeight() : KaruiAnim.measuredHeight(content);
-            android.animation.ValueAnimator animator = KaruiAnim.animateHeight(content, from, 0, () -> {
-                content.setVisibility(View.GONE);
-                content.getLayoutParams().height =
-                        android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
-                content.requestLayout();
-            });
-            trackSectionAnimator(content, animator);
-        }
-    }
-
-    private void cancelSectionAnimator(View content) {
-        android.animation.ValueAnimator animator = content == binding.sectionKaruiContent
-                ? sectionKaruiAnimator : sectionPlainerAnimator;
-        if (animator != null && animator.isRunning()) {
-            animator.cancel();
-        }
-    }
-
-    private void trackSectionAnimator(View content, android.animation.ValueAnimator animator) {
-        if (content == binding.sectionKaruiContent) {
-            sectionKaruiAnimator = animator;
-        } else {
-            sectionPlainerAnimator = animator;
-        }
-    }
-
-    private void animateArrow(View arrow, float targetRotation) {
-        arrow.animate()
-                .rotation(targetRotation)
-                .setDuration(240)
-                .setInterpolator(KaruiAnim.EASE_OUT)
-                .start();
-    }
-
     private boolean isLightAccent() {
         int accent = sharedPreferences.getInt(KEY_ACCENT, ACCENT_SYSTEM);
         if (accent == ACCENT_CUSTOM) {
@@ -486,7 +364,6 @@ public class MainActivity extends BaseActivity {
             loadBackgroundApps();
         });
         binding.killButton.setOnClickListener(view -> killSelectedApps());
-        binding.scanButtonLayout.setOnClickListener(v -> showSystemScanDialog());
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.recyclerView, (v, insets) -> {
             updateRecyclerBottomPadding();
@@ -1474,6 +1351,9 @@ public class MainActivity extends BaseActivity {
         } else if (itemId == R.id.action_sort) {
             showSortDialog();
             return true;
+        } else if (itemId == R.id.action_scan) {
+            showSystemScanDialog();
+            return true;
         }
         return super.onOptionsItemSelected(item);
     }
@@ -1651,7 +1531,7 @@ public class MainActivity extends BaseActivity {
             color = isLightAccent() ? Color.BLACK : Color.WHITE;
         }
 
-        int[] iconIds = {R.id.action_search, R.id.action_sort, R.id.action_select_all};
+        int[] iconIds = {R.id.action_search, R.id.action_sort, R.id.action_select_all, R.id.action_scan};
         for (int id : iconIds) {
             MenuItem menuItem = menu.findItem(id);
             if (menuItem != null && menuItem.getIcon() != null) {

@@ -484,6 +484,7 @@
 
     <!-- ── Components ── -->
     <style name="Widget.Mystify.Button" parent="Widget.Material3.Button">
+        <item name="android:fontFamily">@font/share_tech_mono</item>
         <item name="shapeAppearance">@style/ShapeAppearance.Mystify.Zero</item>
         <item name="android:textAllCaps">true</item>
         <item name="android:letterSpacing">0.05</item>
@@ -491,6 +492,7 @@
         <item name="android:textColor">?attr/colorOnPrimary</item>
     </style>
     <style name="Widget.Mystify.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:fontFamily">@font/share_tech_mono</item>
         <item name="shapeAppearance">@style/ShapeAppearance.Mystify.Zero</item>
         <item name="android:textAllCaps">true</item>
         <item name="strokeColor">?attr/colorOutline</item>
@@ -498,6 +500,7 @@
         <item name="android:textColor">?attr/colorPrimary</item>
     </style>
     <style name="Widget.Mystify.Button.Text" parent="Widget.Material3.Button.TextButton">
+        <item name="android:fontFamily">@font/share_tech_mono</item>
         <item name="shapeAppearance">@style/ShapeAppearance.Mystify.Zero</item>
         <item name="android:textAllCaps">true</item>
         <item name="android:textColor">?attr/colorPrimary</item>
@@ -525,28 +528,11 @@
     </style>
 
     <style name="Widget.Mystify.Chip" parent="Widget.Material3.Chip.Assist">
+        <item name="android:fontFamily">@font/share_tech_mono</item>
         <item name="shapeAppearance">@style/ShapeAppearance.Mystify.Zero</item>
         <item name="chipStrokeWidth">2dp</item>
         <item name="chipStrokeColor">?attr/colorOutline</item>
         <item name="android:textAllCaps">true</item>
-    </style>
-
-    <!-- Karui module tile (accordion launcher): square bordered tile label -->
-    <style name="Widget.Mystify.TileLabel" parent="">
-        <item name="android:layout_width">0dp</item>
-        <item name="android:layout_height">64dp</item>
-        <item name="android:layout_weight">1</item>
-        <item name="android:layout_marginEnd">8dp</item>
-        <item name="android:gravity">center</item>
-        <item name="android:background">@drawable/bg_karui_tile</item>
-        <item name="android:foreground">?attr/selectableItemBackgroundBorderless</item>
-        <item name="android:textAllCaps">true</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:letterSpacing">0.05</item>
-        <item name="android:textSize">13sp</item>
-        <item name="android:textColor">?attr/colorOnSurface</item>
-        <item name="android:clickable">true</item>
-        <item name="android:focusable">true</item>
     </style>
 
     <style name="Widget.Mystify.Toolbar" parent="Widget.Material3.Toolbar">
@@ -557,7 +543,7 @@
         <item name="titleTextAppearance">@style/TextAppearance.Mystify.Toolbar</item>
     </style>
     <style name="TextAppearance.Mystify.Toolbar" parent="TextAppearance.Material3.TitleLarge">
-        <item name="android:fontFamily">sans-serif-light</item>
+        <item name="android:fontFamily">@font/orbitron</item>
         <item name="android:textSize">26sp</item>
         <item name="android:textStyle">normal</item>
         <item name="android:letterSpacing">0</item>
@@ -602,6 +588,8 @@
     <!-- ── Base Karui theme (Nord tokens + shared component wiring) ── -->
     <style name="AppTheme.Karui" parent="Theme.Material3.Dark.NoActionBar">
         <item name="android:windowAnimationStyle">@style/NoAnimationWindow</item>
+        <!-- UI font: Share Tech Mono (Sprawlrun, OFL). Headers use Orbitron. -->
+        <item name="android:fontFamily">@font/share_tech_mono</item>
 
         <item name="android:windowBackground">#2E3440</item>
         <item name="android:colorBackground">#2E3440</item>
