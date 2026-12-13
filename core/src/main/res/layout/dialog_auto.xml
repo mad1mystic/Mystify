@@ -79,7 +79,7 @@
             android:layout_height="wrap_content"
             android:layout_marginEnd="3dp"
             android:layout_weight="1"
-            android:style="@style/KaruiButton"
+            style="@style/KaruiButton"
             android:text="15s"
             android:textSize="12sp" />
 
@@ -90,7 +90,7 @@
             android:layout_marginStart="3dp"
             android:layout_marginEnd="3dp"
             android:layout_weight="1"
-            android:style="@style/KaruiButton"
+            style="@style/KaruiButton"
             android:text="30s"
             android:textSize="12sp" />
 
@@ -101,7 +101,7 @@
             android:layout_marginStart="3dp"
             android:layout_marginEnd="3dp"
             android:layout_weight="1"
-            android:style="@style/KaruiButton"
+            style="@style/KaruiButton"
             android:text="60s"
             android:textSize="12sp" />
 
@@ -112,7 +112,7 @@
             android:layout_marginStart="3dp"
             android:layout_marginEnd="3dp"
             android:layout_weight="1"
-            android:style="@style/KaruiButton"
+            style="@style/KaruiButton"
             android:text="120s"
             android:textSize="12sp" />
 
@@ -122,7 +122,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="3dp"
             android:layout_weight="1"
-            android:style="@style/KaruiButton"
+            style="@style/KaruiButton"
             android:text="300s"
             android:textSize="12sp" />
 
@@ -140,7 +140,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginEnd="8dp"
-            android:style="@style/KaruiButton"
+            style="@style/KaruiButton"
             android:text="@string/auto_off"
             android:textColor="@color/karui_neon_orange"
             android:visibility="gone" />
@@ -150,14 +150,14 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginEnd="8dp"
-            android:style="@style/KaruiButton"
+            style="@style/KaruiButton"
             android:text="@android:string/cancel" />
 
         <TextView
             android:id="@+id/btn_auto_set"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:style="@style/KaruiButton"
+            style="@style/KaruiButton"
             android:text="@string/auto_set_button"
             android:textColor="@color/karui_accent" />
 
