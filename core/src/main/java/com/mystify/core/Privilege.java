@@ -6,6 +6,7 @@ import android.util.Log;
 import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.lang.reflect.Method;
 import java.util.concurrent.TimeUnit;
 
 import rikka.shizuku.Shizuku;
@@ -125,7 +126,16 @@ public final class Privilege {
     private static boolean runShizuku(String command) {
         Process process = null;
         try {
-            process = Shizuku.newProcess(new String[]{"sh", "-c", command}, null, null);
+            // Shizuku 13 keeps newProcess private; reflection is the only way
+            // to spawn a shell without shipping a UserService + AIDL.
+            Method newProcess = Shizuku.class.getDeclaredMethod(
+                    "newProcess", String[].class, String[].class, String.class);
+            newProcess.setAccessible(true);
+            process = (Process) newProcess.invoke(null,
+                    new String[]{"sh", "-c", command}, null, null);
+            if (process == null) {
+                return false;
+            }
             drain(process);
             boolean exited = process.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS);
             if (!exited) {
