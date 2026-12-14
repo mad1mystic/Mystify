@@ -18,4 +18,5 @@
     <color name="karui_neon_orange">#FF7A00</color>
     <color name="karui_neon_blue">#00D4FF</color>
     <color name="karui_neon_blue_dim">#8000D4FF</color>
+    <color name="karui_neon_magenta">#FF3EC8</color>
 </resources>
