@@ -1,6 +1,5 @@
 package com.mystify.core;
 
-import android.activity.OnBackPressedCallback;
 import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.Dialog;
@@ -11,7 +10,6 @@ import android.content.pm.ResolveInfo;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -187,17 +185,6 @@ public final class MainActivity extends Activity {
             });
         }
         wirePanelNav();
-        if (Build.VERSION.SDK_INT >= 33) {
-            getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
-                @Override
-                public void handleOnBackPressed() {
-                    if (!handleBackNavigation()) {
-                        setEnabled(false);
-                        getOnBackPressedDispatcher().onBackPressed();
-                    }
-                }
-            });
-        }
         wireSettings();
         bindTelemetry();
         loadApps();
@@ -300,7 +287,10 @@ public final class MainActivity extends Activity {
     @SuppressWarnings("deprecation")
     @Override
     public void onBackPressed() {
-        // Pre-API33 fallback (API33+ devices use the dispatcher callback).
+        // The framework dispatcher class is not in the public SDK, so the
+        // legacy callback is the framework-only path. It is invoked for
+        // button and gesture back when no dispatcher callback is registered
+        // (the default callback forwards here for compatibility).
         if (!handleBackNavigation()) {
             super.onBackPressed();
         }
