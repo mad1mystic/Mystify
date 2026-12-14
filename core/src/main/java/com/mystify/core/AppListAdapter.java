@@ -140,6 +140,21 @@ public final class AppListAdapter extends BaseAdapter {
         return convertView;
     }
 
+    /**
+     * Warms the icon cache off the UI thread (first screenful). LruCache is
+     * thread-safe; called from the background executor after the adapter is
+     * attached, so scrolling never decodes the first icons on the UI thread.
+     */
+    public void preloadIcons(List<Entry> source, int max) {
+        if (source == null) {
+            return;
+        }
+        int limit = Math.min(max, source.size());
+        for (int i = 0; i < limit; i++) {
+            iconFor(source.get(i));
+        }
+    }
+
     private Drawable iconFor(Entry entry) {
         Drawable cached = iconCache.get(entry.packageName);
         if (cached == null) {

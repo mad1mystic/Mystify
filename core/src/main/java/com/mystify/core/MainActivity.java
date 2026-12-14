@@ -255,6 +255,8 @@ public final class MainActivity extends Activity {
             floatingLotus.setVisibility(View.VISIBLE);
         }
         showMainList();
+        fadeIn(appList);
+        fadeIn(emptyState);
     }
 
     private void showSettings() {
@@ -265,6 +267,7 @@ public final class MainActivity extends Activity {
         if (floatingLotus != null) {
             floatingLotus.setVisibility(View.GONE);
         }
+        fadeIn(panelSettings);
         refreshSettingsUi();
     }
 
@@ -276,7 +279,17 @@ public final class MainActivity extends Activity {
         if (floatingLotus != null) {
             floatingLotus.setVisibility(View.GONE);
         }
+        fadeIn(panelStatistics);
         updateStatsSample();
+    }
+
+    /** One-shot 180ms alpha fade for panel switches. No idle animation. */
+    private void fadeIn(View view) {
+        if (view == null) {
+            return;
+        }
+        view.setAlpha(0f);
+        view.animate().alpha(1f).setDuration(180L).start();
     }
 
     private void handleFloatingTap() {
@@ -520,40 +533,60 @@ public final class MainActivity extends Activity {
         String self = getPackageName();
         List<AppListAdapter.Entry> built = new ArrayList<>();
 
-        // Default: launchable apps only. Settings can opt into every package.
-        Set<String> launchable = prefs.isShowAllPackages()
-                ? null
-                : launchablePackages(pm);
-        for (ApplicationInfo info : pm.getInstalledApplications(0)) {
-            if ((info.flags & ApplicationInfo.FLAG_INSTALLED) == 0) {
-                continue;
+        if (prefs.isShowAllPackages()) {
+            // Exhaustive mode: every installed package (heavier, opt-in).
+            for (ApplicationInfo info : pm.getInstalledApplications(0)) {
+                if ((info.flags & ApplicationInfo.FLAG_INSTALLED) == 0
+                        || self.equals(info.packageName)) {
+                    continue;
+                }
+                addEntry(built, pm, info);
             }
-            if (self.equals(info.packageName)) {
-                continue;
+        } else {
+            // Default fast path: resolve launchers directly instead of
+            // materialising every installed package on the device.
+            Map<String, ApplicationInfo> byPackage = new java.util.LinkedHashMap<>();
+            Intent launcher = new Intent(Intent.ACTION_MAIN);
+            launcher.addCategory(Intent.CATEGORY_LAUNCHER);
+            for (ResolveInfo resolved : pm.queryIntentActivities(launcher, 0)) {
+                if (resolved.activityInfo == null
+                        || resolved.activityInfo.applicationInfo == null) {
+                    continue;
+                }
+                ApplicationInfo info = resolved.activityInfo.applicationInfo;
+                if (self.equals(info.packageName)
+                        || (info.flags & ApplicationInfo.FLAG_INSTALLED) == 0) {
+                    continue;
+                }
+                byPackage.putIfAbsent(info.packageName, info);
             }
-            if (launchable != null && !launchable.contains(info.packageName)) {
-                continue;
+            for (ApplicationInfo info : byPackage.values()) {
+                addEntry(built, pm, info);
             }
-            CharSequence label = info.loadLabel(pm);
-            String name = label == null ? info.packageName : label.toString();
-            if (name.length() == 0) {
-                name = info.packageName;
-            }
-            AppListAdapter.Entry entry = new AppListAdapter.Entry(
-                    name, info.packageName, info, getString(R.string.status_unknown));
-            entry.protectedApp = prefs.isProtected(info.packageName);
-            entry.autoSeconds = prefs.getAutoSeconds(info.packageName);
-            entry.running = runningCache != null
-                    && runningCache.contains(info.packageName);
-            entry.lastOpenedMs = lastOpenedCache == null
-                    ? 0L
-                    : lastOpenedCache.getOrDefault(info.packageName, 0L);
-            refreshEntryStatus(entry);
-            built.add(entry);
         }
 
         sortEntries(built);
         return built;
+    }
+
+    private void addEntry(List<AppListAdapter.Entry> built, PackageManager pm,
+            ApplicationInfo info) {
+        CharSequence label = info.loadLabel(pm);
+        String name = label == null ? info.packageName : label.toString();
+        if (name.length() == 0) {
+            name = info.packageName;
+        }
+        AppListAdapter.Entry entry = new AppListAdapter.Entry(
+                name, info.packageName, info, getString(R.string.status_unknown));
+        entry.protectedApp = prefs.isProtected(info.packageName);
+        entry.autoSeconds = prefs.getAutoSeconds(info.packageName);
+        entry.running = runningCache != null
+                && runningCache.contains(info.packageName);
+        entry.lastOpenedMs = lastOpenedCache == null
+                ? 0L
+                : lastOpenedCache.getOrDefault(info.packageName, 0L);
+        refreshEntryStatus(entry);
+        built.add(entry);
     }
 
     private void applyLoadedEntries(List<AppListAdapter.Entry> built) {
@@ -584,6 +617,16 @@ public final class MainActivity extends Activity {
             empty.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
         }
         updateCounts();
+        final AppListAdapter createdAdapter = adapter;
+        final List<AppListAdapter.Entry> createdEntries = entries;
+        executor.execute(new Runnable() {
+            @Override
+            public void run() {
+                if (createdAdapter != null) {
+                    createdAdapter.preloadIcons(createdEntries, 36);
+                }
+            }
+        });
         startRunningRefresh();
     }
 
@@ -781,19 +824,6 @@ public final class MainActivity extends Activity {
         });
     }
 
-    private static Set<String> launchablePackages(PackageManager pm) {
-        Set<String> packages = new HashSet<>();
-        Intent intent = new Intent(Intent.ACTION_MAIN);
-        intent.addCategory(Intent.CATEGORY_LAUNCHER);
-        List<ResolveInfo> resolved = pm.queryIntentActivities(intent, 0);
-        for (ResolveInfo info : resolved) {
-            if (info.activityInfo != null) {
-                packages.add(info.activityInfo.packageName);
-            }
-        }
-        return packages;
-    }
-
     private void handleRowTap(int position) {
         if (!prefs.isDoubleTapKill()) {
             showOptions(adapter.getItem(position));
@@ -902,6 +932,7 @@ public final class MainActivity extends Activity {
             WindowManager.LayoutParams params = window.getAttributes();
             params.width = (int) (getResources().getDisplayMetrics().widthPixels * 0.9);
             params.gravity = Gravity.CENTER;
+            params.windowAnimations = R.style.KaruiWindowAnim;
             window.setAttributes(params);
         }
     }

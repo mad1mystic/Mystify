@@ -19,6 +19,13 @@
         <item name="android:navigationBarColor">@color/karui_bg</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowAnimationStyle">@style/KaruiWindowAnim</item>
+    </style>
+
+    <!-- Short alpha/scale transitions for activities and dialogs. -->
+    <style name="KaruiWindowAnim">
+        <item name="android:windowEnterAnimation">@anim/dialog_enter</item>
+        <item name="android:windowExitAnimation">@anim/dialog_exit</item>
     </style>
 
     <!-- Square Karui text button used in Settings. -->
