@@ -30,6 +30,11 @@
     <string name="auto_stopped">%1$s auto-closed</string>
     <string name="auto_invalid">Enter sec/min (5 sec - 86400 sec)</string>
     <string name="status_auto">AUTO</string>
+    <string name="floating_more_about">More &amp; About</string>
+    <string name="floating_lotus_desc">Mystify lotus. Tap for Settings. Double tap to close all running apps.</string>
+    <string name="all_closed_toast">Closed %1$d running apps</string>
+    <string name="close_all_failed">Could not close any apps - no Shizuku, root or accessibility access.</string>
+    <string name="no_running_toast">No running apps</string>
     <string name="action_protect">Protect</string>
     <string name="action_unprotect">Unprotect</string>
     <string name="action_app_info">App info</string>

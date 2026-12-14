@@ -68,6 +68,22 @@ public final class MainActivity extends Activity {
     private TextView statsSampleText;
     private TextView ramTextView;
     private TextView runningAppsText;
+    private View floatingLotus;
+
+    private final Handler floatHandler = new Handler(Looper.getMainLooper());
+    private final Object floatToken = new Object();
+    private long lastFloatTapMs;
+
+    private final Runnable floatSingleTap = new Runnable() {
+        @Override
+        public void run() {
+            lastFloatTapMs = 0L;
+            View settingsTab = findViewById(R.id.nav_btn_settings);
+            if (settingsTab != null) {
+                settingsTab.performClick();
+            }
+        }
+    };
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Handler autoHandler = new Handler(Looper.getMainLooper());
@@ -161,6 +177,15 @@ public final class MainActivity extends Activity {
         protectedCountText = findViewById(R.id.protected_count_text);
         statsSampleText = findViewById(R.id.stats_sample_text);
         runningAppsText = findViewById(R.id.running_apps);
+        floatingLotus = findViewById(R.id.floating_lotus);
+        if (floatingLotus != null) {
+            floatingLotus.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    handleFloatingTap();
+                }
+            });
+        }
         wireBottomNav();
         wireSettings();
         bindTelemetry();
@@ -187,6 +212,7 @@ public final class MainActivity extends Activity {
     protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
         autoHandler.removeCallbacksAndMessages(null);
+        floatHandler.removeCallbacksAndMessages(null);
         executor.shutdownNow();
         try {
             Shizuku.removeRequestPermissionResultListener(shizukuListener);
@@ -211,16 +237,25 @@ public final class MainActivity extends Activity {
                     panelStatistics.setVisibility(View.GONE);
                     appList.setVisibility(View.GONE);
                     emptyState.setVisibility(View.GONE);
+                    if (floatingLotus != null) {
+                        floatingLotus.setVisibility(View.GONE);
+                    }
                     refreshSettingsUi();
                 } else if (v == statistics) {
                     panelStatistics.setVisibility(View.VISIBLE);
                     panelSettings.setVisibility(View.GONE);
                     appList.setVisibility(View.GONE);
                     emptyState.setVisibility(View.GONE);
+                    if (floatingLotus != null) {
+                        floatingLotus.setVisibility(View.GONE);
+                    }
                     updateStatsSample();
                 } else {
                     panelSettings.setVisibility(View.GONE);
                     panelStatistics.setVisibility(View.GONE);
+                    if (floatingLotus != null) {
+                        floatingLotus.setVisibility(View.VISIBLE);
+                    }
                     showMainList();
                 }
             }
@@ -230,6 +265,68 @@ public final class MainActivity extends Activity {
         main.setOnClickListener(listener);
         settings.setOnClickListener(listener);
         statistics.setOnClickListener(listener);
+    }
+
+    private void handleFloatingTap() {
+        long now = SystemClock.uptimeMillis();
+        if (now - lastFloatTapMs < 350L) {
+            floatHandler.removeCallbacksAndMessages(floatToken);
+            lastFloatTapMs = 0L;
+            killAllRunning();
+            return;
+        }
+        lastFloatTapMs = now;
+        floatHandler.postDelayed(floatSingleTap, floatToken, 350L);
+    }
+
+    /** Double-tap on the floating lotus: force-close every running app
+     *  except protected ones, on the background executor. */
+    private void killAllRunning() {
+        final List<AppListAdapter.Entry> targets = new ArrayList<>();
+        if (entries != null) {
+            for (AppListAdapter.Entry entry : entries) {
+                if (entry.running && !entry.protectedApp) {
+                    targets.add(entry);
+                }
+            }
+        }
+        if (targets.isEmpty()) {
+            toast(getString(R.string.no_running_toast));
+            return;
+        }
+        toast(getString(R.string.preparing));
+        executor.execute(new Runnable() {
+            @Override
+            public void run() {
+                final List<AppListAdapter.Entry> stopped = new ArrayList<>();
+                for (AppListAdapter.Entry entry : targets) {
+                    if (Privilege.forceStop(MainActivity.this, entry.packageName)) {
+                        stopped.add(entry);
+                    }
+                }
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        long now = System.currentTimeMillis();
+                        for (AppListAdapter.Entry entry : stopped) {
+                            entry.slept = true;
+                            entry.sleptAtMs = now;
+                            entry.running = false;
+                            entry.autoDeadlineMs = 0L;
+                            refreshEntryStatus(entry);
+                        }
+                        sortEntries();
+                        if (adapter != null) {
+                            adapter.notifyDataSetChanged();
+                        }
+                        updateCounts();
+                        toast(stopped.isEmpty()
+                                ? getString(R.string.close_all_failed)
+                                : getString(R.string.all_closed_toast, stopped.size()));
+                    }
+                });
+            }
+        });
     }
 
     private void showMainList() {
