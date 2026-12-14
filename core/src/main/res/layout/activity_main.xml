@@ -133,8 +133,11 @@
                 android:shadowRadius="16"
                 android:text="@string/ram_label"
                 android:textColor="@color/karui_neon_magenta"
-                android:textSize="12sp"
-                android:textStyle="bold" />
+                android:textSize="17sp"
+                android:textStyle="bold"
+                android:autoSizeMaxTextSize="17sp"
+                android:autoSizeMinTextSize="10sp"
+                android:autoSizeTextType="uniform" />
 
         </LinearLayout>
 

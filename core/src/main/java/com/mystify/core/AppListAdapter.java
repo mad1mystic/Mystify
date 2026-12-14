@@ -17,6 +17,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Framework ListView adapter. Icons are downscaled to 96px bitmaps and cached
@@ -41,6 +42,7 @@ public final class AppListAdapter extends BaseAdapter {
         public int autoSeconds;
         public long autoDeadlineMs;
         public int autoRemainingSec;
+        public long ramPssKb = -1L;
 
         public Entry(String label, String packageName, ApplicationInfo info, String status) {
             this.label = label;
@@ -61,6 +63,8 @@ public final class AppListAdapter extends BaseAdapter {
     private final int colorRunning;
     private final int colorSafe;
     private final int colorVariant;
+    private final int colorRam;
+    private final String ramUnknown;
 
     public AppListAdapter(Context context, List<Entry> entries) {
         this.inflater = LayoutInflater.from(context);
@@ -82,6 +86,8 @@ public final class AppListAdapter extends BaseAdapter {
         this.colorRunning = context.getColor(R.color.karui_neon_green);
         this.colorSafe = context.getColor(R.color.karui_accent);
         this.colorVariant = context.getColor(R.color.karui_on_surface_variant);
+        this.colorRam = context.getColor(R.color.karui_neon_magenta);
+        this.ramUnknown = context.getString(R.string.ram_unknown_value);
     }
 
     @Override
@@ -113,6 +119,7 @@ public final class AppListAdapter extends BaseAdapter {
             holder.icon = convertView.findViewById(R.id.app_icon);
             holder.name = convertView.findViewById(R.id.app_name);
             holder.pkg = convertView.findViewById(R.id.app_package);
+            holder.ram = convertView.findViewById(R.id.app_ram);
             holder.status = convertView.findViewById(R.id.app_status);
             convertView.setTag(holder);
         } else {
@@ -137,7 +144,24 @@ public final class AppListAdapter extends BaseAdapter {
             holder.status.setShadowLayer(0f, 0f, 0f, colorVariant);
         }
         holder.icon.setImageDrawable(iconFor(entry));
+        if (holder.ram != null) {
+            if (entry.ramPssKb >= 0L) {
+                holder.ram.setText(formatRam(entry.ramPssKb));
+                holder.ram.setTextColor(colorRam);
+            } else {
+                holder.ram.setText(ramUnknown);
+                holder.ram.setTextColor(colorVariant);
+            }
+        }
         return convertView;
+    }
+
+    private static String formatRam(long kb) {
+        long mb = Math.round(kb / 1024.0);
+        if (mb < 1024L) {
+            return "RAM " + mb + " MB";
+        }
+        return "RAM " + String.format(Locale.US, "%.1f GB", kb / (1024.0 * 1024.0));
     }
 
     /**
@@ -200,6 +224,7 @@ public final class AppListAdapter extends BaseAdapter {
         ImageView icon;
         TextView name;
         TextView pkg;
+        TextView ram;
         TextView status;
     }
 }

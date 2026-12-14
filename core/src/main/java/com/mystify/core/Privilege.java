@@ -13,8 +13,11 @@ import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
@@ -353,6 +356,169 @@ public final class Privilege {
             value = value * 10 + (c - '0');
         }
         return value;
+    }
+
+    /**
+     * Accurate per-package PSS in KB for the given packages (main + child
+     * processes summed). Preferred sources, in order:
+     *   root:    /proc/<pid>/smaps_rollup Pss lines (instant, exact PSS)
+     *   Shizuku: `dumpsys meminfo <pkg>` loop (exact PSS, ~0.8 s/package)
+     * Returns null when no backend is available; polling is the caller's
+     * job and must only happen while Mystify is in the foreground.
+     */
+    public static Map<String, Long> ramForPackages(List<String> packages) {
+        if (packages == null || packages.isEmpty()) {
+            return null;
+        }
+        if (rootState() == 1) {
+            Map<String, List<Integer>> pidMap = runningPidMap();
+            if (pidMap == null) {
+                return null;
+            }
+            final Map<Integer, String> pidToPackage = new HashMap<>();
+            StringBuilder pids = new StringBuilder();
+            for (String pkg : packages) {
+                List<Integer> list = pidMap.get(pkg);
+                if (list == null) {
+                    continue;
+                }
+                for (Integer pid : list) {
+                    pidToPackage.put(pid, pkg);
+                    pids.append(pid).append(' ');
+                }
+            }
+            if (pidToPackage.isEmpty()) {
+                return new HashMap<>();
+            }
+            String command = "for p in " + pids.toString().trim()
+                    + "; do echo PID $p; grep '^Pss:' /proc/$p/smaps_rollup 2>/dev/null; done";
+            final Map<String, Long> result = new HashMap<>();
+            final String[] current = new String[1];
+            boolean ok = captureStreamingRoot(command, new LineSink() {
+                @Override
+                public void onLine(String line) {
+                    String trimmed = line.trim();
+                    if (trimmed.startsWith("PID ")) {
+                        try {
+                            current[0] = pidToPackage.get(
+                                    Integer.parseInt(trimmed.substring(4).trim()));
+                        } catch (NumberFormatException ignored) {
+                            current[0] = null;
+                        }
+                    } else if (trimmed.startsWith("Pss:") && current[0] != null) {
+                        Long kb = firstNumberKb(trimmed.substring(4));
+                        if (kb != null) {
+                            Long prev = result.get(current[0]);
+                            result.put(current[0], (prev == null ? 0L : prev) + kb);
+                        }
+                    }
+                }
+            });
+            return ok ? result : null;
+        }
+        if (shizukuGranted()) {
+            StringBuilder command = new StringBuilder("for p in");
+            for (String pkg : packages) {
+                if (isPackageName(pkg)) {
+                    command.append(' ').append(pkg);
+                }
+            }
+            command.append("; do dumpsys meminfo $p; done");
+            final Map<String, Long> result = new HashMap<>();
+            final String[] current = new String[1];
+            boolean ok = captureStreamingShizuku(command.toString(), new LineSink() {
+                @Override
+                public void onLine(String line) {
+                    int header = line.indexOf("** MEMINFO in pid ");
+                    if (header >= 0) {
+                        int lb = line.indexOf('[', header);
+                        int rb = line.indexOf(']', lb);
+                        if (lb >= 0 && rb > lb) {
+                            String name = line.substring(lb + 1, rb);
+                            int colon = name.indexOf(':');
+                            current[0] = colon >= 0 ? name.substring(0, colon) : name;
+                        }
+                        return;
+                    }
+                    String trimmed = line.trim();
+                    if (trimmed.startsWith("TOTAL PSS:") && current[0] != null) {
+                        Long kb = firstNumberKb(trimmed.substring("TOTAL PSS:".length()));
+                        if (kb != null) {
+                            Long prev = result.get(current[0]);
+                            result.put(current[0], (prev == null ? 0L : prev) + kb);
+                        }
+                    }
+                }
+            });
+            return ok ? result : null;
+        }
+        return null;
+    }
+
+    /** Package -> pids from one `ps -A` snapshot. Null when unavailable. */
+    public static Map<String, List<Integer>> runningPidMap() {
+        final Map<String, List<Integer>> map = new LinkedHashMap<>();
+        LineSink sink = new LineSink() {
+            @Override
+            public void onLine(String line) {
+                String trimmed = line.trim();
+                if (trimmed.isEmpty()) {
+                    return;
+                }
+                String[] parts = trimmed.split("\\s+");
+                if (parts.length < 2) {
+                    return;
+                }
+                int pid;
+                try {
+                    pid = Integer.parseInt(parts[1]);
+                } catch (NumberFormatException ignored) {
+                    return;
+                }
+                String name = parts[parts.length - 1];
+                if (name.startsWith("[") && name.endsWith("]")) {
+                    return;
+                }
+                int colon = name.indexOf(':');
+                if (colon >= 0) {
+                    name = name.substring(0, colon);
+                }
+                if (!isPackageName(name)) {
+                    return;
+                }
+                List<Integer> list = map.get(name);
+                if (list == null) {
+                    list = new ArrayList<>();
+                    map.put(name, list);
+                }
+                list.add(pid);
+            }
+        };
+        boolean ok;
+        if (shizukuGranted()) {
+            ok = captureStreamingShizuku("ps -A", sink);
+        } else if (rootState() == 1) {
+            ok = captureStreamingRoot("ps -A", sink);
+        } else {
+            return null;
+        }
+        return ok ? map : null;
+    }
+
+    /** First integer (commas allowed) in a fragment, e.g. " 127,541  TOTAL". */
+    private static Long firstNumberKb(String fragment) {
+        long value = 0;
+        boolean found = false;
+        for (int i = 0; i < fragment.length(); i++) {
+            char c = fragment.charAt(i);
+            if (c >= '0' && c <= '9') {
+                value = value * 10 + (c - '0');
+                found = true;
+            } else if (found) {
+                return value;
+            }
+        }
+        return found ? value : null;
     }
 
     private static boolean captureStreamingShizuku(String command, LineSink sink) {

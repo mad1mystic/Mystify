@@ -71,6 +71,60 @@ public final class MainActivity extends Activity {
     private View floatingLotus;
 
     private final Handler floatHandler = new Handler(Looper.getMainLooper());
+    private final Handler ramHandler = new Handler(Looper.getMainLooper());
+    private boolean ramPollingActive;
+
+    /**
+     * Per-app RAM poller: runs only while Mystify is resumed (foreground).
+     * Each cycle fetches PSS for running apps on the background executor,
+     * applies it, then re-arms after 10 s. onPause stops it completely, so
+     * nothing polls in the background (battery).
+     */
+    private final Runnable ramPoller = new Runnable() {
+        @Override
+        public void run() {
+            if (!ramPollingActive || entries == null) {
+                return;
+            }
+            final List<String> targets = new ArrayList<>();
+            for (AppListAdapter.Entry entry : entries) {
+                if (entry.running) {
+                    targets.add(entry.packageName);
+                }
+            }
+            if (targets.isEmpty()) {
+                ramHandler.postDelayed(this, 10000L);
+                return;
+            }
+            executor.execute(new Runnable() {
+                @Override
+                public void run() {
+                    final Map<String, Long> ram = Privilege.ramForPackages(targets);
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (ram != null && entries != null) {
+                                boolean changed = false;
+                                for (AppListAdapter.Entry entry : entries) {
+                                    Long value = ram.get(entry.packageName);
+                                    if (value != null && value.longValue() != entry.ramPssKb) {
+                                        entry.ramPssKb = value;
+                                        changed = true;
+                                    }
+                                }
+                                if (changed && adapter != null) {
+                                    adapter.notifyDataSetChanged();
+                                }
+                            }
+                            if (ramPollingActive) {
+                                ramHandler.postDelayed(ramPoller, 10000L);
+                            }
+                        }
+                    });
+                }
+            });
+        }
+    };
     private final Object floatToken = new Object();
     private long lastFloatTapMs;
     private boolean gestureExpanded;
@@ -204,6 +258,25 @@ public final class MainActivity extends Activity {
         if (entries != null) {
             startRunningRefresh(true, true);
         }
+        startRamPolling();
+    }
+
+    @Override
+    protected void onPause() {
+        stopRamPolling();
+        super.onPause();
+    }
+
+    private void startRamPolling() {
+        if (!ramPollingActive) {
+            ramPollingActive = true;
+            ramHandler.post(ramPoller);
+        }
+    }
+
+    private void stopRamPolling() {
+        ramPollingActive = false;
+        ramHandler.removeCallbacks(ramPoller);
     }
 
     @Override
@@ -211,6 +284,7 @@ public final class MainActivity extends Activity {
         handler.removeCallbacksAndMessages(null);
         autoHandler.removeCallbacksAndMessages(null);
         floatHandler.removeCallbacksAndMessages(null);
+        ramHandler.removeCallbacks(ramPoller);
         executor.shutdownNow();
         try {
             Shizuku.removeRequestPermissionResultListener(shizukuListener);
@@ -676,6 +750,10 @@ public final class MainActivity extends Activity {
             }
         });
         startRunningRefresh();
+        if (ramPollingActive) {
+            ramHandler.removeCallbacks(ramPoller);
+            ramHandler.post(ramPoller);
+        }
     }
 
     private int countRunning() {
