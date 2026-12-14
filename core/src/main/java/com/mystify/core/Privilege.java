@@ -432,9 +432,9 @@ public final class Privilege {
         // Shizuku: dumpsys meminfo by PID, fetched in parallel (one shell
         // process per pid). Sequential per-package dumpsys took ~0.8 s each
         // and delayed first values by ~10 s; parallel brings it to ~1-2 s.
-        List<Integer> pidList = new ArrayList<>(pidToPackage.keySet());
+        List<Integer> pidArray = new ArrayList<>(pidToPackage.keySet());
         Map<Integer, Future<Long>> futures = new HashMap<>();
-        for (final Integer pid : pidList) {
+        for (final Integer pid : pidArray) {
             futures.put(pid, RAM_POOL.submit(new Callable<Long>() {
                 @Override
                 public Long call() {
@@ -458,7 +458,7 @@ public final class Privilege {
             }));
         }
         boolean anyOk = false;
-        for (Integer pid : pidList) {
+        for (Integer pid : pidArray) {
             try {
                 Long kb = futures.get(pid).get(20L, TimeUnit.SECONDS);
                 if (kb != null) {
