@@ -528,13 +528,13 @@
             android:layout_marginBottom="52dp"
             android:clickable="true"
             android:focusable="true"
-            android:gravity="center_horizontal"
             android:orientation="vertical"
             android:stateListAnimator="@animator/karui_press_alpha">
 
             <ImageView
                 android:layout_width="64dp"
                 android:layout_height="64dp"
+                android:layout_gravity="center_horizontal"
                 android:contentDescription="@string/floating_lotus_desc"
                 android:importantForAccessibility="no"
                 android:scaleType="fitCenter"

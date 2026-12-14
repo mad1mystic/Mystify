@@ -1,5 +1,6 @@
 package com.mystify.core;
 
+import android.activity.OnBackPressedCallback;
 import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.Dialog;
@@ -10,6 +11,7 @@ import android.content.pm.ResolveInfo;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -185,6 +187,17 @@ public final class MainActivity extends Activity {
             });
         }
         wirePanelNav();
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+                @Override
+                public void handleOnBackPressed() {
+                    if (!handleBackNavigation()) {
+                        setEnabled(false);
+                        getOnBackPressedDispatcher().onBackPressed();
+                    }
+                }
+            });
+        }
         wireSettings();
         bindTelemetry();
         loadApps();
@@ -267,6 +280,29 @@ public final class MainActivity extends Activity {
                     }
                 }
             });
+        }
+    }
+
+    /** Back navigation between panels: Statistics -> Settings -> Main.
+     *  Returns true when the back press was consumed. */
+    private boolean handleBackNavigation() {
+        if (panelStatistics != null && panelStatistics.getVisibility() == View.VISIBLE) {
+            showSettings();
+            return true;
+        }
+        if (panelSettings != null && panelSettings.getVisibility() == View.VISIBLE) {
+            showMain();
+            return true;
+        }
+        return false;
+    }
+
+    @SuppressWarnings("deprecation")
+    @Override
+    public void onBackPressed() {
+        // Pre-API33 fallback (API33+ devices use the dispatcher callback).
+        if (!handleBackNavigation()) {
+            super.onBackPressed();
         }
     }
 
