@@ -978,6 +978,12 @@ public final class MainActivity extends Activity {
                             adapter.notifyDataSetChanged();
                         }
                         updateCounts();
+                        if (ramPollingActive) {
+                            // Running flags just landed: fetch RAM now, not
+                            // on the next 10 s tick.
+                            ramHandler.removeCallbacks(ramPoller);
+                            ramHandler.post(ramPoller);
+                        }
                         if (scrollTop && appList instanceof ListView) {
                             ((ListView) appList).setSelection(0);
                         }

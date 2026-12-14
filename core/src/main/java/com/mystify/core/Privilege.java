@@ -20,7 +20,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import rikka.shizuku.Shizuku;
 
@@ -37,6 +42,9 @@ import rikka.shizuku.Shizuku;
 public final class Privilege {
 
     public static final int REQUEST_CODE = 4242;
+
+    /** Parallel per-pid dumpsys workers (RAM polling only, foreground). */
+    private static final ExecutorService RAM_POOL = Executors.newFixedThreadPool(4);
     private static final String TAG = "MystifyPriv";
     private static final long TIMEOUT_SECONDS = 15L;
 
@@ -421,38 +429,54 @@ public final class Privilege {
             });
             return ok ? result : null;
         }
-        // Shizuku: dumpsys meminfo by PID. By package name misses apps whose
-        // process name differs (and sub-processes), which showed as RAM —.
-        final String[] current = new String[1];
-        String command = "for p in " + pidArg + "; do dumpsys meminfo $p; done";
-        boolean ok = captureStreamingShizuku(command, new LineSink() {
-            @Override
-            public void onLine(String line) {
-                int header = line.indexOf("** MEMINFO in pid ");
-                if (header >= 0) {
-                    int pidStart = header + "** MEMINFO in pid ".length();
-                    int pidEnd = line.indexOf(' ', pidStart);
-                    if (pidEnd > pidStart) {
-                        try {
-                            current[0] = pidToPackage.get(
-                                    Integer.parseInt(line.substring(pidStart, pidEnd)));
-                        } catch (NumberFormatException ignored) {
-                            current[0] = null;
-                        }
-                    }
-                    return;
+        // Shizuku: dumpsys meminfo by PID, fetched in parallel (one shell
+        // process per pid). Sequential per-package dumpsys took ~0.8 s each
+        // and delayed first values by ~10 s; parallel brings it to ~1-2 s.
+        List<Integer> pidList = new ArrayList<>(pidToPackage.keySet());
+        Map<Integer, Future<Long>> futures = new HashMap<>();
+        for (final Integer pid : pidList) {
+            futures.put(pid, RAM_POOL.submit(new Callable<Long>() {
+                @Override
+                public Long call() {
+                    final long[] value = {-1L};
+                    boolean ok = captureStreamingShizuku("dumpsys meminfo " + pid,
+                            new LineSink() {
+                                @Override
+                                public void onLine(String line) {
+                                    String trimmed = line.trim();
+                                    if (value[0] < 0L && trimmed.startsWith("TOTAL PSS:")) {
+                                        Long kb = firstNumberKb(
+                                                trimmed.substring("TOTAL PSS:".length()));
+                                        if (kb != null) {
+                                            value[0] = kb;
+                                        }
+                                    }
+                                }
+                            });
+                    return ok && value[0] >= 0L ? value[0] : null;
                 }
-                String trimmed = line.trim();
-                if (trimmed.startsWith("TOTAL PSS:") && current[0] != null) {
-                    Long kb = firstNumberKb(trimmed.substring("TOTAL PSS:".length()));
-                    if (kb != null) {
-                        Long prev = result.get(current[0]);
-                        result.put(current[0], (prev == null ? 0L : prev) + kb);
-                    }
+            }));
+        }
+        boolean anyOk = false;
+        for (Integer pid : pidList) {
+            try {
+                Long kb = futures.get(pid).get(20L, TimeUnit.SECONDS);
+                if (kb != null) {
+                    anyOk = true;
+                    String pkg = pidToPackage.get(pid);
+                    Long prev = result.get(pkg);
+                    result.put(pkg, (prev == null ? 0L : prev) + kb);
                 }
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                break;
+            } catch (ExecutionException | RuntimeException failed) {
+                // Skip this pid; others may still have values.
+            } catch (java.util.concurrent.TimeoutException timedOut) {
+                Log.w(TAG, "meminfo timed out for pid " + pid);
             }
-        });
-        return ok ? result : null;
+        }
+        return anyOk ? result : null;
     }
 
     /** Package -> pids from one `ps -A` snapshot. Null when unavailable. */
