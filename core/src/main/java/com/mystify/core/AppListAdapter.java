@@ -172,9 +172,11 @@ public final class AppListAdapter extends BaseAdapter {
             return null;
         }
         try {
+            Bitmap sourceBitmap = null;
             if (drawable instanceof BitmapDrawable) {
-                Bitmap bitmap = ((BitmapDrawable) drawable).getBitmap();
-                if (bitmap.getWidth() <= ICON_PX && bitmap.getHeight() <= ICON_PX) {
+                sourceBitmap = ((BitmapDrawable) drawable).getBitmap();
+                if (sourceBitmap.getWidth() <= ICON_PX
+                        && sourceBitmap.getHeight() <= ICON_PX) {
                     return drawable;
                 }
             }
@@ -182,6 +184,12 @@ public final class AppListAdapter extends BaseAdapter {
             Canvas canvas = new Canvas(scaled);
             drawable.setBounds(0, 0, ICON_PX, ICON_PX);
             drawable.draw(canvas);
+            // Free the full-size source pixels immediately. Without this they
+            // linger until GC finalizers run (~0.7 MB each for xxxhdpi icons),
+            // which showed up as tens of MB of native heap after preloading.
+            if (sourceBitmap != null && sourceBitmap != scaled) {
+                sourceBitmap.recycle();
+            }
             return new BitmapDrawable(resources, scaled);
         } catch (Throwable ignored) {
             return drawable;

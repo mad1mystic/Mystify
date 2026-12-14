@@ -623,7 +623,7 @@ public final class MainActivity extends Activity {
             @Override
             public void run() {
                 if (createdAdapter != null) {
-                    createdAdapter.preloadIcons(createdEntries, 36);
+                    createdAdapter.preloadIcons(createdEntries, 18);
                 }
             }
         });

@@ -1,18 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Dialog/activity enter: short fade + slight scale. Alpha/scale only,
-     one-shot, hardware-accelerated: no battery cost when idle. -->
-<set xmlns:android="http://schemas.android.com/apk/res/android"
-    android:interpolator="@android:anim/decelerate_interpolator">
-    <alpha
-        android:duration="180"
-        android:fromAlpha="0.0"
-        android:toAlpha="1.0" />
-    <scale
-        android:duration="180"
-        android:fromXScale="0.96"
-        android:pivotX="50%"
-        android:pivotY="50%"
-        android:toXScale="1.0"
-        android:fromYScale="0.96"
-        android:toYScale="1.0" />
-</set>
+<!-- Dialog/activity enter: short alpha fade only. Scale animations need
+     full-screen hardware layers (extra graphics RAM), so they are avoided. -->
+<alpha xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="180"
+    android:fromAlpha="0.0"
+    android:interpolator="@android:anim/decelerate_interpolator"
+    android:toAlpha="1.0" />
