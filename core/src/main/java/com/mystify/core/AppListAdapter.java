@@ -3,6 +3,10 @@ package com.mystify.core;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.content.res.Resources;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.util.LruCache;
 import android.view.LayoutInflater;
@@ -15,10 +19,14 @@ import android.widget.TextView;
 import java.util.List;
 
 /**
- * Framework ListView adapter. Icons are cached by package name so scrolling
- * does not re-decode them; there is no third-party image library.
+ * Framework ListView adapter. Icons are downscaled to 96px bitmaps and cached
+ * by byte size (not count): full-size app icons cost ~0.5-1 MB each in native
+ * heap, which dominated Mystify's RAM. 96px at row size (~40dp) is plenty.
  */
 public final class AppListAdapter extends BaseAdapter {
+
+    private static final int ICON_PX = 96;
+    private static final int ICON_CACHE_BYTES = 4 * 1024 * 1024;
 
     public static final class Entry {
         public final String label;
@@ -44,8 +52,9 @@ public final class AppListAdapter extends BaseAdapter {
 
     private final LayoutInflater inflater;
     private final PackageManager pm;
+    private final Resources resources;
     private final List<Entry> entries;
-    private final LruCache<String, Drawable> iconCache = new LruCache<>(96);
+    private final LruCache<String, Drawable> iconCache;
     private final String runningLabel;
     private final String autoLabel;
     private final String safeLabel;
@@ -56,7 +65,17 @@ public final class AppListAdapter extends BaseAdapter {
     public AppListAdapter(Context context, List<Entry> entries) {
         this.inflater = LayoutInflater.from(context);
         this.pm = context.getPackageManager();
+        this.resources = context.getResources();
         this.entries = entries;
+        this.iconCache = new LruCache<String, Drawable>(ICON_CACHE_BYTES) {
+            @Override
+            protected int sizeOf(String key, Drawable value) {
+                if (value instanceof BitmapDrawable) {
+                    return ((BitmapDrawable) value).getBitmap().getByteCount();
+                }
+                return ICON_PX * ICON_PX * 4;
+            }
+        };
         this.runningLabel = context.getString(R.string.status_running);
         this.autoLabel = context.getString(R.string.status_auto);
         this.safeLabel = context.getString(R.string.status_safe);
@@ -124,12 +143,34 @@ public final class AppListAdapter extends BaseAdapter {
     private Drawable iconFor(Entry entry) {
         Drawable cached = iconCache.get(entry.packageName);
         if (cached == null) {
-            cached = entry.info.loadIcon(pm);
+            Drawable raw = entry.info.loadIcon(pm);
+            cached = toIconBitmap(raw);
             if (cached != null) {
                 iconCache.put(entry.packageName, cached);
             }
         }
         return cached;
+    }
+
+    private Drawable toIconBitmap(Drawable drawable) {
+        if (drawable == null) {
+            return null;
+        }
+        try {
+            if (drawable instanceof BitmapDrawable) {
+                Bitmap bitmap = ((BitmapDrawable) drawable).getBitmap();
+                if (bitmap.getWidth() <= ICON_PX && bitmap.getHeight() <= ICON_PX) {
+                    return drawable;
+                }
+            }
+            Bitmap scaled = Bitmap.createBitmap(ICON_PX, ICON_PX, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(scaled);
+            drawable.setBounds(0, 0, ICON_PX, ICON_PX);
+            drawable.draw(canvas);
+            return new BitmapDrawable(resources, scaled);
+        } catch (Throwable ignored) {
+            return drawable;
+        }
     }
 
     private static final class ViewHolder {

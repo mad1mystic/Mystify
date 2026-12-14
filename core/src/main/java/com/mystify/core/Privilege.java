@@ -1,7 +1,13 @@
 package com.mystify.core;
 
+import android.accessibilityservice.AccessibilityServiceInfo;
+import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.provider.Settings;
 import android.util.Log;
+import android.view.accessibility.AccessibilityManager;
 
 import java.io.BufferedReader;
 import java.io.InputStream;
@@ -15,6 +21,8 @@ import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import rikka.shizuku.Shizuku;
 
 /**
@@ -22,6 +30,7 @@ import rikka.shizuku.Shizuku;
  *
  *   1. Shizuku (shell identity; no root prompt after the first grant)
  *   2. root (`su -c ...`)
+ *   3. Accessibility (opens App Info and taps Force stop; user-enabled)
  *
  * Both run `am force-stop <package>`. All calls block on the caller thread;
  * MainActivity invokes them from a single background executor.
@@ -126,8 +135,34 @@ public final class Privilege {
         }
     }
 
-    /** Returns true only when the force-stop command exited successfully. */
-    public static boolean forceStop(String packageName) {
+    /**
+     * True when our AccessibilityKillService is enabled by the user. This is
+     * the no-Shizuku/no-root fallback path (see AccessibilityKillService).
+     */
+    public static boolean isAccessibilityEnabled(Context context) {
+        try {
+            AccessibilityManager am = (AccessibilityManager) context
+                    .getSystemService(Context.ACCESSIBILITY_SERVICE);
+            if (am == null) {
+                return false;
+            }
+            for (AccessibilityServiceInfo info : am.getEnabledAccessibilityServiceList(
+                    AccessibilityServiceInfo.FEEDBACK_ALL_MASK)) {
+                if (info.getResolveInfo() != null
+                        && info.getResolveInfo().serviceInfo != null
+                        && AccessibilityKillService.class.getName()
+                                .equals(info.getResolveInfo().serviceInfo.name)) {
+                    return true;
+                }
+            }
+        } catch (Throwable ignored) {
+            // No accessibility framework; treat as unavailable.
+        }
+        return false;
+    }
+
+    /** Returns true only when the force-stop ran/clicked successfully. */
+    public static boolean forceStop(Context context, String packageName) {
         String command = "am force-stop " + packageName;
         if (shizukuGranted()) {
             return runShizuku(command);
@@ -135,7 +170,33 @@ public final class Privilege {
         if (isRootAvailable()) {
             return runRoot(command);
         }
+        if (context != null && isAccessibilityEnabled(context)) {
+            return forceStopViaAccessibility(context, packageName);
+        }
         return false;
+    }
+
+    private static boolean forceStopViaAccessibility(Context context, String packageName) {
+        CountDownLatch latch = AccessibilityKillService.begin(packageName);
+        Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:" + packageName));
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            context.startActivity(intent);
+        } catch (Throwable t) {
+            Log.w(TAG, "could not open App Info for accessibility force-stop", t);
+            AccessibilityKillService.cancel();
+            return false;
+        }
+        try {
+            // The service opens App Info itself via the intent above and taps
+            // Force stop (plus any confirmation); wait for its latch.
+            return latch.await(12L, TimeUnit.SECONDS);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            AccessibilityKillService.cancel();
+            return false;
+        }
     }
 
     /**

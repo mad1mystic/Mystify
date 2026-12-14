@@ -49,6 +49,11 @@
     <string name="backend_root_yes">Root: available</string>
     <string name="backend_root_no">Root: unavailable</string>
     <string name="backend_root_unknown">Root: not checked</string>
+    <string name="backend_a11y_yes">Accessibility: on</string>
+    <string name="backend_a11y_no">Accessibility: off</string>
+    <string name="open_accessibility_button">Accessibility settings</string>
+    <string name="open_settings_failed">Could not open Accessibility settings</string>
+    <string name="accessibility_service_description">Opens App Info and taps Force stop for apps you choose in Mystify. For devices without Shizuku or root. Does nothing otherwise.</string>
     <string name="grant_shizuku_button">Grant Shizuku</string>
     <string name="check_root_button">Check root</string>
     <string name="label_double_tap_kill">Double-tap row to force-stop</string>

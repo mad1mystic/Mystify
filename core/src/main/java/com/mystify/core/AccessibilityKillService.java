@@ -1,0 +1,141 @@
+package com.mystify.core;
+
+import android.accessibilityservice.AccessibilityService;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Log;
+import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
+
+import java.util.concurrent.CountDownLatch;
+
+/**
+ * No-Shizuku/no-root fallback: when Mystify asks to force-stop an app, this
+ * service opens the system App Info page for it (started by Privilege) and
+ * taps its "Force stop" button, then taps through any confirmation dialog.
+ * It only ever acts while a package is pending (set from a user tap in
+ * Mystify); otherwise it stays completely idle.
+ */
+public final class AccessibilityKillService extends AccessibilityService {
+
+    private static final String TAG = "MystifyA11y";
+    private static final Object LOCK = new Object();
+    private static final long FINISH_DELAY_MS = 1500L;
+
+    private static String pendingPackage;
+    private static CountDownLatch pendingLatch;
+
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private boolean finishScheduled;
+
+    /** Marks a package pending and returns the latch released after tapping. */
+    public static CountDownLatch begin(String packageName) {
+        synchronized (LOCK) {
+            pendingPackage = packageName;
+            pendingLatch = new CountDownLatch(1);
+            return pendingLatch;
+        }
+    }
+
+    public static void cancel() {
+        synchronized (LOCK) {
+            pendingPackage = null;
+            if (pendingLatch != null) {
+                pendingLatch.countDown();
+                pendingLatch = null;
+            }
+        }
+    }
+
+    @Override
+    public void onAccessibilityEvent(AccessibilityEvent event) {
+        String pending;
+        synchronized (LOCK) {
+            pending = pendingPackage;
+        }
+        if (pending == null || event == null) {
+            return;
+        }
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null) {
+            return;
+        }
+        try {
+            if (clickForceStop(root)) {
+                scheduleFinish();
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "accessibility tap failed", t);
+        }
+    }
+
+    @Override
+    public void onInterrupt() {
+        // Nothing to interrupt: taps are single-shot per pending package.
+    }
+
+    @Override
+    public void onDestroy() {
+        handler.removeCallbacksAndMessages(null);
+        synchronized (LOCK) {
+            pendingPackage = null;
+            if (pendingLatch != null) {
+                pendingLatch.countDown();
+                pendingLatch = null;
+            }
+        }
+        super.onDestroy();
+    }
+
+    private void scheduleFinish() {
+        if (finishScheduled) {
+            return;
+        }
+        finishScheduled = true;
+        // Delay so a confirmation dialog (Force stop -> confirm) gets its
+        // own window event and can be tapped too before we report done.
+        handler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                finishScheduled = false;
+                synchronized (LOCK) {
+                    pendingPackage = null;
+                    if (pendingLatch != null) {
+                        pendingLatch.countDown();
+                        pendingLatch = null;
+                    }
+                }
+            }
+        }, FINISH_DELAY_MS);
+    }
+
+    private static boolean clickForceStop(AccessibilityNodeInfo node) {
+        if (node == null) {
+            return false;
+        }
+        if (isForceStopLabel(node.getText()) || isForceStopLabel(node.getContentDescription())) {
+            AccessibilityNodeInfo target = node;
+            while (target != null && !target.isClickable()) {
+                target = target.getParent();
+            }
+            if (target != null && target.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+                return true;
+            }
+        }
+        for (int i = 0; i < node.getChildCount(); i++) {
+            AccessibilityNodeInfo child = node.getChild(i);
+            if (child != null && clickForceStop(child)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isForceStopLabel(CharSequence text) {
+        if (text == null) {
+            return false;
+        }
+        String value = text.toString().trim().toLowerCase();
+        return value.equals("force stop") || value.contains("force stop");
+    }
+}

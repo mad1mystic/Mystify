@@ -218,6 +218,13 @@
                         style="@style/KaruiButton"
                         android:text="@string/check_root_button" />
 
+                    <TextView
+                        android:id="@+id/btn_open_accessibility"
+                        android:layout_marginTop="10dp"
+                        style="@style/KaruiButton"
+                        android:text="@string/open_accessibility_button"
+                        android:visibility="gone" />
+
                 </LinearLayout>
 
                 <LinearLayout

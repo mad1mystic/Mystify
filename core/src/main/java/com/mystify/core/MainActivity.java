@@ -63,6 +63,7 @@ public final class MainActivity extends Activity {
     private View panelStatistics;
     private TextView backendStatus;
     private TextView btnRequestShizuku;
+    private View btnOpenAccessibility;
     private TextView protectedCountText;
     private TextView statsSampleText;
     private TextView ramTextView;
@@ -156,6 +157,7 @@ public final class MainActivity extends Activity {
         panelStatistics = findViewById(R.id.panel_statistics);
         backendStatus = findViewById(R.id.backend_status);
         btnRequestShizuku = findViewById(R.id.btn_request_shizuku);
+        btnOpenAccessibility = findViewById(R.id.btn_open_accessibility);
         protectedCountText = findViewById(R.id.protected_count_text);
         statsSampleText = findViewById(R.id.stats_sample_text);
         runningAppsText = findViewById(R.id.running_apps);
@@ -175,6 +177,7 @@ public final class MainActivity extends Activity {
         super.onResume();
         // Returning from another app (e.g. one just opened): refresh the
         // running snapshot once. No polling while Mystify stays open.
+        bindTelemetry();
         if (entries != null) {
             startRunningRefresh(true, true);
         }
@@ -277,6 +280,19 @@ public final class MainActivity extends Activity {
             });
         }
 
+        if (btnOpenAccessibility != null) {
+            btnOpenAccessibility.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    try {
+                        startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+                    } catch (Throwable t) {
+                        toast(getString(R.string.open_settings_failed));
+                    }
+                }
+            });
+        }
+
         View checkRoot = findViewById(R.id.btn_check_root);
         if (checkRoot != null) {
             checkRoot.setOnClickListener(new View.OnClickListener() {
@@ -345,10 +361,17 @@ public final class MainActivity extends Activity {
                 : root == 0
                         ? getString(R.string.backend_root_no)
                         : getString(R.string.backend_root_unknown);
-        backendStatus.setText(shizuku + "\n" + rootText);
+        boolean accessibility = Privilege.isAccessibilityEnabled(this);
+        backendStatus.setText(shizuku + "\n" + rootText + "\n" + getString(accessibility
+                ? R.string.backend_a11y_yes
+                : R.string.backend_a11y_no));
         if (btnRequestShizuku != null) {
             btnRequestShizuku.setVisibility(
                     alive && !granted ? View.VISIBLE : View.GONE);
+        }
+        if (btnOpenAccessibility != null) {
+            btnOpenAccessibility.setVisibility(
+                    accessibility ? View.GONE : View.VISIBLE);
         }
     }
 
@@ -367,9 +390,26 @@ public final class MainActivity extends Activity {
     }
 
     private void loadApps() {
+        // PackageManager queries stay off the UI thread; the list appears
+        // when the snapshot lands (no spinner, per core rules).
+        executor.execute(new Runnable() {
+            @Override
+            public void run() {
+                final List<AppListAdapter.Entry> built = buildEntries();
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        applyLoadedEntries(built);
+                    }
+                });
+            }
+        });
+    }
+
+    private List<AppListAdapter.Entry> buildEntries() {
         PackageManager pm = getPackageManager();
         String self = getPackageName();
-        entries = new ArrayList<>();
+        List<AppListAdapter.Entry> built = new ArrayList<>();
 
         // Default: launchable apps only. Settings can opt into every package.
         Set<String> launchable = prefs.isShowAllPackages()
@@ -400,10 +440,15 @@ public final class MainActivity extends Activity {
                     ? 0L
                     : lastOpenedCache.getOrDefault(info.packageName, 0L);
             refreshEntryStatus(entry);
-            entries.add(entry);
+            built.add(entry);
         }
 
-        sortEntries();
+        sortEntries(built);
+        return built;
+    }
+
+    private void applyLoadedEntries(List<AppListAdapter.Entry> built) {
+        entries = built;
 
         ListView list = findViewById(R.id.app_list);
         TextView empty = findViewById(R.id.main_list_empty_state);
@@ -462,7 +507,16 @@ public final class MainActivity extends Activity {
      * and as tie-break when no time is known.
      */
     private void sortEntries() {
-        Collections.sort(entries, new Comparator<AppListAdapter.Entry>() {
+        if (entries != null) {
+            sortEntries(entries);
+        }
+    }
+
+    private void sortEntries(List<AppListAdapter.Entry> list) {
+        if (list == null) {
+            return;
+        }
+        Collections.sort(list, new Comparator<AppListAdapter.Entry>() {
             @Override
             public int compare(AppListAdapter.Entry a, AppListAdapter.Entry b) {
                 int groupA = groupOf(a);
@@ -525,7 +579,7 @@ public final class MainActivity extends Activity {
         executor.execute(new Runnable() {
             @Override
             public void run() {
-                final boolean stopped = Privilege.forceStop(entry.packageName);
+                final boolean stopped = Privilege.forceStop(MainActivity.this, entry.packageName);
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
@@ -853,7 +907,7 @@ public final class MainActivity extends Activity {
                 Log.d(TAG, "kill start " + entry.packageName
                         + " shizukuAlive=" + Privilege.shizukuAlive()
                         + " shizukuGranted=" + Privilege.shizukuGranted());
-                final boolean stopped = Privilege.forceStop(entry.packageName);
+                final boolean stopped = Privilege.forceStop(MainActivity.this, entry.packageName);
                 Log.d(TAG, "kill result " + entry.packageName + " stopped=" + stopped);
                 runOnUiThread(new Runnable() {
                     @Override
