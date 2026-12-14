@@ -133,17 +133,16 @@ public final class AppListAdapter extends BaseAdapter {
         holder.pkg.setText(entry.packageName);
         holder.status.setText(entry.status);
         // RUNNING glows neon green; SAFE is accent; the rest stays muted.
+        // No shadow layers per row: they force per-row offscreen layers
+        // (graphics RAM churn while scrolling). Color alone distinguishes.
         // Reset on every bind so recycled rows never keep a stale color.
         if (runningLabel.equals(entry.status)
                 || (entry.status != null && entry.status.startsWith(autoLabel))) {
             holder.status.setTextColor(colorRunning);
-            holder.status.setShadowLayer(10f, 0f, 0f, colorRunning);
         } else if (safeLabel.equals(entry.status)) {
             holder.status.setTextColor(colorSafe);
-            holder.status.setShadowLayer(8f, 0f, 0f, colorSafe);
         } else {
             holder.status.setTextColor(colorVariant);
-            holder.status.setShadowLayer(0f, 0f, 0f, colorVariant);
         }
         holder.icon.setImageDrawable(iconFor(entry));
         if (holder.pauseIcon != null) {
