@@ -87,7 +87,7 @@ public final class AppListAdapter extends BaseAdapter {
         this.colorRunning = context.getColor(R.color.karui_neon_green);
         this.colorSafe = context.getColor(R.color.karui_accent);
         this.colorVariant = context.getColor(R.color.karui_on_surface_variant);
-        this.colorRam = context.getColor(R.color.karui_neon_magenta);
+        this.colorRam = context.getColor(R.color.karui_neon_green);
         this.ramUnknown = context.getString(R.string.ram_unknown_value);
     }
 
