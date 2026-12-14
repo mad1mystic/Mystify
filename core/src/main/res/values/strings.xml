@@ -35,6 +35,15 @@
     <string name="all_closed_toast">Closed %1$d running apps</string>
     <string name="close_all_failed">Could not close any apps - no Shizuku, root or accessibility access.</string>
     <string name="no_running_toast">No running apps</string>
+    <string name="gesture_usage_title">Gesture &amp; Usage</string>
+    <string name="gesture_lotus_single_title">Tap lotus once</string>
+    <string name="gesture_lotus_single_desc">Opens Settings.</string>
+    <string name="gesture_lotus_double_title">Double-tap lotus</string>
+    <string name="gesture_lotus_double_desc">Force-closes all running apps. Protected apps are never closed.</string>
+    <string name="gesture_row_single_title">Tap app once</string>
+    <string name="gesture_row_single_desc">Opens the app menu: Auto, Protect, App info, Force stop.</string>
+    <string name="gesture_row_double_title">Double-tap app</string>
+    <string name="gesture_row_double_desc">Force-closes that app instantly. Can be turned off with the Double-tap toggle above.</string>
     <string name="action_protect">Protect</string>
     <string name="action_unprotect">Unprotect</string>
     <string name="action_app_info">App info</string>

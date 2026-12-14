@@ -257,6 +257,33 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
                     android:background="@drawable/bg_karui_box"
+                    android:orientation="vertical"
+                    android:paddingStart="12dp"
+                    android:paddingTop="10dp"
+                    android:paddingEnd="12dp"
+                    android:paddingBottom="10dp">
+
+                    <TextView
+                        android:id="@+id/protected_count_text"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/share_tech_mono"
+                        android:textColor="@color/karui_on_surface"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/btn_clear_protected"
+                        android:layout_marginTop="10dp"
+                        style="@style/KaruiButton"
+                        android:text="@string/clear_protected_button" />
+
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_karui_box"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:paddingStart="12dp"
@@ -316,7 +343,9 @@
 
                 </LinearLayout>
 
-                <LinearLayout
+                
+
+                                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
@@ -327,19 +356,107 @@
                     android:paddingEnd="12dp"
                     android:paddingBottom="10dp">
 
-                    <TextView
-                        android:id="@+id/protected_count_text"
+                    <LinearLayout
+                        android:id="@+id/gesture_header"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:fontFamily="@font/share_tech_mono"
-                        android:textColor="@color/karui_on_surface"
-                        android:textSize="13sp" />
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
 
-                    <TextView
-                        android:id="@+id/btn_clear_protected"
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            style="@style/KaruiSectionTitle"
+                            android:text="@string/gesture_usage_title"
+                            android:textSize="14sp" />
+
+                        <TextView
+                            android:id="@+id/gesture_chevron"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/share_tech_mono"
+                            android:text="&gt;"
+                            android:textColor="@color/karui_accent"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/gesture_body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
-                        style="@style/KaruiButton"
-                        android:text="@string/clear_protected_button" />
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/gesture_lotus_single_title"
+                            android:textColor="@color/karui_neon_lime"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="10dp"
+                            android:text="@string/gesture_lotus_single_desc"
+                            android:textColor="@color/karui_on_surface_variant"
+                            android:textSize="12sp" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/gesture_lotus_double_title"
+                            android:textColor="@color/karui_neon_lime"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="10dp"
+                            android:text="@string/gesture_lotus_double_desc"
+                            android:textColor="@color/karui_on_surface_variant"
+                            android:textSize="12sp" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/gesture_row_single_title"
+                            android:textColor="@color/karui_neon_lime"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="10dp"
+                            android:text="@string/gesture_row_single_desc"
+                            android:textColor="@color/karui_on_surface_variant"
+                            android:textSize="12sp" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/gesture_row_double_title"
+                            android:textColor="@color/karui_neon_lime"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/gesture_row_double_desc"
+                            android:textColor="@color/karui_on_surface_variant"
+                            android:textSize="12sp" />
+
+                    </LinearLayout>
 
                 </LinearLayout>
 
@@ -408,7 +525,7 @@
             android:layout_height="wrap_content"
             android:layout_gravity="bottom|end"
             android:layout_marginEnd="20dp"
-            android:layout_marginBottom="16dp"
+            android:layout_marginBottom="52dp"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center_horizontal"

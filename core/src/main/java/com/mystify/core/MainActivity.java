@@ -73,6 +73,7 @@ public final class MainActivity extends Activity {
     private final Handler floatHandler = new Handler(Looper.getMainLooper());
     private final Object floatToken = new Object();
     private long lastFloatTapMs;
+    private boolean gestureExpanded;
 
     private final Runnable floatSingleTap = new Runnable() {
         @Override
@@ -243,6 +244,27 @@ public final class MainActivity extends Activity {
                 @Override
                 public void onClick(View v) {
                     showSettings();
+                }
+            });
+        }
+        final View gestureHeader = findViewById(R.id.gesture_header);
+        final View gestureBody = findViewById(R.id.gesture_body);
+        final TextView gestureChevron = findViewById(R.id.gesture_chevron);
+        if (gestureHeader != null && gestureBody != null) {
+            gestureHeader.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    gestureExpanded = !gestureExpanded;
+                    gestureBody.setVisibility(gestureExpanded ? View.VISIBLE : View.GONE);
+                    if (gestureChevron != null) {
+                        gestureChevron.animate()
+                                .rotation(gestureExpanded ? 90f : 0f)
+                                .setDuration(180L)
+                                .start();
+                    }
+                    if (gestureExpanded) {
+                        fadeIn(gestureBody);
+                    }
                 }
             });
         }
