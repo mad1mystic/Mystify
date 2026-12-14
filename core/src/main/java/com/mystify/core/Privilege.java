@@ -13,12 +13,8 @@ import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.lang.reflect.Method;
-import java.text.ParseException;
-import java.text.SimpleDateFormat;
-import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
@@ -244,7 +240,7 @@ public final class Privilege {
         if (colon >= 0) {
             name = name.substring(0, colon);
         }
-        if (name.contains(".") && name.matches("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+")) {
+        if (isPackageName(name)) {
             packages.add(name);
         }
     }
@@ -261,9 +257,6 @@ public final class Privilege {
         String command = "dumpsys usagestats | grep -E "
                 + "'type=(ACTIVITY_RESUMED|MOVE_TO_FOREGROUND)'";
         final Map<String, Long> latest = new HashMap<>();
-        final SimpleDateFormat format =
-                new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US);
-        format.setLenient(false);
         LineSink sink = new LineSink() {
             @Override
             public void onLine(String line) {
@@ -272,27 +265,18 @@ public final class Privilege {
                 if (timeIdx < 0 || pkgIdx < 0) {
                     return;
                 }
-                int timeEnd = line.indexOf('"', timeIdx + 6);
-                int pkgEnd = line.indexOf(' ', pkgIdx + 8);
-                if (timeEnd < 0) {
+                long millis = parseDumpTime(line, timeIdx + 6);
+                if (millis < 0L) {
                     return;
                 }
+                int pkgEnd = line.indexOf(' ', pkgIdx + 8);
                 if (pkgEnd < 0) {
                     pkgEnd = line.length();
                 }
                 String pkg = line.substring(pkgIdx + 8, pkgEnd);
-                try {
-                    Date date = format.parse(line.substring(timeIdx + 6, timeEnd));
-                    if (date == null) {
-                        return;
-                    }
-                    long millis = date.getTime();
-                    Long prev = latest.get(pkg);
-                    if (prev == null || millis > prev) {
-                        latest.put(pkg, millis);
-                    }
-                } catch (ParseException ignored) {
-                    // Skip malformed lines; ordering falls back for them.
+                Long prev = latest.get(pkg);
+                if (prev == null || millis > prev) {
+                    latest.put(pkg, millis);
                 }
             }
         };
@@ -309,6 +293,66 @@ public final class Privilege {
 
     private interface LineSink {
         void onLine(String line);
+    }
+
+    private static boolean isPackageName(String name) {
+        if (name.indexOf('.') < 0) {
+            return false;
+        }
+        for (int i = 0; i < name.length(); i++) {
+            char c = name.charAt(i);
+            boolean ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+                    || (c >= '0' && c <= '9') || c == '_' || c == '.';
+            if (!ok) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Parses a fixed-format dumpsys timestamp ("yyyy-MM-dd HH:mm:ss" at the
+     * given offset) into epoch milliseconds without date-object allocation.
+     * Ordering-only: a constant timezone shift cancels out when comparing
+     * two events. Returns -1 on malformed input.
+     */
+    private static long parseDumpTime(String line, int off) {
+        if (off + 19 > line.length()
+                || line.charAt(off + 4) != '-' || line.charAt(off + 7) != '-'
+                || line.charAt(off + 10) != ' '
+                || line.charAt(off + 13) != ':' || line.charAt(off + 16) != ':') {
+            return -1L;
+        }
+        int year = digits(line, off, 4);
+        int month = digits(line, off + 5, 2);
+        int day = digits(line, off + 8, 2);
+        int hour = digits(line, off + 11, 2);
+        int minute = digits(line, off + 14, 2);
+        int second = digits(line, off + 17, 2);
+        if (year < 0 || month < 1 || month > 12 || day < 1 || day > 31
+                || hour < 0 || minute < 0 || second < 0) {
+            return -1L;
+        }
+        int y = month <= 2 ? year - 1 : year;
+        int era = Math.floorDiv(y, 400);
+        int yoe = y - era * 400;
+        int mp = (month + 9) % 12;
+        int doy = (153 * mp + 2) / 5 + day - 1;
+        int doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+        long days = era * 146097L + doe - 719468L;
+        return (((days * 24L + hour) * 60L + minute) * 60L + second) * 1000L;
+    }
+
+    private static int digits(String line, int off, int count) {
+        int value = 0;
+        for (int i = 0; i < count; i++) {
+            char c = line.charAt(off + i);
+            if (c < '0' || c > '9') {
+                return -1;
+            }
+            value = value * 10 + (c - '0');
+        }
+        return value;
     }
 
     private static boolean captureStreamingShizuku(String command, LineSink sink) {

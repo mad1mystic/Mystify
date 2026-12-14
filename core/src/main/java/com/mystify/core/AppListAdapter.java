@@ -26,7 +26,7 @@ import java.util.List;
 public final class AppListAdapter extends BaseAdapter {
 
     private static final int ICON_PX = 96;
-    private static final int ICON_CACHE_BYTES = 4 * 1024 * 1024;
+    private static final int ICON_CACHE_BYTES = 2 * 1024 * 1024;
 
     public static final class Entry {
         public final String label;
