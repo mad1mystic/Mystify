@@ -16,8 +16,8 @@ android {
         applicationId = 'com.mystify.super'
         minSdk = 26
         targetSdk = 37
-        versionCode = 200
-        versionName = '2.0.0-core'
+        versionCode = 210
+        versionName = '2.0.0'
     }
 
     // Release signing: real keystore when present (core/release.keystore,
@@ -43,6 +43,20 @@ android {
             minifyEnabled = true
             shrinkResources = true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    packaging {
+        resources {
+            // AGP's built-in Kotlin packs *.kotlin_builtins (~54 KB raw) even
+            // with zero Kotlin sources; nothing in core reads them at runtime.
+            excludes += [
+                "kotlin/**",
+                "META-INF/*.SF",
+                "META-INF/*.DSA",
+                "META-INF/*.RSA",
+                "META-INF/MANIFEST.MF"
+            ]
         }
     }
 

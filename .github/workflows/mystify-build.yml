@@ -1,6 +1,6 @@
 name: Mystify debug build
 
-# Mystify is the Karui-themed product branch of ReAppzuku.
+# Mystify is the Karui-themed product branch of Mystify.
 # All compilation happens on GitHub Actions; no local toolchain is required.
 on:
   push:

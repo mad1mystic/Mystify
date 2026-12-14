@@ -7,10 +7,6 @@
         android:font="@font/rajdhani_regular" />
     <font
         android:fontStyle="normal"
-        android:fontWeight="600"
-        android:font="@font/rajdhani_semibold" />
-    <font
-        android:fontStyle="normal"
         android:fontWeight="700"
         android:font="@font/rajdhani_bold" />
 </font-family>
