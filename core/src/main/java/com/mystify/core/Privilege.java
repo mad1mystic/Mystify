@@ -209,35 +209,44 @@ public final class Privilege {
      * set means the snapshot succeeded and nothing was running.
      */
     public static Set<String> runningPackages() {
-        String output = null;
+        final Set<String> packages = new HashSet<>();
+        LineSink sink = new LineSink() {
+            @Override
+            public void onLine(String line) {
+                parsePsLine(line, packages);
+            }
+        };
+        boolean ok;
         if (shizukuGranted()) {
-            output = captureShizuku("ps -A");
+            ok = captureStreamingShizuku("ps -A", sink);
         } else if (rootState() == 1) {
-            output = captureRoot("ps -A");
-        }
-        Set<String> packages = new HashSet<>();
-        if (output == null) {
+            ok = captureStreamingRoot("ps -A", sink);
+        } else {
             return null;
         }
-        for (String line : output.split("\n")) {
-            String trimmed = line.trim();
-            if (trimmed.length() == 0) {
-                continue;
-            }
-            String[] parts = trimmed.split("\\s+");
-            String name = parts[parts.length - 1];
-            if (name.startsWith("[") && name.endsWith("]")) {
-                continue;
-            }
-            int colon = name.indexOf(':');
-            if (colon >= 0) {
-                name = name.substring(0, colon);
-            }
-            if (name.contains(".") && name.matches("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+")) {
-                packages.add(name);
-            }
+        return ok ? packages : null;
+    }
+
+    private static void parsePsLine(String line, Set<String> packages) {
+        String trimmed = line.trim();
+        if (trimmed.isEmpty()) {
+            return;
         }
-        return packages;
+        int start = trimmed.length();
+        while (start > 0 && !Character.isWhitespace(trimmed.charAt(start - 1))) {
+            start--;
+        }
+        String name = trimmed.substring(start);
+        if (name.startsWith("[") && name.endsWith("]")) {
+            return;
+        }
+        int colon = name.indexOf(':');
+        if (colon >= 0) {
+            name = name.substring(0, colon);
+        }
+        if (name.contains(".") && name.matches("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+")) {
+            packages.add(name);
+        }
     }
 
     /**
@@ -245,56 +254,64 @@ public final class Privilege {
      * `dumpsys usagestats` (readable with Shizuku/root, no Usage Access
      * grant needed). Lines look like:
      *   time="2026-12-13 08:42:30" type=ACTIVITY_RESUMED package=com.x ...
+     * Parsed line-by-line as the stream arrives (no whole-dump buffering).
      * Returns null when no backend produced output.
      */
     public static Map<String, Long> lastOpenedPackages() {
         String command = "dumpsys usagestats | grep -E "
                 + "'type=(ACTIVITY_RESUMED|MOVE_TO_FOREGROUND)'";
-        String output = null;
+        final Map<String, Long> latest = new HashMap<>();
+        final SimpleDateFormat format =
+                new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US);
+        format.setLenient(false);
+        LineSink sink = new LineSink() {
+            @Override
+            public void onLine(String line) {
+                int timeIdx = line.indexOf("time=\"");
+                int pkgIdx = line.indexOf("package=");
+                if (timeIdx < 0 || pkgIdx < 0) {
+                    return;
+                }
+                int timeEnd = line.indexOf('"', timeIdx + 6);
+                int pkgEnd = line.indexOf(' ', pkgIdx + 8);
+                if (timeEnd < 0) {
+                    return;
+                }
+                if (pkgEnd < 0) {
+                    pkgEnd = line.length();
+                }
+                String pkg = line.substring(pkgIdx + 8, pkgEnd);
+                try {
+                    Date date = format.parse(line.substring(timeIdx + 6, timeEnd));
+                    if (date == null) {
+                        return;
+                    }
+                    long millis = date.getTime();
+                    Long prev = latest.get(pkg);
+                    if (prev == null || millis > prev) {
+                        latest.put(pkg, millis);
+                    }
+                } catch (ParseException ignored) {
+                    // Skip malformed lines; ordering falls back for them.
+                }
+            }
+        };
+        boolean ok;
         if (shizukuGranted()) {
-            output = captureShizuku(command);
+            ok = captureStreamingShizuku(command, sink);
         } else if (rootState() == 1) {
-            output = captureRoot(command);
-        }
-        if (output == null) {
+            ok = captureStreamingRoot(command, sink);
+        } else {
             return null;
         }
-        Map<String, Long> latest = new HashMap<>();
-        SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US);
-        format.setLenient(false);
-        for (String line : output.split("\n")) {
-            int timeIdx = line.indexOf("time=\"");
-            int pkgIdx = line.indexOf("package=");
-            if (timeIdx < 0 || pkgIdx < 0) {
-                continue;
-            }
-            int timeEnd = line.indexOf('"', timeIdx + 6);
-            int pkgEnd = line.indexOf(' ', pkgIdx + 8);
-            if (timeEnd < 0) {
-                continue;
-            }
-            if (pkgEnd < 0) {
-                pkgEnd = line.length();
-            }
-            String pkg = line.substring(pkgIdx + 8, pkgEnd);
-            try {
-                Date date = format.parse(line.substring(timeIdx + 6, timeEnd));
-                if (date == null) {
-                    continue;
-                }
-                long millis = date.getTime();
-                Long prev = latest.get(pkg);
-                if (prev == null || millis > prev) {
-                    latest.put(pkg, millis);
-                }
-            } catch (ParseException ignored) {
-                // Skip malformed lines; ordering just falls back for them.
-            }
-        }
-        return latest;
+        return ok ? latest : null;
     }
 
-    private static String captureShizuku(String command) {
+    private interface LineSink {
+        void onLine(String line);
+    }
+
+    private static boolean captureStreamingShizuku(String command, LineSink sink) {
         Process process = null;
         try {
             Method newProcess = Shizuku.class.getDeclaredMethod(
@@ -303,13 +320,12 @@ public final class Privilege {
             process = (Process) newProcess.invoke(null,
                     new String[]{"sh", "-c", command}, null, null);
             if (process == null) {
-                return null;
+                return false;
             }
-            String output = capture(process);
-            return waitForExit(process) ? output : null;
+            return captureStreaming(process, sink);
         } catch (Throwable t) {
             Log.w(TAG, "Shizuku capture failed", t);
-            return null;
+            return false;
         } finally {
             if (process != null) {
                 process.destroy();
@@ -317,17 +333,16 @@ public final class Privilege {
         }
     }
 
-    private static String captureRoot(String command) {
+    private static boolean captureStreamingRoot(String command, LineSink sink) {
         Process process = null;
         try {
             process = new ProcessBuilder("su", "-c", command)
                     .redirectErrorStream(true)
                     .start();
-            String output = capture(process);
-            return waitForExit(process) ? output : null;
+            return captureStreaming(process, sink);
         } catch (Throwable t) {
             Log.w(TAG, "root capture failed", t);
-            return null;
+            return false;
         } finally {
             if (process != null) {
                 process.destroy();
@@ -335,8 +350,14 @@ public final class Privilege {
         }
     }
 
-    private static String capture(final Process process) {
-        final StringBuilder buffer = new StringBuilder();
+    /**
+     * Streams stdout line-by-line into the sink, so multi-hundred-KB dumps
+     * never sit in a StringBuilder/roster of split lines. Waits for exit
+     * before finishing (dumpsys writes newest events last, so returning
+     * early would lose exactly those). Sink is only called from the reader
+     * thread; the join below makes its writes visible to the caller.
+     */
+    private static boolean captureStreaming(final Process process, final LineSink sink) {
         Thread reader = new Thread(new Runnable() {
             @Override
             public void run() {
@@ -344,9 +365,7 @@ public final class Privilege {
                         new InputStreamReader(process.getInputStream()))) {
                     String line;
                     while ((line = in.readLine()) != null) {
-                        synchronized (buffer) {
-                            buffer.append(line).append('\n');
-                        }
+                        sink.onLine(line);
                     }
                 } catch (Throwable ignored) {
                 }
@@ -355,17 +374,13 @@ public final class Privilege {
         reader.setDaemon(true);
         reader.start();
         readAsync(process.getErrorStream());
-        // Wait for the process to finish first: dumpsys writes the newest
-        // events last, so returning early would lose exactly those.
-        waitForExit(process);
+        boolean exited = waitForExit(process);
         try {
             reader.join(2000L);
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
         }
-        synchronized (buffer) {
-            return buffer.toString();
-        }
+        return exited;
     }
 
     private static boolean runShizuku(String command) {

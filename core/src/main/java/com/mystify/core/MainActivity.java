@@ -78,10 +78,7 @@ public final class MainActivity extends Activity {
         @Override
         public void run() {
             lastFloatTapMs = 0L;
-            View settingsTab = findViewById(R.id.nav_btn_settings);
-            if (settingsTab != null) {
-                settingsTab.performClick();
-            }
+            showSettings();
         }
     };
 
@@ -186,7 +183,7 @@ public final class MainActivity extends Activity {
                 }
             });
         }
-        wireBottomNav();
+        wirePanelNav();
         wireSettings();
         bindTelemetry();
         loadApps();
@@ -221,50 +218,65 @@ public final class MainActivity extends Activity {
         super.onDestroy();
     }
 
-    private void wireBottomNav() {
-        final View main = findViewById(R.id.nav_btn_main);
-        final View settings = findViewById(R.id.nav_btn_settings);
-        final View statistics = findViewById(R.id.nav_btn_statistics);
-
-        View.OnClickListener listener = new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                main.setSelected(v == main);
-                settings.setSelected(v == settings);
-                statistics.setSelected(v == statistics);
-                if (v == settings) {
-                    panelSettings.setVisibility(View.VISIBLE);
-                    panelStatistics.setVisibility(View.GONE);
-                    appList.setVisibility(View.GONE);
-                    emptyState.setVisibility(View.GONE);
-                    if (floatingLotus != null) {
-                        floatingLotus.setVisibility(View.GONE);
-                    }
-                    refreshSettingsUi();
-                } else if (v == statistics) {
-                    panelStatistics.setVisibility(View.VISIBLE);
-                    panelSettings.setVisibility(View.GONE);
-                    appList.setVisibility(View.GONE);
-                    emptyState.setVisibility(View.GONE);
-                    if (floatingLotus != null) {
-                        floatingLotus.setVisibility(View.GONE);
-                    }
-                    updateStatsSample();
-                } else {
-                    panelSettings.setVisibility(View.GONE);
-                    panelStatistics.setVisibility(View.GONE);
-                    if (floatingLotus != null) {
-                        floatingLotus.setVisibility(View.VISIBLE);
-                    }
-                    showMainList();
+    private void wirePanelNav() {
+        View toMain = findViewById(R.id.btn_settings_main);
+        View toStatistics = findViewById(R.id.btn_settings_statistics);
+        View backToSettings = findViewById(R.id.btn_stats_back);
+        if (toMain != null) {
+            toMain.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    showMain();
                 }
-            }
-        };
+            });
+        }
+        if (toStatistics != null) {
+            toStatistics.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    showStatistics();
+                }
+            });
+        }
+        if (backToSettings != null) {
+            backToSettings.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    showSettings();
+                }
+            });
+        }
+    }
 
-        main.setSelected(true);
-        main.setOnClickListener(listener);
-        settings.setOnClickListener(listener);
-        statistics.setOnClickListener(listener);
+    private void showMain() {
+        panelSettings.setVisibility(View.GONE);
+        panelStatistics.setVisibility(View.GONE);
+        if (floatingLotus != null) {
+            floatingLotus.setVisibility(View.VISIBLE);
+        }
+        showMainList();
+    }
+
+    private void showSettings() {
+        panelSettings.setVisibility(View.VISIBLE);
+        panelStatistics.setVisibility(View.GONE);
+        appList.setVisibility(View.GONE);
+        emptyState.setVisibility(View.GONE);
+        if (floatingLotus != null) {
+            floatingLotus.setVisibility(View.GONE);
+        }
+        refreshSettingsUi();
+    }
+
+    private void showStatistics() {
+        panelStatistics.setVisibility(View.VISIBLE);
+        panelSettings.setVisibility(View.GONE);
+        appList.setVisibility(View.GONE);
+        emptyState.setVisibility(View.GONE);
+        if (floatingLotus != null) {
+            floatingLotus.setVisibility(View.GONE);
+        }
+        updateStatsSample();
     }
 
     private void handleFloatingTap() {
