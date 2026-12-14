@@ -370,30 +370,35 @@ public final class Privilege {
         if (packages == null || packages.isEmpty()) {
             return null;
         }
-        if (rootState() == 1) {
-            Map<String, List<Integer>> pidMap = runningPidMap();
-            if (pidMap == null) {
-                return null;
+        boolean root = rootState() == 1;
+        if (!root && !shizukuGranted()) {
+            return null;
+        }
+        Map<String, List<Integer>> pidMap = runningPidMap();
+        if (pidMap == null) {
+            return null;
+        }
+        final Map<Integer, String> pidToPackage = new HashMap<>();
+        StringBuilder pidList = new StringBuilder();
+        for (String pkg : packages) {
+            List<Integer> list = pidMap.get(pkg);
+            if (list == null) {
+                continue;
             }
-            final Map<Integer, String> pidToPackage = new HashMap<>();
-            StringBuilder pids = new StringBuilder();
-            for (String pkg : packages) {
-                List<Integer> list = pidMap.get(pkg);
-                if (list == null) {
-                    continue;
-                }
-                for (Integer pid : list) {
-                    pidToPackage.put(pid, pkg);
-                    pids.append(pid).append(' ');
-                }
+            for (Integer pid : list) {
+                pidToPackage.put(pid, pkg);
+                pidList.append(pid).append(' ');
             }
-            if (pidToPackage.isEmpty()) {
-                return new HashMap<>();
-            }
-            String command = "for p in " + pids.toString().trim()
-                    + "; do echo PID $p; grep '^Pss:' /proc/$p/smaps_rollup 2>/dev/null; done";
-            final Map<String, Long> result = new HashMap<>();
+        }
+        final Map<String, Long> result = new HashMap<>();
+        if (pidToPackage.isEmpty()) {
+            return result;
+        }
+        String pidArg = pidList.toString().trim();
+        if (root) {
             final String[] current = new String[1];
+            String command = "for p in " + pidArg
+                    + "; do echo PID $p; grep '^Pss:' /proc/$p/smaps_rollup 2>/dev/null; done";
             boolean ok = captureStreamingRoot(command, new LineSink() {
                 @Override
                 public void onLine(String line) {
@@ -416,43 +421,38 @@ public final class Privilege {
             });
             return ok ? result : null;
         }
-        if (shizukuGranted()) {
-            StringBuilder command = new StringBuilder("for p in");
-            for (String pkg : packages) {
-                if (isPackageName(pkg)) {
-                    command.append(' ').append(pkg);
+        // Shizuku: dumpsys meminfo by PID. By package name misses apps whose
+        // process name differs (and sub-processes), which showed as RAM —.
+        final String[] current = new String[1];
+        String command = "for p in " + pidArg + "; do dumpsys meminfo $p; done";
+        boolean ok = captureStreamingShizuku(command, new LineSink() {
+            @Override
+            public void onLine(String line) {
+                int header = line.indexOf("** MEMINFO in pid ");
+                if (header >= 0) {
+                    int pidStart = header + "** MEMINFO in pid ".length();
+                    int pidEnd = line.indexOf(' ', pidStart);
+                    if (pidEnd > pidStart) {
+                        try {
+                            current[0] = pidToPackage.get(
+                                    Integer.parseInt(line.substring(pidStart, pidEnd)));
+                        } catch (NumberFormatException ignored) {
+                            current[0] = null;
+                        }
+                    }
+                    return;
+                }
+                String trimmed = line.trim();
+                if (trimmed.startsWith("TOTAL PSS:") && current[0] != null) {
+                    Long kb = firstNumberKb(trimmed.substring("TOTAL PSS:".length()));
+                    if (kb != null) {
+                        Long prev = result.get(current[0]);
+                        result.put(current[0], (prev == null ? 0L : prev) + kb);
+                    }
                 }
             }
-            command.append("; do dumpsys meminfo $p; done");
-            final Map<String, Long> result = new HashMap<>();
-            final String[] current = new String[1];
-            boolean ok = captureStreamingShizuku(command.toString(), new LineSink() {
-                @Override
-                public void onLine(String line) {
-                    int header = line.indexOf("** MEMINFO in pid ");
-                    if (header >= 0) {
-                        int lb = line.indexOf('[', header);
-                        int rb = line.indexOf(']', lb);
-                        if (lb >= 0 && rb > lb) {
-                            String name = line.substring(lb + 1, rb);
-                            int colon = name.indexOf(':');
-                            current[0] = colon >= 0 ? name.substring(0, colon) : name;
-                        }
-                        return;
-                    }
-                    String trimmed = line.trim();
-                    if (trimmed.startsWith("TOTAL PSS:") && current[0] != null) {
-                        Long kb = firstNumberKb(trimmed.substring("TOTAL PSS:".length()));
-                        if (kb != null) {
-                            Long prev = result.get(current[0]);
-                            result.put(current[0], (prev == null ? 0L : prev) + kb);
-                        }
-                    }
-                }
-            });
-            return ok ? result : null;
-        }
-        return null;
+        });
+        return ok ? result : null;
     }
 
     /** Package -> pids from one `ps -A` snapshot. Null when unavailable. */
