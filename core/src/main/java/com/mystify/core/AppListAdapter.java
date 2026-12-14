@@ -35,6 +35,7 @@ public final class AppListAdapter extends BaseAdapter {
         public final ApplicationInfo info;
         public String status;
         public boolean running;
+        public boolean paused;
         public boolean protectedApp;
         public boolean slept;
         public long sleptAtMs;
@@ -120,6 +121,7 @@ public final class AppListAdapter extends BaseAdapter {
             holder.name = convertView.findViewById(R.id.app_name);
             holder.pkg = convertView.findViewById(R.id.app_package);
             holder.ram = convertView.findViewById(R.id.app_ram);
+            holder.pauseIcon = convertView.findViewById(R.id.app_pause_icon);
             holder.status = convertView.findViewById(R.id.app_status);
             convertView.setTag(holder);
         } else {
@@ -144,6 +146,10 @@ public final class AppListAdapter extends BaseAdapter {
             holder.status.setShadowLayer(0f, 0f, 0f, colorVariant);
         }
         holder.icon.setImageDrawable(iconFor(entry));
+        if (holder.pauseIcon != null) {
+            holder.pauseIcon.setVisibility(
+                    entry.running && entry.paused ? View.VISIBLE : View.GONE);
+        }
         if (holder.ram != null) {
             if (entry.ramPssKb >= 0L) {
                 holder.ram.setText(formatRam(entry.ramPssKb));
@@ -225,6 +231,7 @@ public final class AppListAdapter extends BaseAdapter {
         TextView name;
         TextView pkg;
         TextView ram;
+        ImageView pauseIcon;
         TextView status;
     }
 }

@@ -593,6 +593,24 @@ public final class Privilege {
         return exited;
     }
 
+    /**
+     * Pauses/resumes an app's background activities via AppOps
+     * RUN_ANY_IN_BACKGROUND (ignore = paused in background, default =
+     * resumed). Notifications and FCM delivery keep working; only
+     * background starts/jobs/wakelocks are held. Shizuku or root only.
+     */
+    public static boolean setBackgroundPaused(String packageName, boolean paused) {
+        String command = "cmd appops set " + packageName
+                + " RUN_ANY_IN_BACKGROUND " + (paused ? "ignore" : "default");
+        if (shizukuGranted()) {
+            return runShizuku(command);
+        }
+        if (isRootAvailable()) {
+            return runRoot(command);
+        }
+        return false;
+    }
+
     private static boolean runShizuku(String command) {
         Process process = null;
         try {

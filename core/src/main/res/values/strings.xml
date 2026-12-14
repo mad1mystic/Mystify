@@ -45,6 +45,12 @@
     <string name="gesture_row_single_desc">Opens the app menu: Auto, Protect, App info, Force stop.</string>
     <string name="gesture_row_double_title">Double-tap app</string>
     <string name="gesture_row_double_desc">Force-closes that app instantly. Can be turned off with the Double-tap toggle above.</string>
+    <string name="gesture_swipe_title">Swipe left on running app</string>
+    <string name="gesture_swipe_desc">Pauses its background activities to save battery. Notifications keep working. Swipe left again to resume.</string>
+    <string name="pause_failed">Could not pause - no Shizuku or root access.</string>
+    <string name="pause_only_running">Only running apps can be paused</string>
+    <string name="paused_toast">%1$s paused in background</string>
+    <string name="resumed_toast">%1$s resumed in background</string>
     <string name="action_protect">Protect</string>
     <string name="action_unprotect">Unprotect</string>
     <string name="action_app_info">App info</string>

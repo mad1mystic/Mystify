@@ -11,6 +11,7 @@ public final class Prefs {
 
     private static final String FILE = "mystify_core";
     private static final String KEY_PROTECTED = "protected";
+    private static final String KEY_PAUSED = "paused";
     private static final String KEY_DOUBLE_TAP_KILL = "double_tap_kill";
     private static final String KEY_SHOW_ALL = "show_all_packages";
     private static final String PREFIX_AUTO = "auto_sec_";
@@ -42,6 +43,24 @@ public final class Prefs {
     public int protectedCount() {
         Set<String> current = prefs.getStringSet(KEY_PROTECTED, null);
         return current == null ? 0 : current.size();
+    }
+
+    public boolean isPaused(String packageName) {
+        Set<String> current = prefs.getStringSet(KEY_PAUSED, null);
+        return current != null && current.contains(packageName);
+    }
+
+    public void setPaused(String packageName, boolean paused) {
+        Set<String> current = prefs.getStringSet(KEY_PAUSED, null);
+        Set<String> next = current == null
+                ? new HashSet<String>()
+                : new HashSet<String>(current);
+        if (paused) {
+            next.add(packageName);
+        } else {
+            next.remove(packageName);
+        }
+        prefs.edit().putStringSet(KEY_PAUSED, next).apply();
     }
 
     public void clearProtected() {

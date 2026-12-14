@@ -60,6 +60,15 @@
 
     </LinearLayout>
 
+    <ImageView
+        android:id="@+id/app_pause_icon"
+        android:layout_width="12dp"
+        android:layout_height="12dp"
+        android:layout_marginEnd="6dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_pause"
+        android:visibility="gone" />
+
     <TextView
         android:id="@+id/app_status"
         android:layout_width="wrap_content"

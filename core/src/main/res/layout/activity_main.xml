@@ -456,6 +456,22 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:text="@string/gesture_swipe_title"
+                            android:textColor="@color/karui_neon_lime"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="10dp"
+                            android:text="@string/gesture_swipe_desc"
+                            android:textColor="@color/karui_on_surface"
+                            android:textSize="12sp" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
                             android:text="@string/gesture_row_double_title"
                             android:textColor="@color/karui_neon_lime"
                             android:textSize="13sp"

@@ -18,6 +18,7 @@ import android.provider.Settings;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
@@ -192,6 +193,11 @@ public final class MainActivity extends Activity {
 
     private long lastTapTime;
     private int lastTapPosition = -1;
+
+    private float swipeDownX;
+    private float swipeDownY;
+    private int swipePosition = -1;
+    private boolean swipeTriggered;
 
     private Set<String> runningCache;
     private Map<String, Long> lastOpenedCache;
@@ -701,6 +707,7 @@ public final class MainActivity extends Activity {
         AppListAdapter.Entry entry = new AppListAdapter.Entry(
                 name, info.packageName, info, getString(R.string.status_unknown));
         entry.protectedApp = prefs.isProtected(info.packageName);
+        entry.paused = prefs.isPaused(info.packageName);
         entry.autoSeconds = prefs.getAutoSeconds(info.packageName);
         entry.running = runningCache != null
                 && runningCache.contains(info.packageName);
@@ -723,6 +730,36 @@ public final class MainActivity extends Activity {
             @Override
             public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
                 handleRowTap(position);
+            }
+        });
+        list.setOnTouchListener(new View.OnTouchListener() {
+            @Override
+            public boolean onTouch(View v, MotionEvent event) {
+                ListView lv = (ListView) v;
+                int action = event.getActionMasked();
+                if (action == MotionEvent.ACTION_DOWN) {
+                    swipeDownX = event.getX();
+                    swipeDownY = event.getY();
+                    swipePosition = lv.pointToPosition((int) event.getX(), (int) event.getY());
+                    swipeTriggered = false;
+                } else if (action == MotionEvent.ACTION_MOVE && !swipeTriggered
+                        && swipePosition != ListView.INVALID_POSITION
+                        && entries != null
+                        && swipePosition >= 0 && swipePosition < entries.size()) {
+                    float dx = event.getX() - swipeDownX;
+                    float dy = event.getY() - swipeDownY;
+                    float thresholdPx = 80f * getResources().getDisplayMetrics().density;
+                    if (dx < -thresholdPx && Math.abs(dy) < Math.abs(dx) / 2f) {
+                        swipeTriggered = true;
+                        togglePause(adapter.getItem(swipePosition));
+                    }
+                } else if (action == MotionEvent.ACTION_UP
+                        || action == MotionEvent.ACTION_CANCEL) {
+                    swipePosition = -1;
+                    swipeTriggered = false;
+                }
+                // Never consume: ListView scrolling/taps keep working.
+                return false;
             }
         });
 
@@ -943,6 +980,43 @@ public final class MainActivity extends Activity {
                         updateCounts();
                         if (scrollTop && appList instanceof ListView) {
                             ((ListView) appList).setSelection(0);
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    /** Swipe-left on a running row toggles its background pause (AppOps). */
+    private void togglePause(final AppListAdapter.Entry entry) {
+        if (entry == null || !entry.running) {
+            toast(getString(R.string.pause_only_running));
+            return;
+        }
+        if (entry.protectedApp) {
+            toast(getString(R.string.protected_block, entry.label));
+            return;
+        }
+        final boolean target = !entry.paused;
+        toast(getString(R.string.preparing));
+        executor.execute(new Runnable() {
+            @Override
+            public void run() {
+                final boolean ok = Privilege.setBackgroundPaused(entry.packageName, target);
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (ok) {
+                            entry.paused = target;
+                            prefs.setPaused(entry.packageName, target);
+                            if (adapter != null) {
+                                adapter.notifyDataSetChanged();
+                            }
+                            toast(getString(target
+                                    ? R.string.paused_toast
+                                    : R.string.resumed_toast, entry.label));
+                        } else {
+                            toast(getString(R.string.pause_failed));
                         }
                     }
                 });
