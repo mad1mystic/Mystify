@@ -75,6 +75,7 @@ public final class MainActivity extends Activity {
     private View btnOpenAccessibility;
     private View accessibilityHint;
     private View btnOpenUsage;
+    private View btnCheckRoot;
     private TextView protectedCountText;
     private TextView statsSampleText;
     private TextView ramTextView;
@@ -265,6 +266,7 @@ public final class MainActivity extends Activity {
         btnOpenAccessibility = findViewById(R.id.btn_open_accessibility);
         accessibilityHint = findViewById(R.id.accessibility_hint);
         btnOpenUsage = findViewById(R.id.btn_open_usage);
+        btnCheckRoot = findViewById(R.id.btn_check_root);
         protectedCountText = findViewById(R.id.protected_count_text);
         statsSampleText = findViewById(R.id.stats_sample_text);
         runningAppsText = findViewById(R.id.running_apps);
@@ -812,9 +814,14 @@ public final class MainActivity extends Activity {
                 : R.string.backend_a11y_no) + "\n" + getString(usageAccess
                 ? R.string.backend_usage_yes
                 : R.string.backend_usage_no));
+        // When Accessibility is the chosen backend, never surface Shizuku
+        // or root permission prompts/buttons (user directive, hotfix).
         if (btnRequestShizuku != null) {
             btnRequestShizuku.setVisibility(
-                    alive && !granted ? View.VISIBLE : View.GONE);
+                    alive && !granted && !accessibility ? View.VISIBLE : View.GONE);
+        }
+        if (btnCheckRoot != null) {
+            btnCheckRoot.setVisibility(accessibility ? View.GONE : View.VISIBLE);
         }
         if (btnOpenAccessibility != null) {
             btnOpenAccessibility.setVisibility(
