@@ -24,6 +24,7 @@
 
         <TextView
             android:id="@+id/toolbar_title"
+            android:includeFontPadding="false"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:fontFamily="@font/orbitron"
@@ -56,15 +57,59 @@
                 android:shadowDy="0"
                 android:shadowRadius="14"
                 android:text="@string/tagline"
+                android:includeFontPadding="false"
                 android:textColor="@color/karui_neon_green"
                 android:textSize="12sp" />
 
-        <ImageView
-                android:layout_width="32dp"
-                android:layout_height="32dp"
-                android:layout_marginStart="10dp"
-                android:importantForAccessibility="no"
-                android:src="@drawable/header_lotus" />
+        <FrameLayout
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="6dp"
+                android:clipChildren="false"
+                android:clipToPadding="false">
+
+                <ImageView
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/header_lotus" />
+
+                <ImageView
+                    android:id="@+id/sparkle_1"
+                    android:layout_width="10dp"
+                    android:layout_height="10dp"
+                    android:layout_gravity="top|start"
+                    android:layout_marginStart="6dp"
+                    android:layout_marginTop="6dp"
+                    android:alpha="0"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_sparkle" />
+
+                <ImageView
+                    android:id="@+id/sparkle_2"
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:layout_gravity="top|start"
+                    android:layout_marginStart="18dp"
+                    android:layout_marginTop="0dp"
+                    android:alpha="0"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_sparkle" />
+
+                <ImageView
+                    android:id="@+id/sparkle_3"
+                    android:layout_width="9dp"
+                    android:layout_height="9dp"
+                    android:layout_gravity="top|start"
+                    android:layout_marginStart="32dp"
+                    android:layout_marginTop="8dp"
+                    android:alpha="0"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_sparkle" />
+
+            </FrameLayout>
         </LinearLayout>
 
     </LinearLayout>

@@ -1,5 +1,9 @@
 package com.mystify.core;
 
+import android.animation.Animator;
+import android.animation.AnimatorSet;
+import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.Dialog;
@@ -23,6 +27,7 @@ import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.Window;
+import android.view.animation.AccelerateInterpolator;
 import android.view.WindowManager;
 import android.widget.AdapterView;
 import android.widget.CompoundButton;
@@ -140,6 +145,7 @@ public final class MainActivity extends Activity {
     private long lastFloatTapMs;
     private boolean gestureExpanded;
     private boolean aboutExpanded;
+    private final List<Animator> sparkleAnimators = new ArrayList<>();
 
     private final Runnable floatSingleTap = new Runnable() {
         @Override
@@ -306,10 +312,12 @@ public final class MainActivity extends Activity {
             startRunningRefresh(true, true);
         }
         startRamPolling();
+        startSparkleAnimation();
     }
 
     @Override
     protected void onPause() {
+        stopSparkleAnimation();
         stopRamPolling();
         // Release cached icon bitmaps (~1-2 MB) for the background lifetime.
         if (adapter != null) {
@@ -331,6 +339,50 @@ public final class MainActivity extends Activity {
             ramPollingActive = true;
             ramHandler.post(ramPoller);
         }
+    }
+
+    /**
+     * Looping sparkle rise from the header lotus (foreground only: started
+     * in onResume, cancelled in onPause so it costs no background battery).
+     * Three tiny views, alpha+translation only, hardware accelerated.
+     */
+    private void startSparkleAnimation() {
+        stopSparkleAnimation();
+        float travelPx = -20f * getResources().getDisplayMetrics().density;
+        int[] ids = {R.id.sparkle_1, R.id.sparkle_2, R.id.sparkle_3};
+        int[] delays = {0, 450, 900};
+        long[] durations = {1600L, 1900L, 2200L};
+        for (int i = 0; i < ids.length; i++) {
+            View spark = findViewById(ids[i]);
+            if (spark == null) {
+                continue;
+            }
+            spark.setAlpha(0f);
+            spark.setTranslationY(0f);
+            ObjectAnimator rise = ObjectAnimator.ofFloat(spark, "translationY", 0f, travelPx);
+            ObjectAnimator fade = ObjectAnimator.ofFloat(spark, "alpha", 0f, 1f, 0f);
+            rise.setDuration(durations[i]);
+            fade.setDuration(durations[i]);
+            rise.setStartDelay(delays[i]);
+            fade.setStartDelay(delays[i]);
+            rise.setRepeatCount(ValueAnimator.INFINITE);
+            fade.setRepeatCount(ValueAnimator.INFINITE);
+            rise.setRepeatMode(ValueAnimator.RESTART);
+            fade.setRepeatMode(ValueAnimator.RESTART);
+            rise.setInterpolator(new AccelerateInterpolator());
+            fade.setInterpolator(new AccelerateInterpolator());
+            AnimatorSet set = new AnimatorSet();
+            set.playTogether(rise, fade);
+            set.start();
+            sparkleAnimators.add(set);
+        }
+    }
+
+    private void stopSparkleAnimation() {
+        for (Animator animator : sparkleAnimators) {
+            animator.cancel();
+        }
+        sparkleAnimators.clear();
     }
 
     private void stopRamPolling() {
