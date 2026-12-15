@@ -691,10 +691,12 @@ public final class MainActivity extends Activity {
             clearProtected.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    prefs.clearProtected();
-                    refreshProtectedCount();
-                    loadApps();
-                    toast(getString(R.string.protected_cleared));
+                    int count = prefs.protectedCount();
+                    if (count <= 0) {
+                        toast(getString(R.string.no_protected));
+                        return;
+                    }
+                    showClearProtectedDialog(count);
                 }
             });
         }
@@ -1269,6 +1271,33 @@ public final class MainActivity extends Activity {
     }
 
     private Dialog currentDialog;
+
+    private void showClearProtectedDialog(final int count) {
+        View content = LayoutInflater.from(this)
+                .inflate(R.layout.dialog_clear_protected, null);
+        TextView message = content.findViewById(R.id.clear_message);
+        message.setText(getString(R.string.clear_protected_message, count));
+
+        final Dialog dialog = new Dialog(this);
+        prepareKaruiDialog(dialog, content);
+        content.findViewById(R.id.btn_clear_cancel).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                dialog.dismiss();
+            }
+        });
+        content.findViewById(R.id.btn_clear_confirm).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                dialog.dismiss();
+                prefs.clearProtected();
+                refreshProtectedCount();
+                loadApps();
+                toast(getString(R.string.protected_cleared));
+            }
+        });
+        dialog.show();
+    }
 
     private void prepareKaruiDialog(Dialog dialog, View content) {
         currentDialog = dialog;
