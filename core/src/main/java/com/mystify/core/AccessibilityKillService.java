@@ -7,6 +7,9 @@ import android.util.Log;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import java.util.concurrent.CountDownLatch;
 
 /**
@@ -24,6 +27,16 @@ public final class AccessibilityKillService extends AccessibilityService {
 
     private static String pendingPackage;
     private static CountDownLatch pendingLatch;
+
+    /** Last foreground-sighting time per package (no-privilege recency). */
+    private static final Map<String, Long> LAST_SEEN = new HashMap<>();
+
+    /** Copy of last foreground-sighting timestamps per package. */
+    public static Map<String, Long> recentSnapshot() {
+        synchronized (LAST_SEEN) {
+            return new HashMap<>(LAST_SEEN);
+        }
+    }
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private boolean finishScheduled;
@@ -49,6 +62,13 @@ public final class AccessibilityKillService extends AccessibilityService {
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
+        if (event != null
+                && event.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+                && event.getPackageName() != null) {
+            synchronized (LAST_SEEN) {
+                LAST_SEEN.put(event.getPackageName().toString(), System.currentTimeMillis());
+            }
+        }
         String pending;
         synchronized (LOCK) {
             pending = pendingPackage;

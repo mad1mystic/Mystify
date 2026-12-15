@@ -1,10 +1,14 @@
 package com.mystify.core;
 
 import android.accessibilityservice.AccessibilityServiceInfo;
+import android.app.AppOpsManager;
+import android.app.usage.UsageEvents;
+import android.app.usage.UsageStatsManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Process;
 import android.provider.Settings;
 import android.util.Log;
 import android.view.accessibility.AccessibilityManager;
@@ -251,6 +255,60 @@ public final class Privilege {
      * backend produced output (callers keep the previous state); an empty
      * set means the snapshot succeeded and nothing was running.
      */
+    /** True when the user granted Usage Access to Mystify. */
+    public static boolean hasUsageAccess(Context context) {
+        try {
+            AppOpsManager ops = (AppOpsManager) context.getSystemService(Context.APP_OPS_SERVICE);
+            return ops != null && ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS,
+                    Process.myUid(), context.getPackageName()) == AppOpsManager.MODE_ALLOWED;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /**
+     * Last foreground time per package from UsageStats events (last 6 h).
+     * No-privilege fallback for recency/running marks when ps is
+     * unavailable (no Shizuku/root): packages foregrounded recently are
+     * treated as running for display/sorting purposes. Null when Usage
+     * Access is not granted.
+     */
+    public static Map<String, Long> usageRecency(Context context) {
+        if (!hasUsageAccess(context)) {
+            return null;
+        }
+        try {
+            UsageStatsManager usm = (UsageStatsManager) context
+                    .getSystemService(Context.USAGE_STATS_SERVICE);
+            if (usm == null) {
+                return null;
+            }
+            long end = System.currentTimeMillis();
+            long begin = end - 6L * 3600L * 1000L;
+            Map<String, Long> latest = new HashMap<>();
+            UsageEvents events = usm.queryEvents(begin, end);
+            if (events == null) {
+                return latest;
+            }
+            UsageEvents.Event event = new UsageEvents.Event();
+            while (events.hasNextEvent()) {
+                events.getNextEvent(event);
+                if (event.getEventType() == UsageEvents.Event.MOVE_TO_FOREGROUND
+                        && event.getPackageName() != null) {
+                    String pkg = event.getPackageName();
+                    Long ts = event.getTimeStamp();
+                    Long prev = latest.get(pkg);
+                    if (prev == null || ts > prev) {
+                        latest.put(pkg, ts);
+                    }
+                }
+            }
+            return latest;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
     /** One `ps -A` snapshot: live package names plus their pids. */
     public static final class RunningSnapshot {
         public final Set<String> packages;

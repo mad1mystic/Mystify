@@ -40,6 +40,7 @@ import android.widget.Toast;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -73,6 +74,7 @@ public final class MainActivity extends Activity {
     private TextView btnRequestShizuku;
     private View btnOpenAccessibility;
     private View accessibilityHint;
+    private View btnOpenUsage;
     private TextView protectedCountText;
     private TextView statsSampleText;
     private TextView ramTextView;
@@ -262,6 +264,7 @@ public final class MainActivity extends Activity {
         btnRequestShizuku = findViewById(R.id.btn_request_shizuku);
         btnOpenAccessibility = findViewById(R.id.btn_open_accessibility);
         accessibilityHint = findViewById(R.id.accessibility_hint);
+        btnOpenUsage = findViewById(R.id.btn_open_usage);
         protectedCountText = findViewById(R.id.protected_count_text);
         statsSampleText = findViewById(R.id.stats_sample_text);
         runningAppsText = findViewById(R.id.running_apps);
@@ -719,6 +722,19 @@ public final class MainActivity extends Activity {
             });
         }
 
+        if (btnOpenUsage != null) {
+            btnOpenUsage.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    try {
+                        startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS));
+                    } catch (Throwable t) {
+                        toast(getString(R.string.open_settings_failed));
+                    }
+                }
+            });
+        }
+
         View checkRoot = findViewById(R.id.btn_check_root);
         if (checkRoot != null) {
             checkRoot.setOnClickListener(new View.OnClickListener() {
@@ -790,9 +806,12 @@ public final class MainActivity extends Activity {
                         ? getString(R.string.backend_root_no)
                         : getString(R.string.backend_root_unknown);
         boolean accessibility = Privilege.isAccessibilityEnabled(this);
+        boolean usageAccess = Privilege.hasUsageAccess(this);
         backendStatus.setText(shizuku + "\n" + rootText + "\n" + getString(accessibility
                 ? R.string.backend_a11y_yes
-                : R.string.backend_a11y_no));
+                : R.string.backend_a11y_no) + "\n" + getString(usageAccess
+                ? R.string.backend_usage_yes
+                : R.string.backend_usage_no));
         if (btnRequestShizuku != null) {
             btnRequestShizuku.setVisibility(
                     alive && !granted ? View.VISIBLE : View.GONE);
@@ -804,6 +823,9 @@ public final class MainActivity extends Activity {
         if (accessibilityHint != null) {
             accessibilityHint.setVisibility(
                     accessibility ? View.GONE : View.VISIBLE);
+        }
+        if (btnOpenUsage != null) {
+            btnOpenUsage.setVisibility(usageAccess ? View.GONE : View.VISIBLE);
         }
     }
 
@@ -1137,8 +1159,38 @@ public final class MainActivity extends Activity {
             @Override
             public void run() {
                 final Privilege.RunningSnapshot snapshot = Privilege.runningSnapshot();
-                final Set<String> running = snapshot == null ? null : snapshot.packages;
-                final Map<String, Long> opened = Privilege.lastOpenedPackages();
+                Set<String> running = snapshot == null ? null : snapshot.packages;
+                Map<String, Long> opened = Privilege.lastOpenedPackages();
+                if (running == null) {
+                    // No ps backend (no Shizuku/root): approximate running
+                    // from Usage Access recency merged with accessibility
+                    // foreground sightings. RAM stays unknown without a
+                    // privileged backend - that part has no substitute.
+                    Map<String, Long> recency = Privilege.usageRecency(MainActivity.this);
+                    Map<String, Long> seen = AccessibilityKillService.recentSnapshot();
+                    if (recency == null && !seen.isEmpty()) {
+                        recency = new HashMap<>();
+                    }
+                    if (recency != null) {
+                        for (Map.Entry<String, Long> e : seen.entrySet()) {
+                            Long prev = recency.get(e.getKey());
+                            if (prev == null || e.getValue() > prev) {
+                                recency.put(e.getKey(), e.getValue());
+                            }
+                        }
+                        if (opened == null) {
+                            opened = recency;
+                        }
+                        long cutoff = System.currentTimeMillis() - 30L * 60L * 1000L;
+                        Set<String> recent = new HashSet<>();
+                        for (Map.Entry<String, Long> e : recency.entrySet()) {
+                            if (e.getValue() >= cutoff) {
+                                recent.add(e.getKey());
+                            }
+                        }
+                        running = recent;
+                    }
+                }
                 runningCache = running;
                 lastOpenedCache = opened;
                 lastPidMap = snapshot == null ? null : snapshot.pids;

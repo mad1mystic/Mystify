@@ -72,6 +72,9 @@
     <string name="backend_root_unknown">Root: not checked</string>
     <string name="backend_a11y_yes">Accessibility: on</string>
     <string name="backend_a11y_no">Accessibility: off</string>
+    <string name="backend_usage_yes">Usage access: on</string>
+    <string name="backend_usage_no">Usage access: off</string>
+    <string name="open_usage_button">Usage access settings</string>
     <string name="open_accessibility_button">Accessibility settings</string>
     <string name="accessibility_restricted_hint">If Mystify is greyed out there: open Mystify App info, tap the three dots, then Allow restricted settings - then turn it on.</string>
     <string name="open_settings_failed">Could not open Accessibility settings</string>

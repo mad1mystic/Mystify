@@ -317,6 +317,14 @@
                         android:textColor="@color/karui_on_surface_variant"
                         android:textSize="11sp"
                         android:visibility="gone" />
+                    <TextView
+                        android:id="@+id/btn_open_usage"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        style="@style/KaruiButton"
+                        android:text="@string/open_usage_button"
+                        android:visibility="gone" />
 
                 </LinearLayout>
 
