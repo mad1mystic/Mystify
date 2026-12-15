@@ -72,6 +72,7 @@ public final class MainActivity extends Activity {
     private TextView backendStatus;
     private TextView btnRequestShizuku;
     private View btnOpenAccessibility;
+    private View accessibilityHint;
     private TextView protectedCountText;
     private TextView statsSampleText;
     private TextView ramTextView;
@@ -260,6 +261,7 @@ public final class MainActivity extends Activity {
         backendStatus = findViewById(R.id.backend_status);
         btnRequestShizuku = findViewById(R.id.btn_request_shizuku);
         btnOpenAccessibility = findViewById(R.id.btn_open_accessibility);
+        accessibilityHint = findViewById(R.id.accessibility_hint);
         protectedCountText = findViewById(R.id.protected_count_text);
         statsSampleText = findViewById(R.id.stats_sample_text);
         runningAppsText = findViewById(R.id.running_apps);
@@ -308,6 +310,9 @@ public final class MainActivity extends Activity {
         // Returning from another app (e.g. one just opened): refresh the
         // running snapshot once. No polling while Mystify stays open.
         bindTelemetry();
+        if (panelSettings != null && panelSettings.getVisibility() == View.VISIBLE) {
+            refreshSettingsUi();
+        }
         if (entries != null) {
             startRunningRefresh(true, true);
         }
@@ -794,6 +799,10 @@ public final class MainActivity extends Activity {
         }
         if (btnOpenAccessibility != null) {
             btnOpenAccessibility.setVisibility(
+                    accessibility ? View.GONE : View.VISIBLE);
+        }
+        if (accessibilityHint != null) {
+            accessibilityHint.setVisibility(
                     accessibility ? View.GONE : View.VISIBLE);
         }
     }

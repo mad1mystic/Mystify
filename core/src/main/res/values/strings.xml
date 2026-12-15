@@ -73,6 +73,7 @@
     <string name="backend_a11y_yes">Accessibility: on</string>
     <string name="backend_a11y_no">Accessibility: off</string>
     <string name="open_accessibility_button">Accessibility settings</string>
+    <string name="accessibility_restricted_hint">If Mystify is greyed out there: open Mystify App info, tap the three dots, then Allow restricted settings - then turn it on.</string>
     <string name="open_settings_failed">Could not open Accessibility settings</string>
     <string name="accessibility_service_description">Opens App Info and taps Force stop for apps you choose in Mystify. For devices without Shizuku or root. Does nothing otherwise.</string>
     <string name="grant_shizuku_button">Grant Shizuku</string>

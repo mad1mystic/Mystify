@@ -307,6 +307,16 @@
                         style="@style/KaruiButton"
                         android:text="@string/open_accessibility_button"
                         android:visibility="gone" />
+                    <TextView
+                        android:id="@+id/accessibility_hint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:fontFamily="@font/share_tech_mono"
+                        android:text="@string/accessibility_restricted_hint"
+                        android:textColor="@color/karui_on_surface_variant"
+                        android:textSize="11sp"
+                        android:visibility="gone" />
 
                 </LinearLayout>
 
