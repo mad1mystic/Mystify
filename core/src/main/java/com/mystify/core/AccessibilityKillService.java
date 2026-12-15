@@ -41,6 +41,30 @@ public final class AccessibilityKillService extends AccessibilityService {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private boolean finishScheduled;
+    private String lastForegroundPackage;
+    private SharedPreferences seenPrefs;
+
+    @Override
+    public void onServiceConnected() {
+        super.onServiceConnected();
+        // Reload persisted sightings so the no-privilege fallback survives
+        // process restarts (previously the in-memory map reset on reinstall
+        // or process death, leaving no RUNNING marks after relaunch).
+        try {
+            seenPrefs = getSharedPreferences("a11y_seen", MODE_PRIVATE);
+            synchronized (LAST_SEEN) {
+                for (Map.Entry<String, ?> entry : seenPrefs.getAll().entrySet()) {
+                    if (entry.getKey().startsWith("seen_")
+                            && entry.getValue() instanceof Long) {
+                        LAST_SEEN.put(entry.getKey().substring("seen_".length()),
+                                (Long) entry.getValue());
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+            seenPrefs = null;
+        }
+    }
 
     /** Marks a package pending and returns the latch released after tapping. */
     public static CountDownLatch begin(String packageName) {
@@ -66,8 +90,19 @@ public final class AccessibilityKillService extends AccessibilityService {
         if (event != null
                 && event.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
                 && event.getPackageName() != null) {
+            String pkgStr = event.getPackageName().toString();
+            long now = System.currentTimeMillis();
             synchronized (LAST_SEEN) {
-                LAST_SEEN.put(event.getPackageName().toString(), System.currentTimeMillis());
+                LAST_SEEN.put(pkgStr, now);
+            }
+            if (!pkgStr.equals(lastForegroundPackage)) {
+                lastForegroundPackage = pkgStr;
+                if (seenPrefs != null) {
+                    try {
+                        seenPrefs.edit().putLong("seen_" + pkgStr, now).apply();
+                    } catch (Throwable ignored) {
+                    }
+                }
             }
         }
         String pending;

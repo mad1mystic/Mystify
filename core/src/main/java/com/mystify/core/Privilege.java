@@ -213,10 +213,17 @@ public final class Privilege {
         if (viaShizuku != null) {
             return viaShizuku;
         }
+        boolean accessibilityEnabled = context != null && isAccessibilityEnabled(context);
+        // If the user opted into Accessibility and root has not already been
+        // granted in this process, go straight to Accessibility instead of
+        // surprising them with a `su` authorisation prompt on first kill.
+        if (accessibilityEnabled && rootState() != 1) {
+            return forceStopViaAccessibility(context, packageName);
+        }
         if (isRootAvailable()) {
             return runRoot(command);
         }
-        if (context != null && isAccessibilityEnabled(context)) {
+        if (accessibilityEnabled) {
             return forceStopViaAccessibility(context, packageName);
         }
         return false;

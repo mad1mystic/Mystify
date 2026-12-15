@@ -1556,7 +1556,8 @@ public final class MainActivity extends Activity {
                             }
                             updateCounts();
                             toast(getString(R.string.stopped, entry.label));
-                        } else if (!Privilege.shizukuGranted() && Privilege.shizukuAlive()) {
+                        } else if (!Privilege.shizukuGranted() && Privilege.shizukuAlive()
+                                && !Privilege.isAccessibilityEnabled(MainActivity.this)) {
                             Privilege.requestShizuku();
                             toast(getString(R.string.grant_shizuku_hint));
                         } else {
