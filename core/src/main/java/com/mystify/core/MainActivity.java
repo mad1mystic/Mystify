@@ -1194,16 +1194,18 @@ public final class MainActivity extends Activity {
                 runningCache = running;
                 lastOpenedCache = opened;
                 lastPidMap = snapshot == null ? null : snapshot.pids;
+                final Set<String> runningFinal = running;
+                final Map<String, Long> openedFinal = opened;
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
-                        if (entries == null || running == null) {
+                        if (entries == null || runningFinal == null) {
                             return;
                         }
                         for (AppListAdapter.Entry entry : entries) {
-                            entry.running = running.contains(entry.packageName);
-                            if (opened != null) {
-                                entry.lastOpenedMs = opened.getOrDefault(
+                            entry.running = runningFinal.contains(entry.packageName);
+                            if (openedFinal != null) {
+                                entry.lastOpenedMs = openedFinal.getOrDefault(
                                         entry.packageName, 0L);
                             }
                             if (entry.running) {
