@@ -8,7 +8,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
-import android.os.Process;
 import android.provider.Settings;
 import android.util.Log;
 import android.view.accessibility.AccessibilityManager;
@@ -260,7 +259,7 @@ public final class Privilege {
         try {
             AppOpsManager ops = (AppOpsManager) context.getSystemService(Context.APP_OPS_SERVICE);
             return ops != null && ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS,
-                    Process.myUid(), context.getPackageName()) == AppOpsManager.MODE_ALLOWED;
+                    android.os.Process.myUid(), context.getPackageName()) == AppOpsManager.MODE_ALLOWED;
         } catch (Throwable ignored) {
             return false;
         }
