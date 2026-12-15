@@ -1,6 +1,7 @@
 package com.mystify.core;
 
 import android.accessibilityservice.AccessibilityService;
+import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
