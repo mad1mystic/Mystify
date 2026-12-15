@@ -54,7 +54,7 @@ import rikka.shizuku.Shizuku;
 public final class MainActivity extends Activity {
 
     private static final String TAG = "MystifyCore";
-    private static final long DOUBLE_TAP_MS = 120L;
+    private static final long DOUBLE_TAP_MS = 220L;
 
     private Prefs prefs;
     private AppListAdapter adapter;
@@ -213,6 +213,12 @@ public final class MainActivity extends Activity {
     private float swipeDownY;
     private int swipePosition = -1;
     private boolean swipeTriggered;
+    private long lastDownTime;
+    private int lastDownPosition = -1;
+    private int suppressClickPosition = -1;
+    private long suppressClickTime;
+    private long lastFloatDownMs;
+    private boolean floatClickSuppressed;
 
     private Set<String> runningCache;
     private Map<String, Long> lastOpenedCache;
@@ -257,6 +263,24 @@ public final class MainActivity extends Activity {
                 @Override
                 public void onClick(View v) {
                     handleFloatingTap();
+                }
+            });
+            floatingLotus.setOnTouchListener(new View.OnTouchListener() {
+                @Override
+                public boolean onTouch(View v, MotionEvent event) {
+                    if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                        long now = SystemClock.uptimeMillis();
+                        if (now - lastFloatDownMs < 350L) {
+                            floatHandler.removeCallbacksAndMessages(floatToken);
+                            lastFloatTapMs = 0L;
+                            lastFloatDownMs = 0L;
+                            floatClickSuppressed = true;
+                            killAllRunning();
+                        } else {
+                            lastFloatDownMs = now;
+                        }
+                    }
+                    return false;
                 }
             });
         }
@@ -512,6 +536,10 @@ public final class MainActivity extends Activity {
     }
 
     private void handleFloatingTap() {
+        if (floatClickSuppressed) {
+            floatClickSuppressed = false;
+            return;
+        }
         long now = SystemClock.uptimeMillis();
         if (now - lastFloatTapMs < DOUBLE_TAP_MS) {
             floatHandler.removeCallbacksAndMessages(floatToken);
@@ -833,6 +861,27 @@ public final class MainActivity extends Activity {
                     swipeDownY = event.getY();
                     swipePosition = lv.pointToPosition((int) event.getX(), (int) event.getY());
                     swipeTriggered = false;
+                    // Reliable double-tap: detect on the second DOWN (within
+                    // 350 ms of the first DOWN), before the menu appears.
+                    // The trailing click is suppressed in handleRowTap.
+                    long nowDown = SystemClock.uptimeMillis();
+                    if (prefs.isDoubleTapKill() && adapter != null && entries != null
+                            && swipePosition != ListView.INVALID_POSITION
+                            && swipePosition == lastDownPosition
+                            && nowDown - lastDownTime < 350L
+                            && swipePosition >= 0 && swipePosition < entries.size()) {
+                        handler.removeCallbacksAndMessages(null);
+                        lastTapPosition = -1;
+                        lastTapTime = 0L;
+                        lastDownPosition = -1;
+                        lastDownTime = 0L;
+                        suppressClickPosition = swipePosition;
+                        suppressClickTime = nowDown;
+                        requestKill(adapter.getItem(swipePosition));
+                    } else {
+                        lastDownPosition = swipePosition;
+                        lastDownTime = nowDown;
+                    }
                 } else if (action == MotionEvent.ACTION_MOVE && !swipeTriggered
                         && swipePosition != ListView.INVALID_POSITION
                         && entries != null
@@ -1114,6 +1163,13 @@ public final class MainActivity extends Activity {
     }
 
     private void handleRowTap(int position) {
+        if (position == suppressClickPosition
+                && SystemClock.uptimeMillis() - suppressClickTime < 600L) {
+            suppressClickPosition = -1;
+            lastTapPosition = -1;
+            lastTapTime = 0L;
+            return;
+        }
         if (!prefs.isDoubleTapKill()) {
             showOptions(adapter.getItem(position));
             return;
