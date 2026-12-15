@@ -24,10 +24,10 @@ public final class AccessibilityKillService extends AccessibilityService {
 
     private static final String TAG = "MystifyA11y";
     private static final Object LOCK = new Object();
-    private static final long FINISH_DELAY_MS = 1500L;
 
     private static String pendingPackage;
     private static CountDownLatch pendingLatch;
+    private static int clickCount;
 
     /** Last foreground-sighting time per package (no-privilege recency). */
     private static final Map<String, Long> LAST_SEEN = new HashMap<>();
@@ -40,7 +40,19 @@ public final class AccessibilityKillService extends AccessibilityService {
     }
 
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private boolean finishScheduled;
+    private final Runnable finishRunnable = new Runnable() {
+        @Override
+        public void run() {
+            synchronized (LOCK) {
+                pendingPackage = null;
+                clickCount = 0;
+                if (pendingLatch != null) {
+                    pendingLatch.countDown();
+                    pendingLatch = null;
+                }
+            }
+        }
+    };
     private String lastForegroundPackage;
     private SharedPreferences seenPrefs;
 
@@ -70,6 +82,7 @@ public final class AccessibilityKillService extends AccessibilityService {
     public static CountDownLatch begin(String packageName) {
         synchronized (LOCK) {
             pendingPackage = packageName;
+            clickCount = 0;
             pendingLatch = new CountDownLatch(1);
             return pendingLatch;
         }
@@ -78,6 +91,7 @@ public final class AccessibilityKillService extends AccessibilityService {
     public static void cancel() {
         synchronized (LOCK) {
             pendingPackage = null;
+            clickCount = 0;
             if (pendingLatch != null) {
                 pendingLatch.countDown();
                 pendingLatch = null;
@@ -117,8 +131,25 @@ public final class AccessibilityKillService extends AccessibilityService {
             return;
         }
         try {
+            int stage;
+            synchronized (LOCK) {
+                stage = clickCount;
+            }
             if (clickForceStop(root)) {
-                scheduleFinish();
+                synchronized (LOCK) {
+                    clickCount++;
+                    stage = clickCount;
+                }
+                // First click may open a confirmation dialog: give it up to
+                // 4 s to appear and be confirmed. A second Force stop tap
+                // (dialog positive button on some OEMs) finishes quickly.
+                scheduleFinish(stage >= 2 ? 800L : 4000L);
+            } else if (stage >= 1 && clickOkButton(root)) {
+                // Confirmation dialog with OK positive button (AOSP/Graphene).
+                synchronized (LOCK) {
+                    clickCount++;
+                }
+                scheduleFinish(800L);
             }
         } catch (Throwable t) {
             Log.w(TAG, "accessibility tap failed", t);
@@ -143,26 +174,9 @@ public final class AccessibilityKillService extends AccessibilityService {
         super.onDestroy();
     }
 
-    private void scheduleFinish() {
-        if (finishScheduled) {
-            return;
-        }
-        finishScheduled = true;
-        // Delay so a confirmation dialog (Force stop -> confirm) gets its
-        // own window event and can be tapped too before we report done.
-        handler.postDelayed(new Runnable() {
-            @Override
-            public void run() {
-                finishScheduled = false;
-                synchronized (LOCK) {
-                    pendingPackage = null;
-                    if (pendingLatch != null) {
-                        pendingLatch.countDown();
-                        pendingLatch = null;
-                    }
-                }
-            }
-        }, FINISH_DELAY_MS);
+    private void scheduleFinish(long delayMs) {
+        handler.removeCallbacks(finishRunnable);
+        handler.postDelayed(finishRunnable, delayMs);
     }
 
     private static boolean clickForceStop(AccessibilityNodeInfo node) {
@@ -174,7 +188,8 @@ public final class AccessibilityKillService extends AccessibilityService {
             while (target != null && !target.isClickable()) {
                 target = target.getParent();
             }
-            if (target != null && target.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+            if (target != null && target.isEnabled()
+                    && target.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
                 return true;
             }
         }
@@ -187,11 +202,41 @@ public final class AccessibilityKillService extends AccessibilityService {
         return false;
     }
 
+    private static boolean clickOkButton(AccessibilityNodeInfo node) {
+        if (node == null) {
+            return false;
+        }
+        if (isOkLabel(node.getText()) || isOkLabel(node.getContentDescription())) {
+            AccessibilityNodeInfo target = node;
+            while (target != null && !target.isClickable()) {
+                target = target.getParent();
+            }
+            if (target != null && target.isEnabled()
+                    && target.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+                return true;
+            }
+        }
+        for (int i = 0; i < node.getChildCount(); i++) {
+            AccessibilityNodeInfo child = node.getChild(i);
+            if (child != null && clickOkButton(child)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isOkLabel(CharSequence text) {
+        return text != null && "ok".equals(text.toString().trim().toLowerCase());
+    }
+
     private static boolean isForceStopLabel(CharSequence text) {
         if (text == null) {
             return false;
         }
         String value = text.toString().trim().toLowerCase();
-        return value.equals("force stop") || value.contains("force stop");
+        // Exclude the confirmation dialog title ("Force stop?") so we click
+        // real buttons, not its heading.
+        return value.equals("force stop")
+                || (value.contains("force stop") && !value.endsWith("?"));
     }
 }
