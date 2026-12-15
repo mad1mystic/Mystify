@@ -95,7 +95,7 @@
     <string name="about_karui">Karui design: github.com/ronynn/karui</string>
     <string name="about_credits">Mystify Core is based on the K-Task architecture by CJVFX - heartfelt thanks for the excellent app that inspired this tiny, fast rebuild. Karui interface design by ronynn.</string>
     <string name="about_changelog_title">CHANGELOG</string>
-    <string name="about_changelog">2.0.0 - Neon Karui core (160 KB): floating lotus, per-app PSS RAM, Auto timers, swipe-to-pause, Shizuku/root/Accessibility backends.\nHotfixes: back-gesture routing, instant RAM polling, tap-to-menu speed, magenta-red RAM neon.</string>
+    <string name="about_changelog">2.0.1 - Back-gesture fix (Settings returns to Main), reliable double-tap force-close, per-app PSS RAM in green (foreground-only polling), swipe-left pause with magenta glyph, bigger header lotus with live rising sparkles, Gesture &amp; Usage order fixed.\n2.0.0 - Neon Karui core (160 KB): floating lotus, Auto timers, Shizuku/root/Accessibility backends, stable signed updates.</string>
     <string name="about_license">Licensed under the GNU General Public License v3.0 (GPL-3.0).</string>
     <string name="open_link_failed">Could not open link</string>
     <string name="statistics_addon_hint">Statistics and logs ship as a separate add-on APK so core stays small. Core shows the live app count and RAM above.</string>
