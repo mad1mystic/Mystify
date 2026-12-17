@@ -64,6 +64,8 @@ public final class AppListAdapter extends BaseAdapter {
     private final int colorRunning;
     private final int colorSafe;
     private final int colorVariant;
+    private final int colorNeonGreen;
+    private final int colorNeonRed;
     private final int colorRam;
     private final String ramUnknown;
 
@@ -87,6 +89,8 @@ public final class AppListAdapter extends BaseAdapter {
         this.colorRunning = context.getColor(R.color.karui_neon_green);
         this.colorSafe = context.getColor(R.color.karui_accent);
         this.colorVariant = context.getColor(R.color.karui_on_surface_variant);
+        this.colorNeonGreen = context.getColor(R.color.karui_neon_green);
+        this.colorNeonRed = context.getColor(R.color.karui_neon_red);
         this.colorRam = context.getColor(R.color.karui_neon_green);
         this.ramUnknown = context.getString(R.string.ram_unknown_value);
     }
@@ -122,6 +126,7 @@ public final class AppListAdapter extends BaseAdapter {
             holder.pkg = convertView.findViewById(R.id.app_package);
             holder.ram = convertView.findViewById(R.id.app_ram);
             holder.pauseIcon = convertView.findViewById(R.id.app_pause_icon);
+            holder.dot = convertView.findViewById(R.id.app_dot);
             holder.status = convertView.findViewById(R.id.app_status);
             convertView.setTag(holder);
         } else {
@@ -148,6 +153,19 @@ public final class AppListAdapter extends BaseAdapter {
         if (holder.pauseIcon != null) {
             holder.pauseIcon.setVisibility(
                     entry.running && entry.paused ? View.VISIBLE : View.GONE);
+        }
+        if (holder.dot != null) {
+            if (entry.slept) {
+                holder.dot.setImageTintList(null);
+                holder.dot.setColorFilter(colorNeonRed);
+                holder.dot.setVisibility(View.VISIBLE);
+            } else if (entry.protectedApp && entry.running) {
+                holder.dot.setImageTintList(null);
+                holder.dot.setColorFilter(colorNeonGreen);
+                holder.dot.setVisibility(View.VISIBLE);
+            } else {
+                holder.dot.setVisibility(View.GONE);
+            }
         }
         if (holder.ram != null) {
             if (entry.ramPssKb >= 0L) {
