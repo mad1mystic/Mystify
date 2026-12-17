@@ -46,8 +46,19 @@ public final class Privilege {
 
     public static final int REQUEST_CODE = 4242;
 
-    /** Parallel per-pid dumpsys workers (RAM polling only, foreground). */
-    private static final ExecutorService RAM_POOL = Executors.newFixedThreadPool(2);
+    /** Parallel per-pid dumpsys workers (RAM polling only, foreground).
+     *  Each `dumpsys meminfo` costs ~1 s of device work, so a 2-thread pool
+     *  made a 16-process snapshot take ~10 s; 8 threads plus streaming
+     *  results fills rows in ~1-3 s instead. */
+    private static final ExecutorService RAM_POOL = Executors.newFixedThreadPool(
+            8, new java.util.concurrent.ThreadFactory() {
+                @Override
+                public Thread newThread(Runnable runnable) {
+                    Thread thread = new Thread(runnable, "mystify-ram");
+                    thread.setDaemon(true);
+                    return thread;
+                }
+            });
 
     /** Daemon pool for time-boxed Shizuku calls. After long backgrounding the
      *  Shizuku manager process can be frozen by the system, and a binder call
@@ -509,8 +520,14 @@ public final class Privilege {
      * Returns null when no backend is available; polling is the caller's
      * job and must only happen while Mystify is in the foreground.
      */
+    /** Receives each package's RAM as soon as all its processes reported,
+     *  from the polling thread (callers must hop to the UI thread). */
+    public interface RamListener {
+        void onPackageRam(String packageName, long kb);
+    }
+
     public static Map<String, Long> ramForPackages(List<String> packages) {
-        return ramForPackages(packages, null);
+        return ramForPackages(packages, null, null);
     }
 
     /**
@@ -519,6 +536,11 @@ public final class Privilege {
      */
     public static Map<String, Long> ramForPackages(List<String> packages,
             Map<String, List<Integer>> pidMap) {
+        return ramForPackages(packages, pidMap, null);
+    }
+
+    public static Map<String, Long> ramForPackages(List<String> packages,
+            Map<String, List<Integer>> pidMap, final RamListener listener) {
         if (packages == null || packages.isEmpty()) {
             return null;
         }
@@ -575,17 +597,24 @@ public final class Privilege {
             });
             return ok ? result : null;
         }
-        // Shizuku: dumpsys meminfo by PID, fetched in parallel (one shell
-        // process per pid). Sequential per-package dumpsys took ~0.8 s each
-        // and delayed first values by ~10 s; parallel brings it to ~1-2 s.
-        List<Integer> pidArray = new ArrayList<>(pidToPackage.keySet());
-        Map<Integer, Future<Long>> futures = new HashMap<>();
+        // Shizuku: one `dumpsys meminfo -s <pid>` per process, 8 in parallel,
+        // delivered in completion order so fast rows appear immediately
+        // instead of waiting for the slowest pid in the batch.
+        final List<Integer> pidArray = new ArrayList<>(pidToPackage.keySet());
+        final Map<String, Integer> pending = new HashMap<>();
+        for (Integer pid : pidArray) {
+            String pkg = pidToPackage.get(pid);
+            Integer count = pending.get(pkg);
+            pending.put(pkg, count == null ? 1 : count + 1);
+        }
+        java.util.concurrent.ExecutorCompletionService<Object[]> completion =
+                new java.util.concurrent.ExecutorCompletionService<>(RAM_POOL);
         for (final Integer pid : pidArray) {
-            futures.put(pid, RAM_POOL.submit(new Callable<Long>() {
+            completion.submit(new Callable<Object[]>() {
                 @Override
-                public Long call() {
+                public Object[] call() {
                     final long[] value = {-1L};
-                    boolean ok = captureStreamingShizuku("dumpsys meminfo " + pid,
+                    boolean ok = captureStreamingShizuku("dumpsys meminfo -s " + pid,
                             new LineSink() {
                                 @Override
                                 public void onLine(String line) {
@@ -599,27 +628,50 @@ public final class Privilege {
                                     }
                                 }
                             });
-                    return ok && value[0] >= 0L ? value[0] : null;
+                    return ok && value[0] >= 0L
+                            ? new Object[]{pid, Long.valueOf(value[0])} : null;
                 }
-            }));
+            });
         }
         boolean anyOk = false;
-        for (Integer pid : pidArray) {
+        long deadline = System.currentTimeMillis() + 12000L;
+        for (int i = 0; i < pidArray.size(); i++) {
+            long waitMs = deadline - System.currentTimeMillis();
+            if (waitMs <= 0L) {
+                Log.w(TAG, "meminfo batch timed out with "
+                        + (pidArray.size() - i) + " pending");
+                break;
+            }
             try {
-                Long kb = futures.get(pid).get(20L, TimeUnit.SECONDS);
-                if (kb != null) {
-                    anyOk = true;
-                    String pkg = pidToPackage.get(pid);
-                    Long prev = result.get(pkg);
-                    result.put(pkg, (prev == null ? 0L : prev) + kb);
+                Future<Object[]> done = completion.poll(waitMs, TimeUnit.MILLISECONDS);
+                if (done == null) {
+                    break;
+                }
+                Object[] item = done.get();
+                if (item == null) {
+                    continue;
+                }
+                int pid = (Integer) item[0];
+                long kb = (Long) item[1];
+                anyOk = true;
+                String pkg = pidToPackage.get(pid);
+                Long prev = result.get(pkg);
+                long total = (prev == null ? 0L : prev) + kb;
+                result.put(pkg, total);
+                Integer left = pending.get(pkg);
+                left = left == null ? 0 : left - 1;
+                pending.put(pkg, left);
+                if (listener != null && left <= 0) {
+                    try {
+                        listener.onPackageRam(pkg, total);
+                    } catch (Throwable ignored) {
+                    }
                 }
             } catch (InterruptedException interrupted) {
                 Thread.currentThread().interrupt();
                 break;
             } catch (ExecutionException | RuntimeException failed) {
-                // Skip this pid; others may still have values.
-            } catch (java.util.concurrent.TimeoutException timedOut) {
-                Log.w(TAG, "meminfo timed out for pid " + pid);
+                // Skip; others may still report.
             }
         }
         return anyOk ? result : null;

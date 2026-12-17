@@ -119,7 +119,33 @@ public final class MainActivity extends Activity {
             executor.execute(new Runnable() {
                 @Override
                 public void run() {
-                    final Map<String, Long> ram = Privilege.ramForPackages(targets, lastPidMap);
+                    final Map<String, Long> ram = Privilege.ramForPackages(targets, lastPidMap,
+                            new Privilege.RamListener() {
+                                @Override
+                                public void onPackageRam(final String packageName,
+                                        final long kb) {
+                                    // Streamed row update: RAM appears as
+                                    // soon as that app's dumpsys finishes.
+                                    runOnUiThread(new Runnable() {
+                                        @Override
+                                        public void run() {
+                                            if (entries == null) {
+                                                return;
+                                            }
+                                            for (AppListAdapter.Entry entry : entries) {
+                                                if (packageName.equals(entry.packageName)
+                                                        && entry.ramPssKb != kb) {
+                                                    entry.ramPssKb = kb;
+                                                    if (adapter != null) {
+                                                        adapter.notifyDataSetChanged();
+                                                    }
+                                                    break;
+                                                }
+                                            }
+                                        }
+                                    });
+                                }
+                            });
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
@@ -1167,7 +1193,11 @@ public final class MainActivity extends Activity {
             public void run() {
                 final Privilege.RunningSnapshot snapshot = Privilege.runningSnapshot();
                 Set<String> running = snapshot == null ? null : snapshot.packages;
-                Map<String, Long> opened = Privilege.lastOpenedPackages();
+                // With a ps backend, fetch `usagestats` (slow, ~0.5-1 s)
+                // only after the running flags and RAM poll have been kicked
+                // off so RAM starts rendering immediately.
+                final boolean deferOpened = running != null;
+                Map<String, Long> opened = deferOpened ? null : Privilege.lastOpenedPackages();
                 if (running == null) {
                     // No ps backend (no Shizuku/root): approximate running
                     // from Usage Access recency merged with accessibility
@@ -1245,6 +1275,28 @@ public final class MainActivity extends Activity {
                         }
                     }
                 });
+                if (openedDeferred) {
+                    final Map<String, Long> openedLater = Privilege.lastOpenedPackages();
+                    if (openedLater != null) {
+                        lastOpenedCache = openedLater;
+                        runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (entries == null) {
+                                    return;
+                                }
+                                for (AppListAdapter.Entry entry : entries) {
+                                    entry.lastOpenedMs = openedLater.getOrDefault(
+                                            entry.packageName, 0L);
+                                }
+                                sortEntries();
+                                if (adapter != null) {
+                                    adapter.notifyDataSetChanged();
+                                }
+                            }
+                        });
+                    }
+                }
             }
         });
     }
