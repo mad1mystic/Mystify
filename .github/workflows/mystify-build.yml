@@ -4,7 +4,7 @@ name: Mystify debug build
 # All compilation happens on GitHub Actions; no local toolchain is required.
 on:
   push:
-    branches: [mystify, core]
+    branches: [mystify, core, icon-neon-ring]
   workflow_dispatch:
 
 concurrency:
