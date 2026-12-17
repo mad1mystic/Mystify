@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- No background at all (and no adaptive icon): only the neon-yellow
-         lotus. Legacy transparent PNGs render floating like Snapchat's
-         ghost in the drawer; adaptive icons got filled black by the
-         launcher. This color is now unused but kept transparent. -->
+    <!-- Kept transparent; the adaptive icon uses the platform transparent
+         colour as its background layer so no white plate is drawn. -->
     <color name="ic_launcher_background">#00000000</color>
 </resources>
