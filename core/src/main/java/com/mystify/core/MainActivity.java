@@ -1275,7 +1275,7 @@ public final class MainActivity extends Activity {
                         }
                     }
                 });
-                if (openedDeferred) {
+                if (deferOpened) {
                     final Map<String, Long> openedLater = Privilege.lastOpenedPackages();
                     if (openedLater != null) {
                         lastOpenedCache = openedLater;
