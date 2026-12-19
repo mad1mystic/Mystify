@@ -77,10 +77,11 @@
 
         <ImageView
             android:id="@+id/app_dot"
-            android:layout_width="8dp"
-            android:layout_height="8dp"
+            android:layout_width="7dp"
+            android:layout_height="7dp"
             android:layout_marginBottom="2dp"
             android:importantForAccessibility="no"
+            android:src="@drawable/ic_dot"
             android:visibility="gone" />
 
         <TextView

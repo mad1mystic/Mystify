@@ -65,7 +65,7 @@ public final class AppListAdapter extends BaseAdapter {
     private final int colorSafe;
     private final int colorVariant;
     private final int colorNeonGreen;
-    private final int colorNeonRed;
+    private final int colorNeonMagenta;
     private final int colorRam;
     private final String ramUnknown;
 
@@ -90,7 +90,7 @@ public final class AppListAdapter extends BaseAdapter {
         this.colorSafe = context.getColor(R.color.karui_accent);
         this.colorVariant = context.getColor(R.color.karui_on_surface_variant);
         this.colorNeonGreen = context.getColor(R.color.karui_neon_green);
-        this.colorNeonRed = context.getColor(R.color.karui_neon_red);
+        this.colorNeonMagenta = context.getColor(R.color.karui_neon_magenta);
         this.colorRam = context.getColor(R.color.karui_neon_green);
         this.ramUnknown = context.getString(R.string.ram_unknown_value);
     }
@@ -155,12 +155,12 @@ public final class AppListAdapter extends BaseAdapter {
                     entry.running && entry.paused ? View.VISIBLE : View.GONE);
         }
         if (holder.dot != null) {
+            // Status dot above the label: green for SAFE/RUNNING apps,
+            // magenta-red for force-closed (SLEPT) apps.
             if (entry.slept) {
-                holder.dot.setImageTintList(null);
-                holder.dot.setColorFilter(colorNeonRed);
+                holder.dot.setColorFilter(colorNeonMagenta);
                 holder.dot.setVisibility(View.VISIBLE);
-            } else if (entry.protectedApp && entry.running) {
-                holder.dot.setImageTintList(null);
+            } else if (entry.protectedApp || entry.running) {
                 holder.dot.setColorFilter(colorNeonGreen);
                 holder.dot.setVisibility(View.VISIBLE);
             } else {
@@ -239,6 +239,7 @@ public final class AppListAdapter extends BaseAdapter {
         TextView pkg;
         TextView ram;
         ImageView pauseIcon;
+        ImageView dot;
         TextView status;
     }
 }
