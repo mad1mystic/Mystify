@@ -65,6 +65,7 @@ public final class AppListAdapter extends BaseAdapter {
     private final int colorSafe;
     private final int colorVariant;
     private final int colorRam;
+    private final int colorNeonMagenta;
     private final String ramUnknown;
 
     public AppListAdapter(Context context, List<Entry> entries) {
@@ -88,6 +89,7 @@ public final class AppListAdapter extends BaseAdapter {
         this.colorSafe = context.getColor(R.color.karui_accent);
         this.colorVariant = context.getColor(R.color.karui_on_surface_variant);
         this.colorRam = context.getColor(R.color.karui_neon_green);
+        this.colorNeonMagenta = context.getColor(R.color.karui_neon_magenta);
         this.ramUnknown = context.getString(R.string.ram_unknown_value);
     }
 
@@ -122,6 +124,7 @@ public final class AppListAdapter extends BaseAdapter {
             holder.pkg = convertView.findViewById(R.id.app_package);
             holder.ram = convertView.findViewById(R.id.app_ram);
             holder.pauseIcon = convertView.findViewById(R.id.app_pause_icon);
+            holder.dot = convertView.findViewById(R.id.app_dot);
             holder.status = convertView.findViewById(R.id.app_status);
             convertView.setTag(holder);
         } else {
@@ -148,6 +151,19 @@ public final class AppListAdapter extends BaseAdapter {
         if (holder.pauseIcon != null) {
             holder.pauseIcon.setVisibility(
                     entry.running && entry.paused ? View.VISIBLE : View.GONE);
+        }
+        if (holder.dot != null) {
+            // Status dot: green for SAFE/RUNNING apps, magenta-red for
+            // force-closed (SLEPT) apps.
+            if (entry.slept) {
+                holder.dot.setColorFilter(colorNeonMagenta);
+                holder.dot.setVisibility(View.VISIBLE);
+            } else if (entry.protectedApp || entry.running) {
+                holder.dot.setColorFilter(colorRunning);
+                holder.dot.setVisibility(View.VISIBLE);
+            } else {
+                holder.dot.setVisibility(View.GONE);
+            }
         }
         if (holder.ram != null) {
             if (entry.ramPssKb >= 0L) {
@@ -203,12 +219,11 @@ public final class AppListAdapter extends BaseAdapter {
             Canvas canvas = new Canvas(scaled);
             drawable.setBounds(0, 0, ICON_PX, ICON_PX);
             drawable.draw(canvas);
-            // Free the full-size source pixels immediately. Without this they
-            // linger until GC finalizers run (~0.7 MB each for xxxhdpi icons),
-            // which showed up as tens of MB of native heap after preloading.
-            if (sourceBitmap != null && sourceBitmap != scaled) {
-                sourceBitmap.recycle();
-            }
+            // Do NOT recycle sourceBitmap here: the Drawable came from
+            // PackageManager and its bitmap can be shared through a
+            // ConstantState (or another row's drawable, or a cached icon),
+            // which later crashes the UI with "Canvas: trying to use a
+            // recycled bitmap". Let GC reclaim it instead.
             return new BitmapDrawable(resources, scaled);
         } catch (Throwable ignored) {
             return drawable;
@@ -221,6 +236,7 @@ public final class AppListAdapter extends BaseAdapter {
         TextView pkg;
         TextView ram;
         ImageView pauseIcon;
+        ImageView dot;
         TextView status;
     }
 }

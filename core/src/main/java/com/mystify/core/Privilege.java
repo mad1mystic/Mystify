@@ -629,7 +629,8 @@ public final class Privilege {
                                 }
                             });
                     return ok && value[0] >= 0L
-                            ? new Object[]{pid, Long.valueOf(value[0])} : null;
+                            ? new Object[]{pid, Long.valueOf(value[0])}
+                            : new Object[]{pid, null};
                 }
             });
         }
@@ -652,15 +653,20 @@ public final class Privilege {
                     continue;
                 }
                 int pid = (Integer) item[0];
-                long kb = (Long) item[1];
-                anyOk = true;
+                Long kb = (Long) item[1];
                 String pkg = pidToPackage.get(pid);
-                Long prev = result.get(pkg);
-                long total = (prev == null ? 0L : prev) + kb;
-                result.put(pkg, total);
                 Integer left = pending.get(pkg);
                 left = left == null ? 0 : left - 1;
                 pending.put(pkg, left);
+                if (kb == null) {
+                    // A failed pid must still count down, otherwise the
+                    // package's streamed value would never be delivered.
+                    continue;
+                }
+                anyOk = true;
+                Long prev = result.get(pkg);
+                long total = (prev == null ? 0L : prev) + kb;
+                result.put(pkg, total);
                 if (listener != null && left <= 0) {
                     try {
                         listener.onPackageRam(pkg, total);

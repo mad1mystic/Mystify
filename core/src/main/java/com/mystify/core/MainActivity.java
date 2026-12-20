@@ -1276,26 +1276,37 @@ public final class MainActivity extends Activity {
                     }
                 });
                 if (deferOpened) {
-                    final Map<String, Long> openedLater = Privilege.lastOpenedPackages();
-                    if (openedLater != null) {
-                        lastOpenedCache = openedLater;
-                        runOnUiThread(new Runnable() {
-                            @Override
-                            public void run() {
-                                if (entries == null) {
-                                    return;
-                                }
-                                for (AppListAdapter.Entry entry : entries) {
-                                    entry.lastOpenedMs = openedLater.getOrDefault(
-                                            entry.packageName, 0L);
-                                }
-                                sortEntries();
-                                if (adapter != null) {
-                                    adapter.notifyDataSetChanged();
-                                }
+                    // Run on its own daemon thread: this executor is
+                    // single-threaded, and the RAM poll queued from the UI
+                    // callback would otherwise wait behind usagestats,
+                    // defeating the whole point of deferring it.
+                    Thread openedThread = new Thread(new Runnable() {
+                        @Override
+                        public void run() {
+                            final Map<String, Long> openedLater = Privilege.lastOpenedPackages();
+                            if (openedLater != null) {
+                                lastOpenedCache = openedLater;
+                                runOnUiThread(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        if (entries == null) {
+                                            return;
+                                        }
+                                        for (AppListAdapter.Entry entry : entries) {
+                                            entry.lastOpenedMs = openedLater.getOrDefault(
+                                                    entry.packageName, 0L);
+                                        }
+                                        sortEntries();
+                                        if (adapter != null) {
+                                            adapter.notifyDataSetChanged();
+                                        }
+                                    }
+                                });
                             }
-                        });
-                    }
+                        }
+                    }, "mystify-opened");
+                    openedThread.setDaemon(true);
+                    openedThread.start();
                 }
             }
         });

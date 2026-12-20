@@ -1,6 +1,7 @@
 package com.mystify.core;
 
 import android.accessibilityservice.AccessibilityService;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
@@ -51,6 +52,7 @@ public final class AccessibilityKillService extends AccessibilityService {
                     pendingLatch = null;
                 }
             }
+            returnToMystify();
         }
     };
     private String lastForegroundPackage;
@@ -140,6 +142,7 @@ public final class AccessibilityKillService extends AccessibilityService {
                     clickCount++;
                     stage = clickCount;
                 }
+                Log.d(TAG, "tapped force stop, stage=" + stage);
                 // First click may open a confirmation dialog: give it up to
                 // 4 s to appear and be confirmed. A second Force stop tap
                 // (dialog positive button on some OEMs) finishes quickly.
@@ -149,6 +152,7 @@ public final class AccessibilityKillService extends AccessibilityService {
                 synchronized (LOCK) {
                     clickCount++;
                 }
+                Log.d(TAG, "tapped OK confirmation");
                 scheduleFinish(800L);
             }
         } catch (Throwable t) {
@@ -177,6 +181,21 @@ public final class AccessibilityKillService extends AccessibilityService {
     private void scheduleFinish(long delayMs) {
         handler.removeCallbacks(finishRunnable);
         handler.postDelayed(finishRunnable, delayMs);
+    }
+
+    /** Brings Mystify back to the foreground after the system App Info
+     *  page (and any confirmation dialog) was used to force-stop. */
+    private void returnToMystify() {
+        try {
+            Intent intent = new Intent(this, MainActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                    | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+                    | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            startActivity(intent);
+        } catch (Throwable t) {
+            Log.w(TAG, "could not return to Mystify", t);
+            performGlobalAction(GLOBAL_ACTION_BACK);
+        }
     }
 
     private static boolean clickForceStop(AccessibilityNodeInfo node) {
