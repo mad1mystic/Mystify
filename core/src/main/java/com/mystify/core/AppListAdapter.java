@@ -228,6 +228,15 @@ public final class AppListAdapter extends BaseAdapter {
                     fallback = null;
                 }
             }
+            if (fallback == null) {
+                // Last resort: a plain coloured square so the row is never blank.
+                try {
+                    fallback = new android.graphics.drawable.ColorDrawable(
+                            0xFF888888);
+                } catch (Throwable ignored) {
+                    fallback = null;
+                }
+            }
             return fallback;
         }
         cached = toIconBitmap(raw);

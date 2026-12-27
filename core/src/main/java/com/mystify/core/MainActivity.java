@@ -921,7 +921,7 @@ public final class MainActivity extends Activity {
             Map<String, ApplicationInfo> byPackage = new java.util.LinkedHashMap<>();
             Intent launcher = new Intent(Intent.ACTION_MAIN);
             launcher.addCategory(Intent.CATEGORY_LAUNCHER);
-            for (ResolveInfo resolved : pm.queryIntentActivities(launcher, 0)) {
+            for (ResolveInfo resolved : pm.queryIntentActivities(launcher, PackageManager.MATCH_ALL)) {
                 if (resolved.activityInfo == null
                         || resolved.activityInfo.applicationInfo == null) {
                     continue;
