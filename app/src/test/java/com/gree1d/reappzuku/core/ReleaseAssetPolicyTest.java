@@ -10,24 +10,24 @@ public class ReleaseAssetPolicyTest {
     public void acceptsExactSignedWorkflowAsset() {
         assertTrue(ReleaseAssetPolicy.isTrustedApkAsset(
                 "v1.2.3",
-                "ReAppzuku-v1.2.3.apk",
-                "https://github.com/HyperCriSiS/ReAppzuku/releases/download/v1.2.3/ReAppzuku-v1.2.3.apk"));
+                "Mystify-v1.2.3.apk",
+                "https://github.com/mad1mystic/Mystify/releases/download/v1.2.3/Mystify-v1.2.3.apk"));
         assertTrue(ReleaseAssetPolicy.isTrustedApkAsset(
                 "1.2.3",
-                "ReAppzuku-1.2.3.apk",
-                "https://github.com/HyperCriSiS/ReAppzuku/releases/download/1.2.3/ReAppzuku-1.2.3.apk"));
+                "Mystify-1.2.3.apk",
+                "https://github.com/mad1mystic/Mystify/releases/download/1.2.3/Mystify-1.2.3.apk"));
     }
 
     @Test
-    public void constructsReleasePageOnlyFromTrustedForkAndTag() {
+    public void constructsReleasePageOnlyFromTrustedProjectAndTag() {
         org.junit.Assert.assertEquals(
-                "https://github.com/HyperCriSiS/ReAppzuku/releases/tag/v1.2.3",
+                "https://github.com/mad1mystic/Mystify/releases/tag/v1.2.3",
                 ReleaseAssetPolicy.trustedReleasePageUrl("v1.2.3"));
         org.junit.Assert.assertEquals(
-                "https://github.com/HyperCriSiS/ReAppzuku/releases",
+                "https://github.com/mad1mystic/Mystify/releases",
                 ReleaseAssetPolicy.trustedReleasePageUrl("ondemand-test"));
         org.junit.Assert.assertEquals(
-                "https://github.com/HyperCriSiS/ReAppzuku/releases",
+                "https://github.com/mad1mystic/Mystify/releases",
                 ReleaseAssetPolicy.trustedReleasePageUrl(null));
     }
 
@@ -36,30 +36,30 @@ public class ReleaseAssetPolicyTest {
         assertFalse(ReleaseAssetPolicy.isTrustedApkAsset(
                 "v1.2.3",
                 "other.apk",
-                "https://github.com/HyperCriSiS/ReAppzuku/releases/download/v1.2.3/other.apk"));
+                "https://github.com/mad1mystic/Mystify/releases/download/v1.2.3/other.apk"));
     }
 
     @Test
     public void rejectsExpectedNameFromWrongOriginOrRepository() {
         assertFalse(ReleaseAssetPolicy.isTrustedApkAsset(
                 "v1.2.3",
-                "ReAppzuku-v1.2.3.apk",
-                "https://example.com/ReAppzuku-v1.2.3.apk"));
+                "Mystify-v1.2.3.apk",
+                "https://example.com/Mystify-v1.2.3.apk"));
         assertFalse(ReleaseAssetPolicy.isTrustedApkAsset(
                 "v1.2.3",
-                "ReAppzuku-v1.2.3.apk",
-                "https://github.com/gree1d/ReAppzuku/releases/download/v1.2.3/ReAppzuku-v1.2.3.apk"));
+                "Mystify-v1.2.3.apk",
+                "https://github.com/gree1d/Mystify/releases/download/v1.2.3/Mystify-v1.2.3.apk"));
     }
 
     @Test
     public void rejectsNonReleaseTagsAndWhitespaceVariants() {
         assertFalse(ReleaseAssetPolicy.isTrustedApkAsset(
                 "ondemand-test",
-                "ReAppzuku-ondemand-test.apk",
-                "https://github.com/HyperCriSiS/ReAppzuku/releases/download/ondemand-test/ReAppzuku-ondemand-test.apk"));
+                "Mystify-ondemand-test.apk",
+                "https://github.com/mad1mystic/Mystify/releases/download/ondemand-test/Mystify-ondemand-test.apk"));
         assertFalse(ReleaseAssetPolicy.isTrustedApkAsset(
                 " v1.2.3",
-                "ReAppzuku-v1.2.3.apk",
-                "https://github.com/HyperCriSiS/ReAppzuku/releases/download/v1.2.3/ReAppzuku-v1.2.3.apk"));
+                "Mystify-v1.2.3.apk",
+                "https://github.com/mad1mystic/Mystify/releases/download/v1.2.3/Mystify-v1.2.3.apk"));
     }
 }

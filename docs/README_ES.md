@@ -2,17 +2,17 @@
 
 ---
 
-![Logo](https://github.com/gree1d/ReAppzuku/blob/main/docs/images/logo.png)
+![Logo](https://github.com/mad1mystic/Mystify/blob/main/docs/images/logo.png)
 <p align="center">
-<img src="https://img.shields.io/github/v/release/gree1d/ReAppzuku?label=Release&" alt="Latest Release">
-<img src="https://img.shields.io/github/downloads/gree1d/ReAppzuku/total?label=Downloads&color=a855f7" alt="Downloads">
+<img src="https://img.shields.io/github/v/release/mad1mystic/Mystify?label=Release&" alt="Latest Release">
+<img src="https://img.shields.io/github/downloads/mad1mystic/Mystify/total?label=Downloads&color=a855f7" alt="Downloads">
 <img src="https://img.shields.io/badge/License-GPLv3-64748b.svg" alt="License">
 <img src="https://img.shields.io/badge/Android-7.0%2B-f97316.svg" alt="Android">
 <img src="https://img.shields.io/badge/Root-Supported-brightgreen.svg"/>
 <img src="https://img.shields.io/badge/Shizuku-Supported-brightgreen.svg"/>
 </p>
 
-ReAppzuku es un fork de Appzuku (Shappky) con un control mejorado sobre la actividad en segundo plano de las aplicaciones de Android.
+Mystify es una aplicación de cierre de procesos con estética Karui basada en la arquitectura K-Task de CJVFX.
 
 Monitorea y detiene las aplicaciones que consumen RAM, agotan la batería y cargan la CPU en segundo plano.\
 Cierre forzado manual con un solo toque, Kill periódico a través de un temporizador y restricciones de segundo plano flexibles para las aplicaciones seleccionadas.\
@@ -80,14 +80,14 @@ Para ayudar a localizar la app:
 ## 🖼️ Capturas de pantalla
 
 <p align="center">
-  <a href="https://raw.githubusercontent.com/gree1d/ReAppzuku/refs/heads/main/docs/images/screenshot1.jpg">
-    <img src="https://raw.githubusercontent.com/gree1d/ReAppzuku/refs/heads/main/docs/images/screenshot1.jpg" width="100" alt="Screenshot 1">
+  <a href="https://raw.githubusercontent.com/mad1mystic/Mystify/refs/heads/main/docs/images/screenshot1.jpg">
+    <img src="https://raw.githubusercontent.com/mad1mystic/Mystify/refs/heads/main/docs/images/screenshot1.jpg" width="100" alt="Screenshot 1">
   </a>
-  <a href="https://raw.githubusercontent.com/gree1d/ReAppzuku/refs/heads/main/docs/images/screenshot2.jpg">
-    <img src="https://raw.githubusercontent.com/gree1d/ReAppzuku/refs/heads/main/docs/images/screenshot2.jpg" width="100" alt="Screenshot 2">
+  <a href="https://raw.githubusercontent.com/mad1mystic/Mystify/refs/heads/main/docs/images/screenshot2.jpg">
+    <img src="https://raw.githubusercontent.com/mad1mystic/Mystify/refs/heads/main/docs/images/screenshot2.jpg" width="100" alt="Screenshot 2">
   </a>
-  <a href="https://raw.githubusercontent.com/gree1d/ReAppzuku/refs/heads/main/docs/images/screenshot3.jpg">
-    <img src="https://raw.githubusercontent.com/gree1d/ReAppzuku/refs/heads/main/docs/images/screenshot3.jpg" width="100" alt="Screenshot 3">
+  <a href="https://raw.githubusercontent.com/mad1mystic/Mystify/refs/heads/main/docs/images/screenshot3.jpg">
+    <img src="https://raw.githubusercontent.com/mad1mystic/Mystify/refs/heads/main/docs/images/screenshot3.jpg" width="100" alt="Screenshot 3">
   </a>
 </p>
 

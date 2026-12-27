@@ -28,7 +28,7 @@ authority for service/work/alarm continuity.
 
 ## Lens 4 — Hot/update pressure
 
-**Finding:** current update checker targets upstream, so the fork can effectively update itself
+**Finding:** current update checker targets upstream, so this build can effectively update itself
 back into a different product.
 
 ## Lens 5 — Resource contention
@@ -59,7 +59,7 @@ back into a different product.
 **Findings:**
 - backup restore can partially commit;
 - backup version is not enforced;
-- fork-owned durable settings are missing;
+- project-owned durable settings are missing;
 - Room destructive fallback violates preservation expectations;
 - historical schemas are incomplete.
 

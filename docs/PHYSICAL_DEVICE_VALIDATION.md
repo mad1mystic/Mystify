@@ -27,7 +27,7 @@ adb shell pm path com.gree1d.reappzuku
 
 On the host, record the tested APK SHA-256 (`sha256sum app.apk` or PowerShell `Get-FileHash app.apk -Algorithm SHA256`). Check its certificate with `apksigner verify --print-certs app.apk`; compare with the expected channel fingerprint. Store only a sanitized device summary.
 
-Note **fresh fork install**, **upgrade from a previous fork**, and **upgrade from historical upstream** as different test cases. Do not mix their evidence.
+Note **fresh project install**, **upgrade from a previous project build**, and **upgrade from a historical upstream build** as different test cases. Do not mix their evidence.
 
 ### Read-only same-key upgrade preflight
 

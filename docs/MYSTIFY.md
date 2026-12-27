@@ -70,11 +70,53 @@ Each preset also has an `.Amoled` variant selected by the existing AMOLED switch
 - `ProtectedApps` protects both `BuildConfig.APPLICATION_ID` and the legacy
   id while both installs coexist.
 
-## Status — FUNCTIONAL (1.0.9)
+## Mystify Core (2.0.2) — separate module
+
+The `core` branch also builds a framework-only replacement app in `:core`
+(no AndroidX/Material/Kotlin/Room; five Java classes). It uses the same
+installed id `com.mystify.super`, version 2.0.2 / code 233, minSdk 26, so
+installing it replaces Mystify 1.0.9 when signed with the same key (otherwise
+Android rejects the update). It contains no Room code or migration, so the full
+app's schema-14 database is not carried over; core keeps its own preferences.
+Debug builds use `com.mystify.super.debug`, matching `app`; release builds use
+the unsuffixed id.
+
+Release status: `mystify-build.yml` builds and uploads `:core` debug/release
+artifacts but does not publish a GitHub release. `signed-release.yml` still
+publishes the older full app from `main` under `com.gree1d.reappzuku` 1.8.7.
+The canonical Mystify release artifact and signing identity are not yet
+decided; neither workflow should be treated as the other's release source.
+
+## Status — FUNCTIONAL (1.0.9 full app / 2.0.2 core)
 
 Mystify 1.0.9 is the first stable release: user-confirmed functional on a
 physical device (Redmi Note 9 Pro Max), debug-signed until a real release
 keystore is supplied. From here: improve, refine, add features one by one.
+
+### 2.0.2 — icon loading and release-contract hotfix
+
+- Icon loading no longer rasterises adaptive/vector icons and has a
+  guaranteed fallback; a missing cached APK now allows the PackageManager
+  re-query before falling back.
+- Streaming per-app RAM, resume rebuild for new installs, accessibility
+  auto-confirm/return, status dots and the icon-recycle crash fix from the
+  232 hotfix line.
+- Updater asset contract expects `Mystify-<tag>.apk`, matching the published
+  release asset naming.
+- Debug builds use `com.mystify.super.debug`.
+- Version code 233.
+
+### 2.0.1 — framework-only core
+
+- New `:core` module replaces the full app on install (same id, higher
+  versionCode); it has no Room/migration, so the full app's database is not
+  carried over.
+- Icons are not rasterised when adaptive/vector, and fall back to the system
+  icon when the APK is missing or unreadable; a missing cached APK now allows
+  the PackageManager re-query before falling back.
+- Debug builds use `com.mystify.super.debug` so they install beside release.
+- `:core` still has no unit/instrumentation tests; `mystify-build.yml`
+  currently only compiles and packages it.
 
 ### 1.0.9 — release-build fixes
 
@@ -115,5 +157,6 @@ halo and petals that stay inside the adaptive-icon safe circle.
 ## Build
 
 All compilation runs on GitHub Actions (`.github/workflows/mystify-build.yml`);
-no local Android SDK or JDK is required. Pushing to `mystify` or running the
-workflow manually produces the `mystify-debug` artifact.
+no local Android SDK or JDK is required. Pushing to `mystify` or `core`, or
+running the workflow manually, builds `:core` and uploads `mystify-debug` and
+`mystify-release` artifacts (the full `app` is built by the other workflows).

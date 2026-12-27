@@ -7,13 +7,13 @@ import java.util.List;
 /**
  * Pure release-metadata selection, independent of Android and network access.
  * Untrusted API URLs are never used to construct a release page, and APK links must exactly
- * match the fork's signed-release tag/name/path contract.
+ * match the project's signed-release tag/name/path contract.
  */
 public final class ReleaseMetadataPolicy {
     public static final int MAX_JSON_CHARS = 1_048_576;
     public static final int MAX_CHANGELOG_CHARS = 16_384;
     private static final String RELEASES_PAGE =
-            "https://github.com/HyperCriSiS/ReAppzuku/releases";
+            "https://github.com/mad1mystic/Mystify/releases";
 
     private ReleaseMetadataPolicy() {}
 

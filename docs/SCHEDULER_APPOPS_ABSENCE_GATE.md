@@ -10,8 +10,8 @@ The [current AOSP shell parser](https://android.googlesource.com/platform/framew
 
 ## Observed platform evidence (not hypothetical)
 
-- Android 17/API37, [run 38105273705](https://github.com/HyperCriSiS/ReAppzuku/actions/runs/38105273705): an originally absent package `WAKE_LOCK` entry remained explicitly `WAKE_LOCK: allow` after `set allow`; full original-state equality correctly **FAILED**. Mixed package and UID mutations are disallowed in subsequent tests.
-- Android 17/API37, [run 38105814131](https://github.com/HyperCriSiS/ReAppzuku/actions/runs/38105814131): a separate **UID-only** `WAKE_LOCK` fixture restored the complete original AppOps inventory exactly. This **does not** prove package-mode absence restoration.
+- Android 17/API37, run 38105273705: an originally absent package `WAKE_LOCK` entry remained explicitly `WAKE_LOCK: allow` after `set allow`; full original-state equality correctly **FAILED**. Mixed package and UID mutations are disallowed in subsequent tests.
+- Android 17/API37, run 38105814131: a separate **UID-only** `WAKE_LOCK` fixture restored the complete original AppOps inventory exactly. This **does not** prove package-mode absence restoration.
 - Android 7/API24: no positive proof of numeric UID mutation, isolated package absence deletion, or exact package restore. The prior read-only numeric UID query was unsupported/UNKNOWN.
 - No physical-device, OEM-specific, real Root/Shizuku production, power-loss, reinstall/signature continuity or cross-process consistency proof exists.
 

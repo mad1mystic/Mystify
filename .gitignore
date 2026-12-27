@@ -53,6 +53,8 @@ claude.md,backup
 
 # Local documentation / agent notes
 brain.md
+journal.md
+.commandcode/
 code_index.md
 running-log.md
 bugs.md

@@ -15,14 +15,14 @@ import static org.junit.Assert.fail;
 
 public class ReleaseMetadataPolicyTest {
     private static final String PAGE =
-            "https://github.com/HyperCriSiS/ReAppzuku/releases";
+            "https://github.com/mad1mystic/Mystify/releases";
 
     private static ReleaseMetadataPolicy.Asset asset(String tag, String url) {
-        return new ReleaseMetadataPolicy.Asset("ReAppzuku-" + tag + ".apk", url);
+        return new ReleaseMetadataPolicy.Asset("Mystify-" + tag + ".apk", url);
     }
 
     private static String trustedApk(String tag) {
-        return PAGE + "/download/" + tag + "/ReAppzuku-" + tag + ".apk";
+        return PAGE + "/download/" + tag + "/Mystify-" + tag + ".apk";
     }
 
     private static ReleaseMetadataPolicy.Release release(String tag, boolean draft,
@@ -48,9 +48,9 @@ public class ReleaseMetadataPolicyTest {
         ReleaseMetadataPolicy.Selection result = ReleaseMetadataPolicy.selectNewest(
                 Collections.singletonList(release("v3.0.0", false, false,
                         asset("v3.0.0", "https://evil.example/foreign.apk"),
-                        new ReleaseMetadataPolicy.Asset("ReAppzuku-v3.0.0-copy.apk",
+                        new ReleaseMetadataPolicy.Asset("Mystify-v3.0.0-copy.apk",
                                 trustedApk("v3.0.0")),
-                        asset("v3.0.0", PAGE + "/download/v2.0.0/ReAppzuku-v3.0.0.apk"))));
+                        asset("v3.0.0", PAGE + "/download/v2.0.0/Mystify-v3.0.0.apk"))));
         assertEquals(PAGE + "/tag/v3.0.0", result.releasePageUrl);
         assertEquals(result.releasePageUrl, result.downloadUrl);
     }
@@ -77,12 +77,12 @@ public class ReleaseMetadataPolicyTest {
                         release("v2.0", true, false))).tagName);
     }
 
-    @Test public void acceptsOnlyExactSameForkSignedArtifactPath() {
+    @Test public void acceptsOnlyExactSameProjectSignedArtifactPath() {
         ReleaseMetadataPolicy.Selection result = ReleaseMetadataPolicy.selectNewest(
                 Collections.singletonList(release("v4.1.0", false, false,
-                        asset("v4.1.0", "https://github.com/gree1d/ReAppzuku/releases/download/v4.1.0/ReAppzuku-v4.1.0.apk"),
+                        asset("v4.1.0", "https://github.com/gree1d/Mystify/releases/download/v4.1.0/Mystify-v4.1.0.apk"),
                         asset("v4.1.0", trustedApk("v4.1.0") + "?redirect=evil"),
-                        asset("v4.1.0", "http://github.com/HyperCriSiS/ReAppzuku/releases/download/v4.1.0/ReAppzuku-v4.1.0.apk"),
+                        asset("v4.1.0", "http://github.com/mad1mystic/Mystify/releases/download/v4.1.0/Mystify-v4.1.0.apk"),
                         asset("v4.1.0", trustedApk("v4.1.0")))));
         assertEquals(trustedApk("v4.1.0"), result.downloadUrl);
     }
@@ -113,7 +113,7 @@ public class ReleaseMetadataPolicyTest {
                 Collections.singletonList(new ReleaseMetadataPolicy.Release("v2.0", null,
                         false, false, Arrays.asList(null,
                         new ReleaseMetadataPolicy.Asset(null, trustedApk("v2.0")),
-                        new ReleaseMetadataPolicy.Asset("ReAppzuku-v2.0.apk", null)))));
+                        new ReleaseMetadataPolicy.Asset("Mystify-v2.0.apk", null)))));
         assertEquals(result.releasePageUrl, result.downloadUrl);
         assertEquals("", result.changelog);
         assertFalse(result.downloadUrl.endsWith(".apk"));

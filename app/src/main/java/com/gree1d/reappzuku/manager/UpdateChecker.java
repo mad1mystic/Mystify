@@ -50,9 +50,9 @@ public class UpdateChecker {
 
 
     static final String GITHUB_API_URL =
-            "https://api.github.com/repos/HyperCriSiS/ReAppzuku/releases?per_page=20";
+            "https://api.github.com/repos/mad1mystic/Mystify/releases?per_page=20";
     private static final String RELEASES_URL =
-            "https://github.com/HyperCriSiS/ReAppzuku/releases";
+            "https://github.com/mad1mystic/Mystify/releases";
 
     private static final String CHANNEL_ID = "reappzuku_updates";
     private static final int    NOTIF_ID   = 9001;

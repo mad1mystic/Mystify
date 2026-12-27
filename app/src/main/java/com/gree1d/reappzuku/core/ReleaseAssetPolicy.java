@@ -7,7 +7,7 @@ package com.gree1d.reappzuku.core;
  */
 public final class ReleaseAssetPolicy {
     private static final String RELEASES_PAGE =
-            "https://github.com/HyperCriSiS/ReAppzuku/releases";
+            "https://github.com/mad1mystic/Mystify/releases";
     private static final String RELEASE_DOWNLOAD_PREFIX = RELEASES_PAGE + "/download/";
 
     private ReleaseAssetPolicy() {}
@@ -27,7 +27,7 @@ public final class ReleaseAssetPolicy {
         String tag = rawTag.trim();
         if (!tag.equals(rawTag) || !ReleaseVersion.isReleaseVersion(tag)) return false;
 
-        String expectedName = "ReAppzuku-" + tag + ".apk";
+        String expectedName = "Mystify-" + tag + ".apk";
         if (!expectedName.equals(assetName)) return false;
 
         String expectedUrl = RELEASE_DOWNLOAD_PREFIX + tag + "/" + expectedName;

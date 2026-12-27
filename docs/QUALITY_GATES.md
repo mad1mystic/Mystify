@@ -68,7 +68,7 @@ No destructive fallback in production.
 
 Required:
 - continuous explicit migrations in source;
-- exported schema for every version from the point this fork begins preserving them;
+- exported schema for every version from the point this project begins preserving them;
 - historical schemas are sourced from genuine artifacts/history, never fabricated;
 - `MigrationTestHelper` executes every supported historical path;
 - representative rows survive migration;
@@ -147,13 +147,13 @@ Publishing is a separate job/workflow with `contents: write`.
 The app must never recommend an artifact from a different distribution provenance by accident.
 
 Required:
-- update owner/repository/channel belongs to this fork;
+- update owner/repository/channel belongs to this project;
 - version comparison is deterministic;
 - release signing identity is stable;
 - artifact SHA-256 is published;
-- install/update path is tested from previous fork build;
+- install/update path is tested from previous project build;
 - rollback procedure is documented;
-- upstream releases cannot silently overwrite fork behavior.
+- upstream releases cannot silently overwrite project behavior.
 
 ## Gate 11 — i18n / UX truthfulness
 
@@ -182,6 +182,8 @@ For high-impact changes, DONE requires:
 
 The 2026-09-04 evidence kept below is **historical**, not the latest Android compatibility assessment.
 
+- Mystify Core 2.0.2 (`:core`) is built by `mystify-build.yml` but has no unit/instrumentation tests and no lint step; its changes are compile/package-verified only until those are added. The full app's runtime lanes build `:app`, not `:core`.
+
 - Android 17/API 37 target-37 install/runtime compatibility is proven in the deterministic emulator lane. Completed Phase 9 model coverage passed `37149945404`, including new-app setup routing and backup-v7 reconciliation.
 - Android 7/API 24 minimum-SDK install/launch smoke passed on the corrected, branch-exact workflow in `37786168734`: pinned-tool download digest, API-24 emulator boot, `targetSdk=37` APK install, live process, resumed/focused `MainActivity` and no immediate app `AndroidRuntime` crash. PR #78 introduced the manual lane; PR #79 fixed an initial CDN HTTP/2 download interruption (`37785733842`) without relaxing SHA-256 verification. **This does not establish Shizuku/root, deeper API-24 feature parity, physical/OEM behavior, signing or rollback.**
 - Android 7/API 24 **local persistence instrumentation** passed on PR #80 / merge `9972a9b9c2e450b4a06d2d966a3ec6ba9599816c`: runtime `37788629739` installed app and AndroidTest APKs and passed `OK (10 tests)` / `API24_LOCAL_PERSISTENCE_PASS` for backup codec, Room v2/v12→v13 migration, backup-v7 roundtrip, backward compatibility and injected post-DB-commit rollback. Standard `37788815971` and pinned CodeQL passed. This upgrades the minimum-SDK data/persistence evidence **only**; root/Shizuku, lifecycle timing, physical/OEM and signing/rollback remain open.
@@ -201,7 +203,7 @@ The 2026-09-04 evidence kept below is **historical**, not the latest Android com
 
 - API-24 **emulator refusal/data-retention evidence**: PR #87 / merge `845838d7530bc61603710f51be278770588de0d9`, run `37818081642` passed wrong-key signature refusal `INSTALL_FAILED_UPDATE_INCOMPATIBLE` and ordinary lower-version refusal `INSTALL_FAILED_VERSION_DOWNGRADE`, each followed by `OK (1 test)` proving v29 and its explicit Room + SharedPreferences markers survived. The original positive update test also passed. Standard `37818073462` and CodeQL passed. This establishes neither physical OEM compatibility, true production signing/rotation, nor release rollback.
 
-- Phase-10 **offline release-metadata hardening**: PR #89 / merge `8a839fc0be991fb141b3ea6c7e9360b81a160696` fixed first-entry selection to choose the highest valid numeric stable release even for shuffled API results; caps parser input and release/asset/changelog work, rejects metadata redirects and enforces exact fork-owned APK asset links. JVM hostile/stale/malformed fixture tests, standard `37827922518` and CodeQL `37827914054` passed. This does not establish runtime TLS compromise protection, release signing, physical/OEM upgrades or rollback.
+- Phase-10 **offline release-metadata hardening**: PR #89 / merge `8a839fc0be991fb141b3ea6c7e9360b81a160696` fixed first-entry selection to choose the highest valid numeric stable release even for shuffled API results; caps parser input and release/asset/changelog work, rejects metadata redirects and enforces exact project-owned APK asset links. JVM hostile/stale/malformed fixture tests, standard `37827922518` and CodeQL `37827914054` passed. This does not establish runtime TLS compromise protection, release signing, physical/OEM upgrades or rollback.
 
 ## Historical gate evidence — 2026-09-04 (superseded by current evidence)
 
@@ -229,7 +231,7 @@ The 2026-09-04 evidence kept below is **historical**, not the latest Android com
 
 ### Phase 1 — P0 containment
 - guard `ShappkyService` restart against intentional disable;
-- move update checker to fork-owned channel;
+- move update checker to project-owned channel;
 - lock down Shizuku readiness with state-machine tests.
 
 ### Phase 2 — persistence/reboot correctness

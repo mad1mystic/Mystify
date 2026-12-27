@@ -53,6 +53,9 @@ android {
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+        }
         release {
             signingConfig = releaseKeystore.exists() ? signingConfigs.release : signingConfigs.debug
             minifyEnabled = true

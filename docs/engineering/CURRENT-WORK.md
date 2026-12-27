@@ -12,5 +12,5 @@ The existing [`docs/AI_SESSION_STATE.md`](../AI_SESSION_STATE.md) is the **canon
 
 - [Project README](../../README.md) and [documentation index](../DOCUMENTATION.md).
 - [Root agent instructions](../../AGENTS.md).
-- [Open pull requests](https://github.com/HyperCriSiS/ReAppzuku/pulls), [issues](https://github.com/HyperCriSiS/ReAppzuku/issues) and [CI results](https://github.com/HyperCriSiS/ReAppzuku/actions) — always recheck current status.
+- [Open pull requests](https://github.com/mad1mystic/Mystify/pulls), [issues](https://github.com/mad1mystic/Mystify/issues) and [CI results](https://github.com/mad1mystic/Mystify/actions) — always recheck current status.
 - Check changes against latest `main`, the existing project's own documents, test requirements and any physical-runtime conditions. Record verified blockers with links; don't mark untested work complete or overwrite a newer canonical status from a feature branch.

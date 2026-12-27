@@ -3,7 +3,9 @@ plugins {
 }
 
 // Mystify core: framework-only rebuild (no AndroidX/Material/Kotlin/Room).
-// Phase 1 = minimal shell. Shizuku + root backends land in Phase 3.
+// Shipping artifact for the Mystify 2.x line; it replaces the full app on
+// install because it shares com.mystify.super, and does not read the app's
+// Room data.
 android {
     // `super` is a Java keyword, so it cannot be the Java namespace (R class
     // package). The installed package id stays com.mystify.super below.
@@ -11,13 +13,14 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        // Same package as the full Mystify so this replaces it on install.
-        // versionCode must stay higher than the 1.0.x line.
+        // Same package as the full Mystify, so this replaces it on install.
+        // versionCode must stay higher than the 1.0.x line (currently 109).
+        // No Room/migration: the full app's schema-14 database is not carried over.
         applicationId = 'com.mystify.super'
         minSdk = 26
         targetSdk = 37
-        versionCode = 232
-        versionName = '2.0.1'
+        versionCode = 233
+        versionName = '2.0.2'
     }
 
     // Release signing: real keystore when present (core/release.keystore,
@@ -39,7 +42,8 @@ android {
 
     buildTypes {
         debug {
-            applicationIdSuffix = ".test"
+            // Side-by-side with release (com.mystify.super), matching app.
+            applicationIdSuffix = ".debug"
         }
         release {
             signingConfig = releaseKeystore.exists() ? signingConfigs.release : signingConfigs.debug

@@ -208,11 +208,12 @@ public final class AppListAdapter extends BaseAdapter {
                         info = fresh;
                     }
                 }
-                // If the APK is gone (uninstalled/updated), loadIcon will
-                // throw IOException; skip it and fall back to a placeholder.
+                // If the cached APK is gone (uninstalled/updated), skip this attempt; the
+                // next one re-queries PackageManager in case the cached path is
+                // stale but the installed APK is still valid.
                 if (info.sourceDir != null
                         && !new java.io.File(info.sourceDir).exists()) {
-                    break;
+                    continue;
                 }
                 raw = info.loadIcon(pm);
             } catch (Throwable ignored) {
