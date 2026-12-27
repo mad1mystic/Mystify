@@ -82,16 +82,18 @@ Debug builds use `com.mystify.super.debug`, matching `app`; release builds use
 the unsuffixed id.
 
 Release status: `mystify-build.yml` builds and uploads `:core` debug/release
-artifacts but does not publish a GitHub release. `signed-release.yml` still
-publishes the older full app from `main` under `com.gree1d.reappzuku` 1.8.7.
-The canonical Mystify release artifact and signing identity are not yet
-decided; neither workflow should be treated as the other's release source.
+artifacts. `signed-release.yml` builds and publishes signed Mystify Core from
+`core` (package `com.mystify.super`, asset `Mystify-<tag>.apk`, verified
+against the previous release certificate). Mystify Core 2.0.2 is the latest
+stable release. The full app 1.8.7 on `main` is legacy and no longer the
+release target.
 
 ## Status — FUNCTIONAL (1.0.9 full app / 2.0.2 core)
 
-Mystify 1.0.9 is the first stable release: user-confirmed functional on a
+Mystify 1.0.9 is the first stable full-app release: user-confirmed functional on a
 physical device (Redmi Note 9 Pro Max), debug-signed until a real release
-keystore is supplied. From here: improve, refine, add features one by one.
+keystore is supplied. Mystify Core 2.0.2 is the current stable release and is
+stable-signed. From here: improve, refine, add features one by one.
 
 ### 2.0.2 — icon loading and release-contract hotfix
 

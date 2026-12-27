@@ -13,10 +13,11 @@ Status convention:
   id `com.mystify.super`, 2.0.2 / code 233, minSdk 26. It replaces the full
   `app` 1.0.9 on install (same id and higher code; same signing key required)
   and does not read the app's Room database.
-- Open: decide the canonical release artifact and signing identity (the full
-  app is still published from `main` as `com.gree1d.reappzuku` 1.8.7); add
-  core tests/lint to `mystify-build.yml`; document data migration or keep the
-  ids distinct for side-by-side.
+- Released: Mystify Core 2.0.2 is stable-signed and published (Latest) via
+  `signed-release.yml` from `core`, with the updater asset contract matching
+  `Mystify-<tag>.apk`. Remaining: add core tests/lint to `mystify-build.yml`;
+  document data migration or keep the ids distinct for side-by-side; retire or
+  keep the legacy full app 1.8.7 on `main`.
 - The phases below describe the full app and remain its roadmap, not the core
   rebuild's.
 
