@@ -208,6 +208,12 @@ public final class AppListAdapter extends BaseAdapter {
                         info = fresh;
                     }
                 }
+                // If the APK is gone (uninstalled/updated), loadIcon will
+                // throw IOException; skip it and fall back to a placeholder.
+                if (info.sourceDir != null
+                        && !new java.io.File(info.sourceDir).exists()) {
+                    break;
+                }
                 raw = info.loadIcon(pm);
             } catch (Throwable ignored) {
                 raw = null;
