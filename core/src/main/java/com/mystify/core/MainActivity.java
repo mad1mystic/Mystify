@@ -65,6 +65,7 @@ public final class MainActivity extends Activity {
     private Prefs prefs;
     private AppListAdapter adapter;
     private List<AppListAdapter.Entry> entries;
+    private int installedPackageCount;
 
     private View appList;
     private View emptyState;
@@ -344,7 +345,14 @@ public final class MainActivity extends Activity {
         if (panelSettings != null && panelSettings.getVisibility() == View.VISIBLE) {
             refreshSettingsUi();
         }
-        if (entries != null) {
+        // Rebuild the list when the set of installed apps changed (e.g. a new
+        // app was installed) so it surfaces at the top without a force-close.
+        PackageManager pm = getPackageManager();
+        int installedCount = pm.getInstalledApplications(0).size();
+        if (entries == null || installedCount != installedPackageCount) {
+            installedPackageCount = installedCount;
+            loadApps();
+        } else if (entries != null) {
             startRunningRefresh(true, true);
         }
         startRamPolling();
@@ -963,6 +971,10 @@ public final class MainActivity extends Activity {
 
         adapter = new AppListAdapter(this, entries);
         list.setAdapter(adapter);
+        if (ramPollingActive) {
+            ramHandler.removeCallbacks(ramPoller);
+            ramHandler.post(ramPoller);
+        }
         list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override
             public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
