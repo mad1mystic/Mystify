@@ -199,15 +199,16 @@ public final class AppListAdapter extends BaseAdapter {
         // First try the cached ApplicationInfo; if its APK path is stale
         // (IOException on fresh/updated installs), re-query PackageManager.
         for (int attempt = 0; attempt < 2 && raw == null; attempt++) {
+            ApplicationInfo info = entry.info;
             try {
                 if (attempt == 1) {
                     ApplicationInfo fresh = pm.getApplicationInfo(
                             entry.packageName, 0);
                     if (fresh != null) {
-                        entry.info = fresh;
+                        info = fresh;
                     }
                 }
-                raw = entry.info.loadIcon(pm);
+                raw = info.loadIcon(pm);
             } catch (Throwable ignored) {
                 raw = null;
             }
