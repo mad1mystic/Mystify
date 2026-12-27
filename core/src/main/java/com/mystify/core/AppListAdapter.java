@@ -228,24 +228,25 @@ public final class AppListAdapter extends BaseAdapter {
         if (drawable == null) {
             return null;
         }
+        // Only downscale plain bitmap icons; adaptive/vector icons (and
+        // anything we can't safely rasterise) are handed to ImageView as-is
+        // so their layers render instead of coming out blank.
+        if (!(drawable instanceof BitmapDrawable)) {
+            return drawable;
+        }
+        Bitmap sourceBitmap = ((BitmapDrawable) drawable).getBitmap();
+        if (sourceBitmap == null) {
+            return drawable;
+        }
+        if (sourceBitmap.getWidth() <= ICON_PX
+                && sourceBitmap.getHeight() <= ICON_PX) {
+            return drawable;
+        }
         try {
-            Bitmap sourceBitmap = null;
-            if (drawable instanceof BitmapDrawable) {
-                sourceBitmap = ((BitmapDrawable) drawable).getBitmap();
-                if (sourceBitmap.getWidth() <= ICON_PX
-                        && sourceBitmap.getHeight() <= ICON_PX) {
-                    return drawable;
-                }
-            }
             Bitmap scaled = Bitmap.createBitmap(ICON_PX, ICON_PX, Bitmap.Config.ARGB_8888);
             Canvas canvas = new Canvas(scaled);
             drawable.setBounds(0, 0, ICON_PX, ICON_PX);
             drawable.draw(canvas);
-            // Do NOT recycle sourceBitmap here: the Drawable came from
-            // PackageManager and its bitmap can be shared through a
-            // ConstantState (or another row's drawable, or a cached icon),
-            // which later crashes the UI with "Canvas: trying to use a
-            // recycled bitmap". Let GC reclaim it instead.
             return new BitmapDrawable(resources, scaled);
         } catch (Throwable ignored) {
             return drawable;
