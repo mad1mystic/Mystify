@@ -196,16 +196,23 @@ public final class AppListAdapter extends BaseAdapter {
             return cached;
         }
         Drawable raw = null;
-        try {
-            raw = entry.info.loadIcon(pm);
-        } catch (Throwable ignored) {
-            raw = null;
+        // First try the cached ApplicationInfo; if its APK path is stale
+        // (IOException on fresh/updated installs), re-query PackageManager.
+        for (int attempt = 0; attempt < 2 && raw == null; attempt++) {
+            try {
+                if (attempt == 1) {
+                    ApplicationInfo fresh = pm.getApplicationInfo(
+                            entry.packageName, 0);
+                    if (fresh != null) {
+                        entry.info = fresh;
+                    }
+                }
+                raw = entry.info.loadIcon(pm);
+            } catch (Throwable ignored) {
+                raw = null;
+            }
         }
         if (raw == null) {
-            // Freshly installed apps may not have their resources ready yet
-            // (loadIcon throws IOException). Try the default activity icon,
-            // then the framework's guaranteed app icon as a last resort so the
-            // row is never blank.
             Drawable fallback = null;
             try {
                 fallback = pm.getDefaultActivityIcon();
