@@ -193,8 +193,30 @@ public final class AppListAdapter extends BaseAdapter {
     private Drawable iconFor(Entry entry) {
         Drawable cached = iconCache.get(entry.packageName);
         if (cached == null) {
-            Drawable raw = entry.info.loadIcon(pm);
-            cached = toIconBitmap(raw);
+            Drawable raw = null;
+            try {
+                raw = entry.info.loadIcon(pm);
+            } catch (Throwable ignored) {
+                raw = null;
+            }
+            if (raw == null) {
+                try {
+                    raw = pm.getDefaultActivityIcon();
+                } catch (Throwable ignored) {
+                    raw = null;
+                }
+            }
+            cached = (raw == null) ? null : toIconBitmap(raw);
+            if (cached == null && raw != null) {
+                cached = raw;
+            }
+            if (cached == null) {
+                try {
+                    cached = pm.getDefaultActivityIcon();
+                } catch (Throwable ignored) {
+                    cached = null;
+                }
+            }
             if (cached != null) {
                 iconCache.put(entry.packageName, cached);
             }

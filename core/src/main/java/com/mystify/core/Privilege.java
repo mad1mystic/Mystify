@@ -667,8 +667,11 @@ public final class Privilege {
                 Long prev = result.get(pkg);
                 long total = (prev == null ? 0L : prev) + kb;
                 result.put(pkg, total);
-                if (listener != null && left <= 0) {
+                if (listener != null) {
                     try {
+                        // Stream partial totals as each pid completes so RAM
+                        // shows up promptly instead of waiting for every pid
+                        // of the package (and the slowest dumpsys) to finish.
                         listener.onPackageRam(pkg, total);
                     } catch (Throwable ignored) {
                     }
