@@ -203,13 +203,24 @@ public final class AppListAdapter extends BaseAdapter {
         }
         if (raw == null) {
             // Freshly installed apps may not have their resources ready yet
-            // (loadIcon throws IOException). Show the default icon now and
-            // do NOT cache, so the next bind retries once resources exist.
+            // (loadIcon throws IOException). Try the default activity icon,
+            // then the framework's guaranteed app icon as a last resort so the
+            // row is never blank.
+            Drawable fallback = null;
             try {
-                return pm.getDefaultActivityIcon();
+                fallback = pm.getDefaultActivityIcon();
             } catch (Throwable ignored) {
-                return null;
+                fallback = null;
             }
+            if (fallback == null) {
+                try {
+                    fallback = resources.getDrawable(
+                            android.R.drawable.sym_def_app_icon, null);
+                } catch (Throwable ignored) {
+                    fallback = null;
+                }
+            }
+            return fallback;
         }
         cached = toIconBitmap(raw);
         if (cached == null) {
