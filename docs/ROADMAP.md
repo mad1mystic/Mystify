@@ -7,10 +7,10 @@ Status convention:
 - `[~]` implemented but repeatable live evidence is incomplete;
 - `[ ]` not implemented / open.
 
-## Current branch: Mystify Core 2.0.2 (`core`)
+## Current branch: Mystify Core 2.0.3 (`core`)
 
 - `:core` is a framework-only Android app (no AndroidX/Material/Kotlin/Room),
-  id `com.mystify.super`, 2.0.2 / code 233, minSdk 26. It replaces the full
+  id `com.mystify.super`, 2.0.3 / code 234, minSdk 26. It replaces the full
   `app` 1.0.9 on install (same id and higher code; same signing key required)
   and does not read the app's Room database.
 - Released: Mystify Core 2.0.2 is stable-signed and published (Latest) via
