@@ -12,7 +12,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ApplicationInfo;
-import android.content.pm.PackageChangedInfo;
+import android.content.pm.ChangedPackages;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
@@ -349,7 +349,7 @@ public final class MainActivity extends Activity {
         filter.addAction(Intent.ACTION_PACKAGE_REMOVED);
         filter.addAction(Intent.ACTION_PACKAGE_REPLACED);
         filter.addAction(Intent.ACTION_PACKAGE_CHANGED);
-        filter.setDataScheme("package");
+        filter.addDataScheme("package");
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 registerReceiver(packageReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
@@ -372,11 +372,10 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private int queryChangedSeq(PackageManager pm) {
+    private int pollChangedSeq(PackageManager pm) {
         try {
-            PackageChangedInfo[] infos = new PackageChangedInfo[128];
-            int seq = pm.getChangedPackages(lastChangedSeq, infos);
-            return seq >= 0 ? seq : lastChangedSeq;
+            ChangedPackages changed = pm.getChangedPackages(lastChangedSeq);
+            return changed == null ? lastChangedSeq : changed.getSequenceNumber();
         } catch (Throwable t) {
             return lastChangedSeq;
         }
@@ -450,10 +449,18 @@ public final class MainActivity extends Activity {
         }
         PackageManager pm = getPackageManager();
         if (!lastSeqReady) {
-            lastChangedSeq = queryChangedSeq(pm);
+            try {
+                // Initialize the sequence without reloading: the initial list
+                // already contains the currently installed packages.
+                ChangedPackages changed = pm.getChangedPackages(0);
+                if (changed != null) {
+                    lastChangedSeq = changed.getSequenceNumber();
+                }
+            } catch (Throwable ignored) {
+            }
             lastSeqReady = true;
         } else {
-            int seq = queryChangedSeq(pm);
+            int seq = pollChangedSeq(pm);
             if (seq != lastChangedSeq) {
                 lastChangedSeq = seq;
                 loadApps();
