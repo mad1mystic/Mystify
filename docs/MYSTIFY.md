@@ -70,11 +70,11 @@ Each preset also has an `.Amoled` variant selected by the existing AMOLED switch
 - `ProtectedApps` protects both `BuildConfig.APPLICATION_ID` and the legacy
   id while both installs coexist.
 
-## Mystify Core (2.0.2) — separate module
+## Mystify Core (2.0.4) — separate module
 
 The `core` branch also builds a framework-only replacement app in `:core`
 (no AndroidX/Material/Kotlin/Room; five Java classes). It uses the same
-installed id `com.mystify.super`, version 2.0.2 / code 233, minSdk 26, so
+installed id `com.mystify.super`, version 2.0.4 / code 235, minSdk 26, so
 installing it replaces Mystify 1.0.9 when signed with the same key (otherwise
 Android rejects the update). It contains no Room code or migration, so the full
 app's schema-14 database is not carried over; core keeps its own preferences.
@@ -88,12 +88,38 @@ against the previous release certificate). Mystify Core 2.0.2 is the latest
 stable release. The full app 1.8.7 on `main` is legacy and no longer the
 release target.
 
-## Status — FUNCTIONAL (1.0.9 full app / 2.0.2 core)
+## Status — FUNCTIONAL (1.0.9 full app / 2.0.4 core)
 
 Mystify 1.0.9 is the first stable full-app release: user-confirmed functional on a
 physical device (Redmi Note 9 Pro Max), debug-signed until a real release
 keystore is supplied. Mystify Core 2.0.2 is the current stable release and is
 stable-signed. From here: improve, refine, add features one by one.
+
+### 2.0.4 — force-stopped placement, fast RAM for new apps, changelog
+
+- Force-stopped apps are detected from fresh `ApplicationInfo.FLAG_STOPPED` on
+  every refresh (not the cached `info`), never count as running without ps,
+  and sort below Protected by `sleptAtMs` then last-used, newest first.
+- New running apps with no RAM (at most 3 rows) get a per-PID `dumpsys meminfo
+  -s` fast path on a separate executor before/independent of usagestats; the
+  10 s bulk poll remains, with generation checks so older results do not
+  overwrite newer ones.
+- About changelog updated to 2.0.4/2.0.3 and the version placeholder to 2.0.4;
+  added a JVM changelog test.
+
+### 2.0.3 — list refresh, last-used order and RAM aggregation
+
+- Package changes via a runtime receiver and PackageManager.getChangedPackages,
+  with coalesced reloads and no count-based reload.
+- Reloads carry RAM/force-stop/auto-deadline state; refreshes coalesce with a
+  pending follow-up instead of dropping a forced refresh after 3 s.
+- Last-used order uses the newest of UsageStats, accessibility sightings and
+  dumpsys usagestats, is persisted per package, and sorts used-unprotected
+  newest, protected A-Z, force-stopped newest stop, then running-first/alpha.
+- RAM uses one dumpsys meminfo, UID-aware ps mapping with shared-UID name
+  matching, and a per-PID TOTAL:/TOTAL PSS: fallback on a dedicated
+  single-thread executor with an in-flight guard.
+- Root is probed at startup only after a prior successful grant.
 
 ### 2.0.2 — icon loading and release-contract hotfix
 

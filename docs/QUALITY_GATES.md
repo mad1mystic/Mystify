@@ -182,7 +182,7 @@ For high-impact changes, DONE requires:
 
 The 2026-09-04 evidence kept below is **historical**, not the latest Android compatibility assessment.
 
-- Mystify Core 2.0.2 (`:core`) is built by `mystify-build.yml` but has no unit/instrumentation tests and no lint step; its changes are compile/package-verified only until those are added. The full app's runtime lanes build `:app`, not `:core`.
+- Mystify Core 2.0.4 (`:core`) is built by `mystify-build.yml` but has no unit/instrumentation tests and no lint step; its changes are compile/package-verified only until those are added. The full app's runtime lanes build `:app`, not `:core`.
 
 - Android 17/API 37 target-37 install/runtime compatibility is proven in the deterministic emulator lane. Completed Phase 9 model coverage passed `37149945404`, including new-app setup routing and backup-v7 reconciliation.
 - Android 7/API 24 minimum-SDK install/launch smoke passed on the corrected, branch-exact workflow in `37786168734`: pinned-tool download digest, API-24 emulator boot, `targetSdk=37` APK install, live process, resumed/focused `MainActivity` and no immediate app `AndroidRuntime` crash. PR #78 introduced the manual lane; PR #79 fixed an initial CDN HTTP/2 download interruption (`37785733842`) without relaxing SHA-256 verification. **This does not establish Shizuku/root, deeper API-24 feature parity, physical/OEM behavior, signing or rollback.**

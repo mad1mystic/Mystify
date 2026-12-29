@@ -3,7 +3,9 @@ package com.mystify.core;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 
 /** Small SharedPreferences store. Only two things exist in core so far. */
@@ -15,6 +17,8 @@ public final class Prefs {
     private static final String KEY_DOUBLE_TAP_KILL = "double_tap_kill";
     private static final String KEY_SHOW_ALL = "show_all_packages";
     private static final String PREFIX_AUTO = "auto_sec_";
+    private static final String KEY_LAST_USED = "last_used_ms";
+    private static final String KEY_ROOT_GRANTED = "root_granted";
 
     private final SharedPreferences prefs;
 
@@ -94,5 +98,48 @@ public final class Prefs {
         } else {
             prefs.edit().putInt(PREFIX_AUTO + packageName, seconds).apply();
         }
+    }
+
+    /** Root was probed successfully before; retry quietly at startup. */
+    public boolean isRootGranted() {
+        return prefs.getBoolean(KEY_ROOT_GRANTED, false);
+    }
+
+    public void setRootGranted(boolean granted) {
+        prefs.edit().putBoolean(KEY_ROOT_GRANTED, granted).apply();
+    }
+
+    /**
+     * Merge newest last-used times and persist them. Entries for packages not
+     * in {@code knownPackages} are dropped so uninstalled apps do not accumulate.
+     */
+    public void setLastUsed(Map<String, Long> values, Set<String> knownPackages) {
+        Map<String, Long> merged = new HashMap<>();
+        Set<String> raw = prefs.getStringSet(KEY_LAST_USED, null);
+        if (raw != null) {
+            for (String item : raw) {
+                int separator = item.lastIndexOf('=');
+                if (separator <= 0) continue;
+                try {
+                    merged.put(item.substring(0, separator),
+                            Long.valueOf(Long.parseLong(item.substring(separator + 1))));
+                } catch (NumberFormatException ignored) {
+                    // Drop malformed entries.
+                }
+            }
+        }
+        for (Map.Entry<String, Long> entry : values.entrySet()) {
+            if (entry.getKey() == null || entry.getValue() == null) continue;
+            Long previous = merged.get(entry.getKey());
+            if (previous == null || entry.getValue() > previous) {
+                merged.put(entry.getKey(), entry.getValue());
+            }
+        }
+        Set<String> save = new HashSet<>();
+        for (Map.Entry<String, Long> entry : merged.entrySet()) {
+            if (knownPackages != null && !knownPackages.contains(entry.getKey())) continue;
+            save.add(entry.getKey() + "=" + entry.getValue().longValue());
+        }
+        prefs.edit().putStringSet(KEY_LAST_USED, save).apply();
     }
 }
