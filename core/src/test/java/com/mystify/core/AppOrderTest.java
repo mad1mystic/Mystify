@@ -82,7 +82,7 @@ public class AppOrderTest {
     @Test
     public void stoppedWithNewerLastUsedIsForceStopped() {
         List<AppOrder.App> apps = new ArrayList<>();
-        apps.add(app("used", false, false, false, false, 0, 5000));
+        apps.add(app("used", false, false, false, 0, 5000));
         apps.add(appStopped("stoppedNewer", false, false, false, true, 1000, 9000));
         Collections.sort(apps, AppOrder.COMPARATOR);
         assertEquals(Arrays.asList("used", "stoppedNewer"), labels(apps));
@@ -91,7 +91,7 @@ public class AppOrderTest {
     @Test
     public void stoppedOutsideMystifyOrdersByStopThenLastUsed() {
         List<AppOrder.App> apps = new ArrayList<>();
-        apps.add(app("used", false, false, false, false, 0, 1000));
+        apps.add(app("used", false, false, false, 0, 1000));
         apps.add(appStopped("stoppedRecent", false, false, false, true, 5000, 2000));
         apps.add(appStopped("stoppedOld", false, false, false, true, 0, 9000));
         apps.add(appStopped("stoppedSameTimeNewLast", false, false, false, true, 5000, 9000));
@@ -110,7 +110,7 @@ public class AppOrderTest {
         List<AppOrder.App> apps = new ArrayList<>();
         apps.add(appStopped("protectedStopped", true, false, false, true, 1000, 9000));
         apps.add(appStopped("stoppedUnprotected", false, false, false, true, 0, 8000));
-        apps.add(app("used", false, false, false, false, 0, 5000));
+        apps.add(app("used", false, false, false, 0, 5000));
         Collections.sort(apps, AppOrder.COMPARATOR);
         assertEquals(Arrays.asList("used", "protectedStopped", "stoppedUnprotected"),
                 labels(apps));
@@ -120,8 +120,8 @@ public class AppOrderTest {
     public void neverOpenedStoppedWithoutUseIsNotForceStopped() {
         List<AppOrder.App> apps = new ArrayList<>();
         apps.add(appStopped("neverStopped", false, false, false, true, 0, 0));
-        apps.add(app("used", false, false, false, false, 0, 5000));
-        apps.add(app("idle", false, false, false, false, 0, 0));
+        apps.add(app("used", false, false, false, 0, 5000));
+        apps.add(app("idle", false, false, false, 0, 0));
         Collections.sort(apps, AppOrder.COMPARATOR);
         assertEquals(Arrays.asList("used", "idle", "neverStopped"), labels(apps));
     }
@@ -131,7 +131,7 @@ public class AppOrderTest {
         List<AppOrder.App> apps = new ArrayList<>();
         apps.add(appStopped("reopened", false, true, false, false, 0, 9000));
         apps.add(appStopped("stoppedOld", false, false, false, true, 1000, 1000));
-        apps.add(app("usedOther", false, false, false, false, 0, 5000));
+        apps.add(app("usedOther", false, false, false, 0, 5000));
         Collections.sort(apps, AppOrder.COMPARATOR);
         assertEquals(Arrays.asList("reopened", "usedOther", "stoppedOld"), labels(apps));
     }
