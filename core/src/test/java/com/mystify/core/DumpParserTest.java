@@ -22,7 +22,8 @@ public class DumpParserTest {
         long kolkata = DumpParser.parseDumpTime(line, 6, ZoneId.of("Asia/Kolkata"));
         assertEquals(LocalDateTime.parse("2026-01-02T03:04:05")
                 .toEpochSecond(ZoneOffset.UTC) * 1000L, utc);
-        assertEquals(utc + 5 * 3600_000L + 30 * 60_000L, kolkata);
+        assertEquals(LocalDateTime.parse("2026-01-02T03:04:05")
+                .atZone(ZoneId.of("Asia/Kolkata")).toInstant().toEpochMilli(), kolkata);
     }
 
     @Test

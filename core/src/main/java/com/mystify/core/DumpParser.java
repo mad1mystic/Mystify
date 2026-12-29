@@ -20,11 +20,11 @@ public final class DumpParser {
     }
 
     private static final Pattern PSS_VALUE =
-            Pattern.compile("([0-9][0-9,]*)\\s*([kK]b?:)");
+            Pattern.compile("([0-9][0-9,]*)\\s*([kK][bB]?):?");
     private static final Pattern PID =
             Pattern.compile("(?:\\(pid\\s*(\\d+)\\)|pid[= ](\\d+))");
     private static final Pattern TOTAL =
-            Pattern.compile("(?i)\\bTOTAL(?:\\s+PSS)?:\\s*([0-9][0-9,]*)\\s*([kK]b?:)");
+            Pattern.compile("(?i)\\bTOTAL(?:\\s+PSS)?:\\s*([0-9][0-9,]*)\\s*([kK][bB]?)");
 
     /**
      * Parses a dumpsys timestamp ("yyyy-MM-dd HH:mm:ss") as wall-clock time in
