@@ -50,6 +50,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.Executors;
 
 import rikka.shizuku.Shizuku;
@@ -130,11 +131,12 @@ public final class MainActivity extends Activity {
                 public void run() {
                     final Map<String, Long> ram =
                             Privilege.ramForPackages(targets, pm, pidPackages, null);
+                    final long gen = ramGeneration.incrementAndGet();
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
                             ramInFlight = false;
-                            if (ram != null && entries != null) {
+                            if (gen == ramGeneration.get() && ram != null && entries != null) {
                                 boolean changed = false;
                                 for (AppListAdapter.Entry entry : entries) {
                                     Long value = ram.get(entry.packageName);
@@ -179,6 +181,12 @@ public final class MainActivity extends Activity {
         thread.setDaemon(true);
         return thread;
     });
+    private final ExecutorService fastRamExecutor = Executors.newSingleThreadExecutor(runnable -> {
+        Thread thread = new Thread(runnable, "mystify-fast-ram");
+        thread.setDaemon(true);
+        return thread;
+    });
+    private final AtomicLong ramGeneration = new AtomicLong();
     // User-initiated kills/pauses only: never queued behind refresh, icon
     // preload, or RAM dumpsys work (that queue caused multi-second delays
     // when returning to the app after it had been backgrounded).
@@ -685,6 +693,17 @@ public final class MainActivity extends Activity {
             } catch (Exception ignored) {
                 // Layout placeholder stays.
             }
+        }
+        TextView changelog = findViewById(R.id.about_changelog_text);
+        if (changelog != null) {
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < Changelog.ENTRIES.size(); i++) {
+                if (i > 0) {
+                    sb.append('\n');
+                }
+                sb.append(Changelog.ENTRIES.get(i));
+            }
+            changelog.setText(sb.toString());
         }
     }
 
@@ -1244,7 +1263,8 @@ public final class MainActivity extends Activity {
         List<AppOrder.App> apps = new ArrayList<>(list.size());
         for (AppListAdapter.Entry entry : list) {
             apps.add(new AppOrder.App(entry.label, entry.packageName, entry.protectedApp,
-                    entry.running, entry.slept, entry.sleptAtMs, entry.lastOpenedMs));
+                    entry.running, entry.slept, entry.stopped, entry.sleptAtMs,
+                    entry.lastOpenedMs));
         }
         Collections.sort(apps, AppOrder.COMPARATOR);
         Map<String, AppListAdapter.Entry> byPackage = new HashMap<>(list.size());
@@ -1344,35 +1364,101 @@ public final class MainActivity extends Activity {
         }
         runningLoadStarted = true;
         final boolean scroll = scrollTop;
+        final List<String> refreshPackages = new ArrayList<>();
+        final Map<String, Long> ramSnapshot = new HashMap<>();
+        if (entries != null) {
+            for (AppListAdapter.Entry entry : entries) {
+                refreshPackages.add(entry.packageName);
+                ramSnapshot.put(entry.packageName, entry.ramPssKb);
+            }
+        }
         executor.execute(new Runnable() {
             @Override
             public void run() {
                 final Privilege.RunningSnapshot snapshot = Privilege.runningSnapshot();
                 Set<String> running = snapshot == null ? null : snapshot.packages;
+                lastPidPackageMap = Privilege.runningPidPackageMap(getPackageManager());
+                // Fast path: running apps with no RAM value (at most 3) get a
+                // per-PID meminfo on a separate executor, before and independent
+                // of the slower usagestats fetch. More than 3 uses the bulk poll.
+                if (lastPidPackageMap != null && running != null && !refreshPackages.isEmpty()) {
+                    List<String> missing = new ArrayList<>();
+                    for (String pkg : refreshPackages) {
+                        Long kb = ramSnapshot.get(pkg);
+                        if (kb != null && kb < 0L && running.contains(pkg)) {
+                            missing.add(pkg);
+                        }
+                    }
+                    if (missing.size() > 3) {
+                        ramHandler.post(ramPoller);
+                    } else if (!missing.isEmpty()) {
+                        final List<String> fastPackages = missing;
+                        final Map<Integer, String> fastPidPackages = lastPidPackageMap;
+                        final long gen = ramGeneration.incrementAndGet();
+                        fastRamExecutor.execute(new Runnable() {
+                            @Override
+                            public void run() {
+                                final Map<String, Long> fast =
+                                        Privilege.ramForPackagesPids(fastPackages, fastPidPackages, null);
+                                runOnUiThread(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        if (gen != ramGeneration.get() || fast == null
+                                                || entries == null) {
+                                            return;
+                                        }
+                                        boolean changed = false;
+                                        for (AppListAdapter.Entry entry : entries) {
+                                            Long value = fast.get(entry.packageName);
+                                            if (value != null
+                                                    && value.longValue() != entry.ramPssKb) {
+                                                entry.ramPssKb = value.longValue();
+                                                changed = true;
+                                            }
+                                        }
+                                        if (changed && adapter != null) {
+                                            adapter.notifyDataSetChanged();
+                                        }
+                                    }
+                                });
+                            }
+                        });
+                    }
+                }
+                final Map<String, Boolean> stoppedFlags = fetchStoppedFlags(refreshPackages);
                 Map<String, Long> usagestats = Privilege.lastOpenedPackages();
                 final Map<String, Long> opened = mergeLastUsed(usagestats);
-                lastPidPackageMap = Privilege.runningPidPackageMap(getPackageManager());
                 if (running == null) {
                     if (opened.isEmpty()) {
                         runOnUiThread(new Runnable() {
                             @Override
                             public void run() {
+                                applyStoppedFlags(stoppedFlags);
+                                finalizeStoppedState();
                                 runningLoadStarted = false;
                                 if (runningLoadPending || pendingScrollTop) {
                                     boolean nextScroll = pendingScrollTop;
                                     pendingScrollTop = false;
                                     runningLoadPending = false;
                                     startRunningRefresh(true, nextScroll);
+                                } else if (scroll && appList instanceof ListView) {
+                                    ((ListView) appList).setSelection(0);
                                 }
                             }
                         });
                         return;
                     }
                     long cutoff = System.currentTimeMillis() - 30L * 60L * 1000L;
+                    Set<String> stoppedPackages = new HashSet<>();
+                    for (Map.Entry<String, Boolean> e : stoppedFlags.entrySet()) {
+                        if (e.getValue()) {
+                            stoppedPackages.add(e.getKey());
+                        }
+                    }
                     Set<String> recent = new HashSet<>();
-                    for (Map.Entry<String, Long> entry : opened.entrySet()) {
-                        if (entry.getValue() >= cutoff) {
-                            recent.add(entry.getKey());
+                    for (Map.Entry<String, Long> e : opened.entrySet()) {
+                        if (e.getValue() >= cutoff && !stoppedPackages.contains(e.getKey())) {
+                            recent.add(e.getKey());
                         }
                     }
                     running = recent;
@@ -1408,18 +1494,10 @@ public final class MainActivity extends Activity {
                             if (!entry.running) {
                                 entry.autoDeadlineMs = 0L;
                             }
-                            refreshEntryStatus(entry);
                         }
+                        applyStoppedFlags(stoppedFlags);
+                        finalizeStoppedState();
                         startAutoTicker();
-                        sortEntries();
-                        if (adapter != null) {
-                            adapter.notifyDataSetChanged();
-                        }
-                        updateCounts();
-                        if (ramPollingActive) {
-                            ramHandler.removeCallbacks(ramPoller);
-                            ramHandler.post(ramPoller);
-                        }
                         runningLoadStarted = false;
                         if (runningLoadPending || pendingScrollTop) {
                             boolean nextScroll = pendingScrollTop;
@@ -1433,6 +1511,51 @@ public final class MainActivity extends Activity {
                 });
             }
         });
+    }
+
+    private Map<String, Boolean> fetchStoppedFlags(List<String> packages) {
+        Map<String, Boolean> result = new HashMap<>();
+        PackageManager pm = getPackageManager();
+        for (String pkg : packages) {
+            try {
+                ApplicationInfo info = pm.getApplicationInfo(pkg, 0);
+                result.put(pkg, (info.flags & ApplicationInfo.FLAG_STOPPED) != 0);
+            } catch (Throwable t) {
+                result.put(pkg, false);
+            }
+        }
+        return result;
+    }
+
+    private void applyStoppedFlags(Map<String, Boolean> stoppedFlags) {
+        if (entries == null) {
+            return;
+        }
+        for (AppListAdapter.Entry entry : entries) {
+            Boolean stopped = stoppedFlags == null ? null : stoppedFlags.get(entry.packageName);
+            if (stopped != null) {
+                entry.stopped = stopped.booleanValue();
+            }
+        }
+    }
+
+    private void finalizeStoppedState() {
+        if (entries == null) {
+            return;
+        }
+        for (AppListAdapter.Entry entry : entries) {
+            if (entry.stopped) {
+                entry.running = false;
+                entry.slept = true;
+                entry.autoDeadlineMs = 0L;
+            }
+            refreshEntryStatus(entry);
+        }
+        sortEntries();
+        if (adapter != null) {
+            adapter.notifyDataSetChanged();
+        }
+        updateCounts();
     }
 
     /** Swipe-left on a running row toggles its background pause (AppOps). */

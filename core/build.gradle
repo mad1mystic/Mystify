@@ -19,8 +19,8 @@ android {
         applicationId = 'com.mystify.super'
         minSdk = 26
         targetSdk = 37
-        versionCode = 234
-        versionName = '2.0.3'
+        versionCode = 235
+        versionName = '2.0.4'
     }
 
     // Release signing: real keystore when present (core/release.keystore,

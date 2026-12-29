@@ -556,6 +556,42 @@ public final class Privilege {
         return any ? result : null;
     }
 
+    /**
+     * Per-PID RAM for only the given packages, for the fast path: runs
+     * {@code dumpsys meminfo -s <pid>} and sums with the existing parser.
+     * Used when a small number of running apps have no RAM value yet.
+     */
+    public static Map<String, Long> ramForPackagesPids(List<String> packages,
+            Map<Integer, String> pidPackages, RamListener listener) {
+        if (packages == null || packages.isEmpty() || pidPackages == null) {
+            return null;
+        }
+        boolean root = rootState() == 1;
+        if (!root && !shizukuGranted()) {
+            return null;
+        }
+        Set<Integer> pids = new HashSet<>();
+        for (Map.Entry<Integer, String> entry : pidPackages.entrySet()) {
+            if (packages.contains(entry.getValue())) {
+                pids.add(entry.getKey());
+            }
+        }
+        if (pids.isEmpty()) {
+            return new HashMap<>();
+        }
+        Map<String, Long> result = new HashMap<>();
+        boolean any = perPidFallback(pids, pidPackages, packages, result);
+        if (listener != null) {
+            for (Map.Entry<String, Long> entry : result.entrySet()) {
+                try {
+                    listener.onPackageRam(entry.getKey(), entry.getValue().longValue());
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        return any ? result : null;
+    }
+
     private static boolean addAggregatePids(Map<Integer, Long> byPid,
             Map<Integer, String> pidPackages, List<String> packages, Map<String, Long> result) {
         boolean any = false;
