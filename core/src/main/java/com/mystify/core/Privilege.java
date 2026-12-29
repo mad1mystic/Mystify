@@ -6,7 +6,6 @@ import android.app.usage.UsageEvents;
 import android.app.usage.UsageStatsManager;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.provider.Settings;
@@ -482,204 +481,122 @@ public final class Privilege {
         void onPackageRam(String packageName, long kb);
     }
 
-    public static Map<String, Long> ramForPackages(List<String> packages) {
-        return ramForPackages(packages, null, null);
-    }
-
     /**
-     * @param pidMap package -> pids from a ps snapshot (process-name mapping)
+     * Memory per running app, matched by process name from a ps snapshot.
+     * The listener gets each app as soon as all of its processes have
+     * reported, in the order the packages were given.
      */
     public static Map<String, Long> ramForPackages(List<String> packages,
             Map<String, List<Integer>> pidMap, RamListener listener) {
-        Map<Integer, String> pidPackages = new HashMap<>();
-        if (pidMap != null) {
-            for (Map.Entry<String, List<Integer>> entry : pidMap.entrySet()) {
-                for (Integer pid : entry.getValue()) {
-                    pidPackages.put(pid, entry.getKey());
-                }
-            }
-        }
-        return ramForPackages(packages, null, pidPackages, listener);
-    }
-
-    /**
-     * One {@code dumpsys meminfo} (no args) for both root and Shizuku, parsing
-     * only the {@code Total PSS by process:} section. PIDs are mapped to
-     * packages with UID-aware ps output; shared UIDs match by process name.
-     * Falls back to per-PID dumpsys when the aggregate yields nothing.
-     */
-    public static Map<String, Long> ramForPackages(List<String> packages, PackageManager pm,
-            Map<Integer, String> pidPackages, RamListener listener) {
-        if (packages == null || packages.isEmpty()) {
-            return null;
-        }
         boolean root = rootState() == 1;
-        if (!root && !shizukuGranted()) {
+        if (packages == null || packages.isEmpty() || (!root && !shizukuGranted())) {
             return null;
         }
-        if (pidPackages == null && pm != null) {
-            pidPackages = runningPidPackageMap(pm);
+        if (pidMap == null) {
+            pidMap = runningPidMap();
         }
-        if (pidPackages == null) {
+        if (pidMap == null) {
             return null;
         }
-        Set<Integer> pids = new HashSet<>();
-        for (Map.Entry<Integer, String> entry : pidPackages.entrySet()) {
-            if (packages.contains(entry.getValue())) {
-                pids.add(entry.getKey());
+        final Map<String, Long> result = new HashMap<>();
+        final Map<String, Integer> pending = new HashMap<>();
+        final Map<Integer, String> owner = new LinkedHashMap<>();
+        for (String pkg : packages) {
+            List<Integer> list = pidMap.get(pkg);
+            if (list == null) {
+                continue;
+            }
+            pending.put(pkg, list.size());
+            for (Integer pid : list) {
+                owner.put(pid, pkg);
             }
         }
-        if (pids.isEmpty()) {
-            return new HashMap<>();
-        }
-        Map<String, Long> result = new HashMap<>();
-        boolean any = false;
-        String dump = captureCommand("dumpsys meminfo");
-        if (dump != null) {
-            DumpParser.TotalPssResult parsed = DumpParser.parseTotalPssByProcess(dump);
-            if (parsed != null) {
-                any |= addAggregatePids(parsed.byPid, pidPackages, packages, result);
-                any |= addAggregateNames(parsed.byName, pidPackages, packages, result);
-            }
-        }
-        if (!any) {
-            any = perPidFallback(pids, pidPackages, packages, result);
-        }
-        if (listener != null) {
-            for (Map.Entry<String, Long> entry : result.entrySet()) {
-                try {
-                    listener.onPackageRam(entry.getKey(), entry.getValue().longValue());
-                } catch (Throwable ignored) {
-                }
-            }
-        }
-        return any ? result : null;
-    }
-
-    /**
-     * Per-PID RAM for only the given packages, for the fast path: runs
-     * {@code dumpsys meminfo -s <pid>} and sums with the existing parser.
-     * Used when a small number of running apps have no RAM value yet.
-     */
-    public static Map<String, Long> ramForPackagesPids(List<String> packages,
-            Map<Integer, String> pidPackages, RamListener listener) {
-        if (packages == null || packages.isEmpty() || pidPackages == null) {
-            return null;
-        }
-        boolean root = rootState() == 1;
-        if (!root && !shizukuGranted()) {
-            return null;
-        }
-        Set<Integer> pids = new HashSet<>();
-        for (Map.Entry<Integer, String> entry : pidPackages.entrySet()) {
-            if (packages.contains(entry.getValue())) {
-                pids.add(entry.getKey());
-            }
-        }
-        if (pids.isEmpty()) {
-            return new HashMap<>();
-        }
-        Map<String, Long> result = new HashMap<>();
-        boolean any = perPidFallback(pids, pidPackages, packages, result);
-        if (listener != null) {
-            for (Map.Entry<String, Long> entry : result.entrySet()) {
-                try {
-                    listener.onPackageRam(entry.getKey(), entry.getValue().longValue());
-                } catch (Throwable ignored) {
-                }
-            }
-        }
-        return any ? result : null;
-    }
-
-    private static boolean addAggregatePids(Map<Integer, Long> byPid,
-            Map<Integer, String> pidPackages, List<String> packages, Map<String, Long> result) {
-        boolean any = false;
-        for (Map.Entry<Integer, Long> entry : byPid.entrySet()) {
-            String pkg = pidPackages.get(entry.getKey());
-            if (pkg == null || !packages.contains(pkg)) continue;
-            Long previous = result.get(pkg);
-            result.put(pkg, (previous == null ? 0L : previous) + entry.getValue());
-            any = true;
-        }
-        return any;
-    }
-
-    private static boolean addAggregateNames(Map<String, Long> byName,
-            Map<Integer, String> pidPackages, List<String> packages, Map<String, Long> result) {
-        Map<String, String> nameToPackage = new HashMap<>();
-        for (Map.Entry<Integer, String> entry : pidPackages.entrySet()) {
-            nameToPackage.put(DumpParser.normalizeProcessName(entry.getValue()), entry.getValue());
-        }
-        boolean any = false;
-        for (Map.Entry<String, Long> entry : byName.entrySet()) {
-            String pkg = nameToPackage.get(entry.getKey());
-            if (pkg == null || !packages.contains(pkg)) continue;
-            Long previous = result.get(pkg);
-            result.put(pkg, (previous == null ? 0L : previous) + entry.getValue());
-            any = true;
-        }
-        return any;
-    }
-
-    private static boolean perPidFallback(Set<Integer> pids, Map<Integer, String> pidPackages,
-            List<String> packages, Map<String, Long> result) {
-        final List<Integer> pidArray = new ArrayList<>(pids);
-        if (pidArray.isEmpty()) {
-            return false;
-        }
-        final java.util.concurrent.ExecutorCompletionService<Object[]> completion =
+        // Root: one command reads every process (as in 2.0.1). Anything it
+        // cannot answer, e.g. on kernels without smaps_rollup, uses dumpsys.
+        final Map<Integer, Long> preRead =
+                root ? readSmapsRollup(owner.keySet()) : new HashMap<Integer, Long>();
+        java.util.concurrent.ExecutorCompletionService<Object[]> done =
                 new java.util.concurrent.ExecutorCompletionService<>(RAM_POOL);
-        for (final Integer pid : pidArray) {
-            completion.submit(new Callable<Object[]>() {
+        List<Future<Object[]>> futures = new ArrayList<>();
+        for (final Integer pid : owner.keySet()) {
+            futures.add(done.submit(new Callable<Object[]>() {
                 @Override
                 public Object[] call() {
-                    String dump = capturePidMeminfo(pid);
-                    Long kb = dump == null ? null : DumpParser.parseTotalKb(dump);
+                    Long kb = preRead.get(pid);
+                    if (kb == null) {
+                        kb = DumpParser.parseTotalKb(capturePidMeminfo(pid));
+                    }
                     return new Object[]{pid, kb};
                 }
-            });
+            }));
         }
-        boolean any = false;
-        long deadline = System.currentTimeMillis() + 12000L;
-        for (int i = 0; i < pidArray.size(); i++) {
-            long waitMs = deadline - System.currentTimeMillis();
-            if (waitMs <= 0L) {
-                break;
-            }
-            try {
-                Future<Object[]> done = completion.poll(waitMs, TimeUnit.MILLISECONDS);
-                if (done == null) {
+        long deadline = System.currentTimeMillis() + 20000L;
+        try {
+            for (int i = 0; i < futures.size(); i++) {
+                Future<Object[]> next = done.poll(
+                        Math.max(0L, deadline - System.currentTimeMillis()),
+                        TimeUnit.MILLISECONDS);
+                if (next == null) {
                     break;
                 }
-                Object[] item = done.get();
-                if (item == null) {
+                Object[] item;
+                try {
+                    item = next.get();
+                } catch (ExecutionException failed) {
                     continue;
                 }
-                int pid = (Integer) item[0];
+                String pkg = owner.get((Integer) item[0]);
                 Long kb = (Long) item[1];
-                if (kb == null) {
-                    continue;
+                if (kb != null) {
+                    Long previous = result.get(pkg);
+                    result.put(pkg, (previous == null ? 0L : previous) + kb);
                 }
-                String pkg = pidPackages.get(pid);
-                if (pkg == null || !packages.contains(pkg)) {
-                    continue;
+                int left = pending.get(pkg) - 1;
+                pending.put(pkg, left);
+                if (left == 0 && result.containsKey(pkg) && listener != null) {
+                    listener.onPackageRam(pkg, result.get(pkg));
                 }
-                Long previous = result.get(pkg);
-                result.put(pkg, (previous == null ? 0L : previous) + kb);
-                any = true;
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                break;
-            } catch (ExecutionException | RuntimeException ignored) {
-                // Other pids may still report.
             }
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
         }
-        return any;
+        for (Future<Object[]> future : futures) {
+            future.cancel(false);
+        }
+        return result;
     }
 
-    private static String captureMeminfo() {
-        return captureCommand("dumpsys meminfo");
+    private static Map<Integer, Long> readSmapsRollup(Set<Integer> pids) {
+        final Map<Integer, Long> values = new HashMap<>();
+        if (pids.isEmpty()) {
+            return values;
+        }
+        StringBuilder list = new StringBuilder();
+        for (Integer pid : pids) {
+            list.append(pid).append(' ');
+        }
+        final Integer[] current = new Integer[1];
+        captureStreamingRoot("for p in " + list.toString().trim()
+                + "; do echo PID $p; grep '^Pss:' /proc/$p/smaps_rollup 2>/dev/null; done",
+                new LineSink() {
+                    @Override
+                    public void onLine(String line) {
+                        String trimmed = line.trim();
+                        if (trimmed.startsWith("PID ")) {
+                            try {
+                                current[0] = Integer.valueOf(trimmed.substring(4).trim());
+                            } catch (NumberFormatException ignored) {
+                                current[0] = null;
+                            }
+                        } else if (trimmed.startsWith("Pss:") && current[0] != null) {
+                            Long kb = firstNumberKb(trimmed.substring(4));
+                            if (kb != null) {
+                                values.put(current[0], kb);
+                            }
+                        }
+                    }
+                });
+        return values;
     }
 
     private static String capturePidMeminfo(int pid) {
@@ -705,39 +622,7 @@ public final class Privilege {
         return ok ? output.toString() : null;
     }
 
-    /** PID -> package using ps UID/PID/NAME and ApplicationInfo UIDs. */
-    public static Map<Integer, String> runningPidPackageMap(PackageManager pm) {
-        if (pm == null) {
-            return null;
-        }
-        Map<Integer, List<String>> uidToPackages = new LinkedHashMap<>();
-        try {
-            for (ApplicationInfo info : pm.getInstalledApplications(0)) {
-                if ((info.flags & ApplicationInfo.FLAG_INSTALLED) == 0) {
-                    continue;
-                }
-                ApplicationInfo detailed = pm.getApplicationInfo(info.packageName, 0);
-                if (detailed == null) {
-                    continue;
-                }
-                List<String> packages = uidToPackages.get(detailed.uid);
-                if (packages == null) {
-                    packages = new ArrayList<>();
-                    uidToPackages.put(detailed.uid, packages);
-                }
-                packages.add(info.packageName);
-            }
-        } catch (Throwable t) {
-            return null;
-        }
-        String dump = captureCommand("ps -A -o UID,PID,NAME");
-        if (dump == null) {
-            return null;
-        }
-        return DumpParser.mapPidsToPackages(DumpParser.parsePsUidLines(dump), uidToPackages);
-    }
-
-/** Package -> pids from one `ps -A` snapshot. Null when unavailable. */
+    /** Package -> pids from one `ps -A` snapshot. Null when unavailable. */
     public static Map<String, List<Integer>> runningPidMap() {
         final Map<String, List<Integer>> map = new LinkedHashMap<>();
         LineSink sink = new LineSink() {

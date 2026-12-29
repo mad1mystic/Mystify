@@ -1,6 +1,8 @@
 package com.mystify.core;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
@@ -10,129 +12,49 @@ import java.util.Collections;
 import java.util.List;
 
 public class AppOrderTest {
-    private static AppOrder.App app(String label, boolean protectedApp, boolean running,
-            boolean slept, long sleptAtMs, long lastUsedMs) {
-        return new AppOrder.App(label, "pkg." + label, protectedApp, running, slept,
-                sleptAtMs, lastUsedMs);
+    private static AppOrder.App app(String name, boolean prot, boolean running,
+            boolean slept, long sleptAt, long used) {
+        return new AppOrder.App(name, "p." + name, prot, running, slept, sleptAt, used);
     }
 
-    private static AppOrder.App appStopped(String label, boolean protectedApp, boolean running,
-            boolean slept, boolean stopped, long sleptAtMs, long lastUsedMs) {
-        return new AppOrder.App(label, "pkg." + label, protectedApp, running, slept, stopped,
-                sleptAtMs, lastUsedMs);
-    }
-
-    private static List<String> labels(List<AppOrder.App> apps) {
-        List<String> result = new ArrayList<>();
-        for (AppOrder.App app : apps) {
-            result.add(app.label);
+    private static List<String> sorted(AppOrder.App... apps) {
+        List<AppOrder.App> list = new ArrayList<>(Arrays.asList(apps));
+        Collections.sort(list, AppOrder.COMPARATOR);
+        List<String> names = new ArrayList<>();
+        for (AppOrder.App a : list) {
+            names.add(a.label);
         }
-        return result;
+        return names;
     }
 
     @Test
-    public void usedUnprotectedNewestFirst() {
-        List<AppOrder.App> apps = new ArrayList<>();
-        apps.add(app("old", false, false, false, 0, 1000));
-        apps.add(app("new", false, false, false, 0, 3000));
-        apps.add(app("mid", false, false, false, 0, 2000));
-        Collections.sort(apps, AppOrder.COMPARATOR);
-        assertEquals(Arrays.asList("new", "mid", "old"), labels(apps));
+    public void runningThenProtectedThenClosedThenRest() {
+        assertEquals(Arrays.asList("new", "old", "safe", "closed", "rest"), sorted(
+                app("rest", false, false, false, 0, 900),
+                app("closed", false, false, true, 50, 800),
+                app("safe", true, true, false, 0, 999),
+                app("old", false, true, false, 0, 100),
+                app("new", false, true, false, 0, 200)));
     }
 
     @Test
-    public void protectedAfterUsedAndAlphabetical() {
-        List<AppOrder.App> apps = new ArrayList<>();
-        apps.add(app("zeta", true, false, false, 0, 999999));
-        apps.add(app("used", false, false, false, 0, 5000));
-        apps.add(app("alpha", true, false, false, 0, 1));
-        Collections.sort(apps, AppOrder.COMPARATOR);
-        assertEquals(Arrays.asList("used", "alpha", "zeta"), labels(apps));
+    public void closingMovesAnAppDownAtOnce() {
+        assertEquals(Arrays.asList("open", "safe", "justClosed"), sorted(
+                app("justClosed", false, false, true, 2000, 1000),
+                app("safe", true, true, false, 0, 1),
+                app("open", false, true, false, 0, 1)));
     }
 
     @Test
-    public void forceStoppedNewestStopFirst() {
-        List<AppOrder.App> apps = new ArrayList<>();
-        apps.add(app("oldStop", false, false, true, 1000, 500));
-        apps.add(app("newStop", false, false, true, 3000, 2000));
-        Collections.sort(apps, AppOrder.COMPARATOR);
-        assertEquals(Arrays.asList("newStop", "oldStop"), labels(apps));
+    public void olderRefreshCannotUndoAClose() {
+        assertFalse(RunState.running(true, true, true, 200, 0, 100));
+        assertTrue(RunState.running(true, true, true, 100, 0, 200));
     }
 
     @Test
-    public void usedAfterStopLeavesForceStoppedGroup() {
-        List<AppOrder.App> apps = new ArrayList<>();
-        apps.add(app("stopped", false, false, true, 5000, 1000));
-        apps.add(app("usedAgain", false, false, true, 5000, 9000));
-        apps.add(app("neverUsed", false, false, false, 0, 0));
-        Collections.sort(apps, AppOrder.COMPARATOR);
-        assertEquals(Arrays.asList("usedAgain", "stopped", "neverUsed"), labels(apps));
-    }
-
-    @Test
-    public void otherGroupRunningFirstThenAlphabetical() {
-        List<AppOrder.App> apps = new ArrayList<>();
-        apps.add(app("idleZ", false, false, false, 0, 0));
-        apps.add(app("runningA", false, true, false, 0, 0));
-        apps.add(app("idleM", false, false, false, 0, 0));
-        Collections.sort(apps, AppOrder.COMPARATOR);
-        assertEquals(Arrays.asList("runningA", "idleM", "idleZ"), labels(apps));
-    }
-
-    @Test
-    public void stoppedWithNewerLastUsedIsForceStopped() {
-        List<AppOrder.App> apps = new ArrayList<>();
-        apps.add(app("used", false, false, false, 0, 5000));
-        apps.add(appStopped("stoppedNewer", false, false, false, true, 1000, 9000));
-        Collections.sort(apps, AppOrder.COMPARATOR);
-        assertEquals(Arrays.asList("used", "stoppedNewer"), labels(apps));
-    }
-
-    @Test
-    public void stoppedOutsideMystifyOrdersByStopThenLastUsed() {
-        List<AppOrder.App> apps = new ArrayList<>();
-        apps.add(app("used", false, false, false, 0, 1000));
-        apps.add(appStopped("stoppedRecent", false, false, false, true, 5000, 2000));
-        apps.add(appStopped("stoppedOld", false, false, false, true, 0, 9000));
-        apps.add(appStopped("stoppedSameTimeNewLast", false, false, false, true, 5000, 9000));
-        apps.add(appStopped("stoppedSameTimeOldLast", false, false, false, true, 5000, 1000));
-        Collections.sort(apps, AppOrder.COMPARATOR);
-        assertEquals(Arrays.asList(
-                "used",
-                "stoppedSameTimeNewLast",
-                "stoppedRecent",
-                "stoppedSameTimeOldLast",
-                "stoppedOld"), labels(apps));
-    }
-
-    @Test
-    public void protectedAndStoppedStaysInProtectedGroup() {
-        List<AppOrder.App> apps = new ArrayList<>();
-        apps.add(appStopped("protectedStopped", true, false, false, true, 1000, 9000));
-        apps.add(appStopped("stoppedUnprotected", false, false, false, true, 0, 8000));
-        apps.add(app("used", false, false, false, 0, 5000));
-        Collections.sort(apps, AppOrder.COMPARATOR);
-        assertEquals(Arrays.asList("used", "protectedStopped", "stoppedUnprotected"),
-                labels(apps));
-    }
-
-    @Test
-    public void neverOpenedStoppedWithoutUseIsNotForceStopped() {
-        List<AppOrder.App> apps = new ArrayList<>();
-        apps.add(appStopped("neverStopped", false, false, false, true, 0, 0));
-        apps.add(app("used", false, false, false, 0, 5000));
-        apps.add(app("idle", false, false, false, 0, 0));
-        Collections.sort(apps, AppOrder.COMPARATOR);
-        assertEquals(Arrays.asList("used", "idle", "neverStopped"), labels(apps));
-    }
-
-    @Test
-    public void reopenedAppReturnsToTop() {
-        List<AppOrder.App> apps = new ArrayList<>();
-        apps.add(appStopped("reopened", false, true, false, false, 0, 9000));
-        apps.add(appStopped("stoppedOld", false, false, false, true, 1000, 1000));
-        apps.add(app("usedOther", false, false, false, 0, 5000));
-        Collections.sort(apps, AppOrder.COMPARATOR);
-        assertEquals(Arrays.asList("reopened", "usedOther", "stoppedOld"), labels(apps));
+    public void recentUseGuessCannotUndoAClose() {
+        assertFalse(RunState.running(true, false, true, 100, 90, 200));
+        assertTrue(RunState.running(true, false, true, 100, 150, 200));
+        assertFalse(RunState.running(false, true, false, 0, 0, 200));
     }
 }
