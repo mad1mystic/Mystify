@@ -1,6 +1,7 @@
 package com.mystify.core;
 
 import android.accessibilityservice.AccessibilityServiceInfo;
+import android.app.ActivityManager;
 import android.app.AppOpsManager;
 import android.app.usage.UsageEvents;
 import android.app.usage.UsageStatsManager;
@@ -8,6 +9,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Debug;
 import android.provider.Settings;
 import android.util.Log;
 import android.view.accessibility.AccessibilityManager;
@@ -486,7 +488,7 @@ public final class Privilege {
      * The listener gets each app as soon as all of its processes have
      * reported, in the order the packages were given.
      */
-    public static Map<String, Long> ramForPackages(List<String> packages,
+    public static Map<String, Long> ramForPackages(Context context, List<String> packages,
             Map<String, List<Integer>> pidMap, RamListener listener) {
         boolean root = rootState() == 1;
         if (packages == null || packages.isEmpty() || (!root && !shizukuGranted())) {
@@ -537,6 +539,57 @@ public final class Privilege {
         }
         if (owner.isEmpty()) {
             return null;
+        }
+        // Fast path: one binder call returns PSS for all pids at once.
+        // Avoids spawning one dumpsys process per app.
+        if (context != null) {
+            long started = System.currentTimeMillis();
+            try {
+                ActivityManager am = (ActivityManager) context.getSystemService(
+                        Context.ACTIVITY_SERVICE);
+                if (am != null) {
+                    int[] pidArray = new int[owner.size()];
+                    int index = 0;
+                    for (Integer pid : owner.keySet()) {
+                        pidArray[index++] = pid;
+                    }
+                    Debug.MemoryInfo[] infos = am.getProcessMemoryInfo(pidArray);
+                    if (infos != null && infos.length == pidArray.length) {
+                        for (int i = 0; i < infos.length; i++) {
+                            if (infos[i] == null) {
+                                continue;
+                            }
+                            long pss = infos[i].getTotalPss();
+                            if (pss <= 0L) {
+                                continue;
+                            }
+                            String pkg = owner.get(pidArray[i]);
+                            if (pkg == null) {
+                                continue;
+                            }
+                            Long previous = result.get(pkg);
+                            result.put(pkg, (previous == null ? 0L : previous) + pss);
+                        }
+                        Log.d("MystifyPriv", "getProcessMemoryInfo " + pidArray.length
+                                + " pids " + (System.currentTimeMillis() - started)
+                                + "ms result=" + result.size());
+                        if (!result.isEmpty()) {
+                            if (listener != null) {
+                                for (Map.Entry<String, Long> entry : result.entrySet()) {
+                                    try {
+                                        listener.onPackageRam(entry.getKey(),
+                                                entry.getValue());
+                                    } catch (Throwable ignored) {
+                                    }
+                                }
+                            }
+                            return result;
+                        }
+                    }
+                }
+            } catch (Throwable t) {
+                Log.d("MystifyPriv", "getProcessMemoryInfo failed: " + t);
+            }
         }
         if (!root) {
             // Shizuku: one shell launches every per-pid `dumpsys meminfo

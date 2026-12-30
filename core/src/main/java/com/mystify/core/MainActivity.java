@@ -135,7 +135,8 @@ public final class MainActivity extends Activity {
                 @Override
                 public void run() {
                     try {
-                        Privilege.ramForPackages(targets, pids, new Privilege.RamListener() {
+                        Privilege.ramForPackages(MainActivity.this, targets, pids,
+                                new Privilege.RamListener() {
                             @Override
                             public void onPackageRam(final String packageName, final long kb) {
                                 runOnUiThread(new Runnable() {
