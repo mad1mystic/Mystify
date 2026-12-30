@@ -135,7 +135,8 @@ public final class MainActivity extends Activity {
                 @Override
                 public void run() {
                     try {
-                        Privilege.ramForPackages(MainActivity.this, targets, pids,
+                        Map<String, Long> fetched = Privilege.ramForPackages(
+                                MainActivity.this, targets, pids,
                                 new Privilege.RamListener() {
                             @Override
                             public void onPackageRam(final String packageName, final long kb) {
@@ -147,6 +148,24 @@ public final class MainActivity extends Activity {
                                 });
                             }
                         });
+                        if (fetched != null) {
+                            final List<String> zero = new ArrayList<>();
+                            for (String pkg : targets) {
+                                if (!fetched.containsKey(pkg)) {
+                                    zero.add(pkg);
+                                }
+                            }
+                            if (!zero.isEmpty()) {
+                                runOnUiThread(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        for (String pkg : zero) {
+                                            applyRam(pkg, 0L);
+                                        }
+                                    }
+                                });
+                            }
+                        }
                     } finally {
                         runOnUiThread(new Runnable() {
                             @Override

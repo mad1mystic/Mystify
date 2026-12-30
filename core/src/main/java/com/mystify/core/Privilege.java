@@ -566,7 +566,8 @@ public final class Privilege {
      * Accurate per-package PSS in KB for the given packages (main + child
      * processes summed). Preferred sources, in order:
      *   root:    /proc/<pid>/smaps_rollup Pss lines (instant, exact PSS)
-     *   Shizuku: `dumpsys meminfo <pkg>` loop (exact PSS, ~0.8 s/package)
+     *   Shizuku: shell-identity UserService getProcessMemoryInfo (all pids
+     *            in one call, ~40 ms), dumpsys fallback if binding fails
      * Returns null when no backend is available; polling is the caller's
      * job and must only happen while Mystify is in the foreground.
      */
@@ -631,7 +632,10 @@ public final class Privilege {
             }
         }
         if (owner.isEmpty()) {
-            return null;
+            // Privileges are available and none of the requested packages has
+            // a live process; an empty map (not null) tells the caller the
+            // answer is genuinely zero/no process, not "unavailable".
+            return new HashMap<>();
         }
         // Fast path: one binder call in the shell-identity Shizuku
         // UserService returns PSS for all pids at once. Calling the same
