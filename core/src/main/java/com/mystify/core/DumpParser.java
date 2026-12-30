@@ -23,8 +23,11 @@ public final class DumpParser {
             Pattern.compile("([0-9][0-9,]*)\\s*([kK][bB]?):?");
     private static final Pattern PID =
             Pattern.compile("(?:\\(pid\\s*(\\d+)\\)|pid[= ](\\d+))");
+    // `dumpsys meminfo -s <pid>` prints "TOTAL PSS:   28093  TOTAL RSS: ..."
+    // with no K/kB suffix, while older/full dumps print "TOTAL PSS: 12,345K".
+    // The suffix must therefore be optional.
     private static final Pattern TOTAL =
-            Pattern.compile("(?i)\\bTOTAL(?:\\s+PSS)?:\\s*([0-9][0-9,]*)\\s*([kK][bB]?)");
+            Pattern.compile("(?i)\\bTOTAL(?:\\s+PSS)?:\\s*([0-9][0-9,]*)(?:\\s*([kK][bB]?))?");
 
     /**
      * Parses a dumpsys timestamp ("yyyy-MM-dd HH:mm:ss") as wall-clock time in

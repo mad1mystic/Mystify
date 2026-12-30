@@ -498,6 +498,30 @@ public final class Privilege {
         if (pidMap == null) {
             return null;
         }
+        // A freshly installed/opened app can appear in the list before the
+        // cached ps snapshot knows its pid. Refresh `ps` once for any
+        // requested package missing from the map so it still gets RAM in
+        // this poll instead of waiting for the next running refresh.
+        boolean missingPid = false;
+        for (String pkg : packages) {
+            if (!pidMap.containsKey(pkg)) {
+                missingPid = true;
+                break;
+            }
+        }
+        if (missingPid) {
+            Map<String, List<Integer>> fresh = runningPidMap();
+            if (fresh != null) {
+                Map<String, List<Integer>> merged = new HashMap<>(pidMap);
+                for (String pkg : packages) {
+                    List<Integer> list = fresh.get(pkg);
+                    if (list != null) {
+                        merged.put(pkg, list);
+                    }
+                }
+                pidMap = merged;
+            }
+        }
         final Map<String, Long> result = new HashMap<>();
         final Map<String, Integer> pending = new HashMap<>();
         final Map<Integer, String> owner = new LinkedHashMap<>();

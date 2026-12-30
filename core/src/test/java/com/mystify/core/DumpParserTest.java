@@ -66,6 +66,10 @@ public class DumpParserTest {
                 DumpParser.parseTotalKb("TOTAL: 6,789kB"));
         assertEquals(Long.valueOf(42L),
                 DumpParser.parseTotalKb("TOTAL PSS: 42K\n"));
+        // Real `dumpsys meminfo -s <pid>` output has no unit suffix.
+        assertEquals(Long.valueOf(28093L), DumpParser.parseTotalKb(
+                "           TOTAL PSS:    28093            TOTAL RSS:   165708"
+                        + "       TOTAL SWAP PSS:       23\n"));
         assertNull(DumpParser.parseTotalKb("no total here"));
     }
 

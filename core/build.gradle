@@ -19,7 +19,7 @@ android {
         applicationId = 'com.mystify.super'
         minSdk = 26
         targetSdk = 37
-        versionCode = 236
+        versionCode = 237
         versionName = '2.0.5'
     }
 
