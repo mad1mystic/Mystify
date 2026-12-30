@@ -1,15 +1,16 @@
 package com.mystify.core;
 
 import android.accessibilityservice.AccessibilityServiceInfo;
-import android.app.ActivityManager;
 import android.app.AppOpsManager;
 import android.app.usage.UsageEvents;
 import android.app.usage.UsageStatsManager;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
 import android.net.Uri;
-import android.os.Debug;
+import android.os.IBinder;
 import android.provider.Settings;
 import android.util.Log;
 import android.view.accessibility.AccessibilityManager;
@@ -61,6 +62,98 @@ public final class Privilege {
                     return thread;
                 }
             });
+
+    private static final Object MEM_SERVICE_LOCK = new Object();
+    private static volatile IMemService memService;
+    private static volatile boolean memServiceBinding;
+    private static volatile Shizuku.UserServiceArgs memServiceArgs;
+    private static volatile CountDownLatch memServiceReady = new CountDownLatch(1);
+    private static final ServiceConnection MEM_SERVICE_CONNECTION = new ServiceConnection() {
+        @Override
+        public void onServiceConnected(ComponentName name, IBinder binder) {
+            memService = IMemService.Stub.asInterface(binder);
+            memServiceBinding = false;
+            memServiceReady.countDown();
+        }
+
+        @Override
+        public void onServiceDisconnected(ComponentName name) {
+            memService = null;
+            memServiceBinding = false;
+            memServiceReady = new CountDownLatch(1);
+        }
+    };
+
+    /** Start binding the Shizuku memory UserService early (off main thread). */
+    public static void warmMemService(final Context context) {
+        if (context == null || memService != null || !shizukuGranted()) {
+            return;
+        }
+        Thread thread = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                getMemService(context);
+            }
+        }, "mystify-mem-bind");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    private static IMemService getMemService(Context context) {
+        IMemService service = memService;
+        if (service != null) {
+            try {
+                if (service.asBinder().pingBinder()) {
+                    return service;
+                }
+            } catch (Throwable ignored) {
+            }
+            memService = null;
+        }
+        if (context == null || !shizukuGranted()) {
+            return null;
+        }
+        synchronized (MEM_SERVICE_LOCK) {
+            service = memService;
+            if (service != null) {
+                return service;
+            }
+            if (memServiceArgs == null) {
+                Context app = context.getApplicationContext();
+                if (app == null) {
+                    app = context;
+                }
+                memServiceArgs = new Shizuku.UserServiceArgs(
+                        new ComponentName(app.getPackageName(),
+                                MemUserService.class.getName()))
+                        .daemon(false)
+                        .processNameSuffix("mem_service")
+                        .debuggable(false)
+                        .version(1)
+                        .tag("MystifyMemService");
+            }
+            if (!memServiceBinding) {
+                memServiceBinding = true;
+                if (memServiceReady.getCount() == 0) {
+                    memServiceReady = new CountDownLatch(1);
+                }
+                try {
+                    Shizuku.bindUserService(memServiceArgs, MEM_SERVICE_CONNECTION);
+                } catch (Throwable t) {
+                    memServiceBinding = false;
+                    memServiceReady.countDown();
+                    Log.w(TAG, "Shizuku mem UserService bind failed", t);
+                    return null;
+                }
+            }
+        }
+        try {
+            memServiceReady.await(3L, TimeUnit.SECONDS);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        }
+        return memService;
+    }
 
     /** Daemon pool for time-boxed Shizuku calls. After long backgrounding the
      *  Shizuku manager process can be frozen by the system, and a binder call
@@ -540,27 +633,23 @@ public final class Privilege {
         if (owner.isEmpty()) {
             return null;
         }
-        // Fast path: one binder call returns PSS for all pids at once.
-        // Avoids spawning one dumpsys process per app.
-        if (context != null) {
+        // Fast path: one binder call in the shell-identity Shizuku
+        // UserService returns PSS for all pids at once. Calling the same
+        // ActivityManager API from the app uid returns zeroed entries.
+        if (!root) {
             long started = System.currentTimeMillis();
-            try {
-                ActivityManager am = (ActivityManager) context.getSystemService(
-                        Context.ACTIVITY_SERVICE);
-                if (am != null) {
-                    int[] pidArray = new int[owner.size()];
-                    int index = 0;
-                    for (Integer pid : owner.keySet()) {
-                        pidArray[index++] = pid;
-                    }
-                    Debug.MemoryInfo[] infos = am.getProcessMemoryInfo(pidArray);
-                    if (infos != null && infos.length == pidArray.length) {
-                        for (int i = 0; i < infos.length; i++) {
-                            if (infos[i] == null) {
-                                continue;
-                            }
-                            long pss = infos[i].getTotalPss();
-                            if (pss <= 0L) {
+            IMemService service = getMemService(context);
+            if (service != null) {
+                int[] pidArray = new int[owner.size()];
+                int index = 0;
+                for (Integer pid : owner.keySet()) {
+                    pidArray[index++] = pid;
+                }
+                try {
+                    long[] pss = service.getProcessMemoryInfo(pidArray);
+                    if (pss != null && pss.length == pidArray.length) {
+                        for (int i = 0; i < pss.length; i++) {
+                            if (pss[i] <= 0L) {
                                 continue;
                             }
                             String pkg = owner.get(pidArray[i]);
@@ -568,10 +657,10 @@ public final class Privilege {
                                 continue;
                             }
                             Long previous = result.get(pkg);
-                            result.put(pkg, (previous == null ? 0L : previous) + pss);
+                            result.put(pkg, (previous == null ? 0L : previous) + pss[i]);
                         }
-                        Log.d("MystifyPriv", "getProcessMemoryInfo " + pidArray.length
-                                + " pids " + (System.currentTimeMillis() - started)
+                        Log.d(TAG, "meminfo " + pidArray.length + " pids "
+                                + (System.currentTimeMillis() - started)
                                 + "ms result=" + result.size());
                         if (!result.isEmpty()) {
                             if (listener != null) {
@@ -586,21 +675,20 @@ public final class Privilege {
                             return result;
                         }
                     }
+                } catch (Throwable t) {
+                    memService = null;
+                    Log.w(TAG, "Shizuku meminfo failed", t);
                 }
-            } catch (Throwable t) {
-                Log.d("MystifyPriv", "getProcessMemoryInfo failed: " + t);
             }
         }
         if (!root) {
-            // Shizuku: one shell launches every per-pid `dumpsys meminfo
-            // -s --local` in parallel and prints "pid kb" as each finishes.
-            // Spawning one shell instead of N Shizuku processes plus running
-            // all pids at once keeps a full refresh around a second.
+            // Fallback: one shell launches per-pid `dumpsys meminfo -s
+            // --local` and streams each result as it finishes.
             StringBuilder cmd = new StringBuilder("for p in ");
             for (Integer pid : owner.keySet()) {
                 cmd.append(pid).append(' ');
             }
-            cmd.append("; do (timeout 4 dumpsys meminfo -s --local $p"
+            cmd.append("; do (dumpsys meminfo -s --local $p"
                     + " | awk -v p=$p '/TOTAL PSS:/{print p, $3; exit}') & done; wait");
             captureStreamingShizuku(cmd.toString(), new LineSink() {
                 @Override
@@ -624,17 +712,17 @@ public final class Privilege {
                     if (kb != null) {
                         Long previous = result.get(pkg);
                         result.put(pkg, (previous == null ? 0L : previous) + kb);
+                        int left = pending.get(pkg) - 1;
+                        pending.put(pkg, left);
+                        if (left == 0 && listener != null) {
+                            try {
+                                listener.onPackageRam(pkg, result.get(pkg));
+                            } catch (Throwable ignored) {
+                            }
+                        }
                     }
                 }
             });
-            if (!result.isEmpty() && listener != null) {
-                for (Map.Entry<String, Long> entry : result.entrySet()) {
-                    try {
-                        listener.onPackageRam(entry.getKey(), entry.getValue());
-                    } catch (Throwable ignored) {
-                    }
-                }
-            }
             return result.isEmpty() ? null : result;
         }
         // Root: one command reads every process (as in 2.0.1). Anything it

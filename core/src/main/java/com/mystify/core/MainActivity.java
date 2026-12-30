@@ -487,6 +487,7 @@ public final class MainActivity extends Activity {
         if (entries == null && !loadInProgress) {
             loadApps();
         }
+        Privilege.warmMemService(getApplicationContext());
         startRunningRefresh(true, true);
         startRamPolling();
         startSparkleAnimation();
