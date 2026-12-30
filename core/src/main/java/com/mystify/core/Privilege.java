@@ -624,7 +624,11 @@ public final class Privilege {
     }
 
     private static String capturePidMeminfo(int pid) {
-        return captureCommand("dumpsys meminfo -s " + pid);
+        // --local makes dumpsys collect from /proc directly instead of
+        // calling into the target process. Frozen processes and processes
+        // in another user (e.g. Snapchat, Secure folder) return only a
+        // header without it, leaving their RAM permanently unknown.
+        return captureCommand("dumpsys meminfo -s --local " + pid);
     }
 
     private static String captureCommand(String command) {

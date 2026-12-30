@@ -1381,7 +1381,11 @@ public final class MainActivity extends Activity {
                 Set<String> running = snapshot == null ? null : snapshot.packages;
                 final boolean fromPs = snapshot != null;
                 lastPidMap = snapshot == null ? null : snapshot.pids;
-                Map<String, Long> usagestats = Privilege.lastOpenedPackages();
+                // With a live ps list, running flags don't depend on
+                // usagestats: show them and start the RAM poll immediately,
+                // then merge last-used times off the critical path. Without
+                // ps (e.g. accessibility-only) usagestats is the signal.
+                Map<String, Long> usagestats = fromPs ? null : Privilege.lastOpenedPackages();
                 final Map<String, Long> opened = mergeLastUsed(usagestats);
                 if (running == null) {
                     if (opened.isEmpty()) {
@@ -1451,6 +1455,34 @@ public final class MainActivity extends Activity {
                         finishRunningRefresh(scroll);
                     }
                 });
+                if (fromPs) {
+                    Thread openedThread = new Thread(new Runnable() {
+                        @Override
+                        public void run() {
+                            final Map<String, Long> later = mergeLastUsed(
+                                    Privilege.lastOpenedPackages());
+                            lastOpenedCache = later;
+                            runOnUiThread(new Runnable() {
+                                @Override
+                                public void run() {
+                                    if (entries == null) {
+                                        return;
+                                    }
+                                    for (AppListAdapter.Entry entry : entries) {
+                                        entry.lastOpenedMs = later.getOrDefault(
+                                                entry.packageName, 0L);
+                                    }
+                                    sortEntries();
+                                    if (adapter != null) {
+                                        adapter.notifyDataSetChanged();
+                                    }
+                                }
+                            });
+                        }
+                    }, "mystify-opened");
+                    openedThread.setDaemon(true);
+                    openedThread.start();
+                }
             }
         });
     }
