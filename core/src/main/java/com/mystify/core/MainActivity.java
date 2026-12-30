@@ -111,7 +111,9 @@ public final class MainActivity extends Activity {
             final List<String> targets = new ArrayList<>();
             int missing = 0;
             for (AppListAdapter.Entry entry : entries) {
-                if (entry.running) {
+                // Protected (SAFE) apps also report RAM whenever they have a
+                // live process.
+                if (entry.running || entry.protectedApp) {
                     if (entry.ramPssKb < 0L) {
                         targets.add(missing++, entry.packageName);
                     } else {
