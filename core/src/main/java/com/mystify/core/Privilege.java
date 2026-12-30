@@ -535,10 +535,58 @@ public final class Privilege {
                 owner.put(pid, pkg);
             }
         }
+        if (owner.isEmpty()) {
+            return null;
+        }
+        if (!root) {
+            // Shizuku: one shell launches every per-pid `dumpsys meminfo
+            // -s --local` in parallel and prints "pid kb" as each finishes.
+            // Spawning one shell instead of N Shizuku processes plus running
+            // all pids at once keeps a full refresh around a second.
+            StringBuilder cmd = new StringBuilder("for p in ");
+            for (Integer pid : owner.keySet()) {
+                cmd.append(pid).append(' ');
+            }
+            cmd.append("; do (timeout 4 dumpsys meminfo -s --local $p"
+                    + " | awk -v p=$p '/TOTAL PSS:/{print p, $3; exit}') & done; wait");
+            captureStreamingShizuku(cmd.toString(), new LineSink() {
+                @Override
+                public void onLine(String line) {
+                    String trimmed = line.trim();
+                    int space = trimmed.indexOf(' ');
+                    if (space <= 0) {
+                        return;
+                    }
+                    Integer pid;
+                    try {
+                        pid = Integer.valueOf(trimmed.substring(0, space).trim());
+                    } catch (NumberFormatException ignored) {
+                        return;
+                    }
+                    String pkg = owner.get(pid);
+                    if (pkg == null) {
+                        return;
+                    }
+                    Long kb = firstNumberKb(trimmed.substring(space + 1));
+                    if (kb != null) {
+                        Long previous = result.get(pkg);
+                        result.put(pkg, (previous == null ? 0L : previous) + kb);
+                    }
+                }
+            });
+            if (!result.isEmpty() && listener != null) {
+                for (Map.Entry<String, Long> entry : result.entrySet()) {
+                    try {
+                        listener.onPackageRam(entry.getKey(), entry.getValue());
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+            return result.isEmpty() ? null : result;
+        }
         // Root: one command reads every process (as in 2.0.1). Anything it
         // cannot answer, e.g. on kernels without smaps_rollup, uses dumpsys.
-        final Map<Integer, Long> preRead =
-                root ? readSmapsRollup(owner.keySet()) : new HashMap<Integer, Long>();
+        final Map<Integer, Long> preRead = readSmapsRollup(owner.keySet());
         java.util.concurrent.ExecutorCompletionService<Object[]> done =
                 new java.util.concurrent.ExecutorCompletionService<>(RAM_POOL);
         List<Future<Object[]>> futures = new ArrayList<>();
