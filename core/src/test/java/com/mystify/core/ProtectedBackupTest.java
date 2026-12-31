@@ -33,6 +33,25 @@ public class ProtectedBackupTest {
     }
 
     @Test
+    public void parsesHeaderAfterLeadingComment() {
+        ProtectedBackup.Parsed parsed = ProtectedBackup.parse(
+                "# edited by hand\n\nMYSTIFY_PROTECTED_APPS_V1\ncom.a.app\ncom.b.app\n");
+        assertEquals(new HashSet<>(Arrays.asList("com.a.app", "com.b.app")),
+                parsed.packages);
+        assertEquals(0, parsed.invalidLines);
+    }
+
+    @Test
+    public void rejectsFutureVersionAfterLeadingComment() {
+        try {
+            ProtectedBackup.parse("# note\nMYSTIFY_PROTECTED_APPS_V2\ncom.a.app\n");
+            fail("expected future version rejection");
+        } catch (IllegalArgumentException expected) {
+            // expected
+        }
+    }
+
+    @Test
     public void skipsInvalidLinesButReportsCount() {
         ProtectedBackup.Parsed parsed = ProtectedBackup.parse(
                 "MYSTIFY_PROTECTED_APPS_V1\ncom.good.app\nnot a package\ncom..bad\n");

@@ -64,23 +64,20 @@ public final class ProtectedBackup {
         }
         Set<String> packages = new LinkedHashSet<>();
         int invalid = 0;
-        boolean firstNonEmpty = true;
+        boolean firstContent = true;
         for (String raw : clean.split("\\r?\\n")) {
             String line = raw.trim();
-            if (line.isEmpty()) {
+            if (line.isEmpty() || line.startsWith("#")) {
                 continue;
             }
-            if (firstNonEmpty) {
-                firstNonEmpty = false;
+            if (firstContent) {
+                firstContent = false;
                 if (line.equals(HEADER)) {
                     continue;
                 }
                 if (line.startsWith(HEADER_PREFIX)) {
                     throw new IllegalArgumentException("Unsupported backup version");
                 }
-            }
-            if (line.startsWith("#")) {
-                continue;
             }
             if (line.startsWith(HEADER_PREFIX)) {
                 throw new IllegalArgumentException("Unsupported backup version");

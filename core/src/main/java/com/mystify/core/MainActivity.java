@@ -621,10 +621,11 @@ public final class MainActivity extends Activity {
                                 return;
                             }
                             int added = prefs.mergeProtected(installed);
+                            int already = installed.size() - added;
                             refreshProtectedCount();
                             loadApps();
                             toast(getString(R.string.restore_result,
-                                    installed.size(), added, skipped[0]));
+                                    added, already, skipped[0]));
                         }
                     });
                 }
@@ -1463,7 +1464,18 @@ public final class MainActivity extends Activity {
 
     private void refreshEntryStatus(AppListAdapter.Entry entry) {
         if (entry.protectedApp) {
-            entry.status = getString(R.string.status_safe);
+            // Keep protected apps in the SAFE section, but still show why:
+            // a running/stopped protected app is not indistinguishable from
+            // an idle one.
+            if (entry.running) {
+                entry.status = getString(R.string.status_safe)
+                        + " \u00b7 " + getString(R.string.status_running);
+            } else if (entry.slept) {
+                entry.status = getString(R.string.status_safe)
+                        + " \u00b7 " + getString(R.string.status_slept);
+            } else {
+                entry.status = getString(R.string.status_safe);
+            }
         } else if (entry.running && entry.autoSeconds > 0) {
             long remaining;
             if (entry.autoDeadlineMs > 0L) {

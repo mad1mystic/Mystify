@@ -808,7 +808,7 @@ public final class Privilege {
         for (Integer pid : pids) {
             cmd.append(pid).append(' ');
         }
-        cmd.append("; do (dumpsys meminfo -s --local $p"
+        cmd.append("; do (timeout 4 dumpsys meminfo -s --local $p"
                 + " | awk -v p=$p '/TOTAL PSS:/{print p, $3; exit}') & done; wait");
         return captureStreamingShizuku(cmd.toString(), new LineSink() {
             @Override
@@ -967,6 +967,10 @@ public final class Privilege {
         boolean found = false;
         for (int i = 0; i < fragment.length(); i++) {
             char c = fragment.charAt(i);
+            if (c == ',') {
+                // Thousands separator in dumpsys output, not a digit.
+                continue;
+            }
             if (c >= '0' && c <= '9') {
                 value = value * 10 + (c - '0');
                 found = true;

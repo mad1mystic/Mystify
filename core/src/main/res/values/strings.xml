@@ -91,7 +91,7 @@
     <string name="backup_restore_button">Restore</string>
     <string name="backup_saved">Protected apps backed up</string>
     <string name="backup_failed">Could not save protected apps backup</string>
-    <string name="restore_result">Restored %1$d protected apps (%2$d new, %3$d skipped)</string>
+    <string name="restore_result">Restored %1$d new protected apps (%2$d already protected, %3$d skipped)</string>
     <string name="restore_none">No installed apps to restore (skipped %1$d)</string>
     <string name="restore_failed">Could not read protected apps backup</string>
     <string name="about_core">MYSTIFY CORE — framework views only. No auto-refresh.</string>

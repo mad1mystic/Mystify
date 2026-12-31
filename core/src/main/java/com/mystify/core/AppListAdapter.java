@@ -143,7 +143,8 @@ public final class AppListAdapter extends BaseAdapter {
         if (runningLabel.equals(entry.status)
                 || (entry.status != null && entry.status.startsWith(autoLabel))) {
             holder.status.setTextColor(colorRunning);
-        } else if (safeLabel.equals(entry.status)) {
+        } else if (safeLabel.equals(entry.status)
+                || (entry.status != null && entry.status.startsWith(safeLabel + " "))) {
             holder.status.setTextColor(colorSafe);
         } else {
             holder.status.setTextColor(colorVariant);
