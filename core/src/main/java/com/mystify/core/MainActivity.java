@@ -1463,21 +1463,19 @@ public final class MainActivity extends Activity {
     }
 
     private void refreshEntryStatus(AppListAdapter.Entry entry) {
-        if (entry.running) {
-            if (!entry.protectedApp && entry.autoSeconds > 0) {
-                long remaining;
-                if (entry.autoDeadlineMs > 0L) {
-                    remaining = Math.max(0L,
-                            (entry.autoDeadlineMs - System.currentTimeMillis() + 999L) / 1000L);
-                } else {
-                    remaining = entry.autoSeconds;
-                }
-                entry.status = getString(R.string.status_auto) + " " + remaining + "s";
-            } else {
-                entry.status = getString(R.string.status_running);
-            }
-        } else if (entry.protectedApp) {
+        if (entry.protectedApp) {
             entry.status = getString(R.string.status_safe);
+        } else if (entry.running && entry.autoSeconds > 0) {
+            long remaining;
+            if (entry.autoDeadlineMs > 0L) {
+                remaining = Math.max(0L,
+                        (entry.autoDeadlineMs - System.currentTimeMillis() + 999L) / 1000L);
+            } else {
+                remaining = entry.autoSeconds;
+            }
+            entry.status = getString(R.string.status_auto) + " " + remaining + "s";
+        } else if (entry.running) {
+            entry.status = getString(R.string.status_running);
         } else if (entry.slept) {
             entry.status = getString(R.string.status_slept);
         } else if (entry.autoSeconds > 0) {

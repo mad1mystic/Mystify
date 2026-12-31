@@ -35,16 +35,16 @@ public final class AppOrder {
     }
 
     /**
-     * Order: 0 = running (including protected apps that are currently
-     * running), 1 = protected/SAFE apps with no live process, 2 = closed
-     * (force-stopped), 3 = the rest.
+     * Order: 0 = unprotected running apps (most recently used first),
+     * 1 = protected/SAFE apps (including ones that happen to be running),
+     * 2 = closed (force-stopped), 3 = the rest.
      */
     private static int group(App app) {
-        if (app.running) {
-            return 0;
-        }
         if (app.protectedApp) {
             return 1;
+        }
+        if (app.running) {
+            return 0;
         }
         return app.slept ? 2 : 3;
     }

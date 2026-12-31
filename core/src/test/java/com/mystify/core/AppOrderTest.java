@@ -29,11 +29,20 @@ public class AppOrderTest {
 
     @Test
     public void runningThenProtectedThenClosedThenRest() {
-        assertEquals(Arrays.asList("safe", "new", "old", "safeIdle", "closed", "rest"), sorted(
+        assertEquals(Arrays.asList("new", "old", "safe", "safeIdle", "closed", "rest"), sorted(
                 app("rest", false, false, false, 0, 900),
                 app("closed", false, false, true, 50, 800),
                 app("safe", true, true, false, 0, 999),
                 app("safeIdle", true, false, false, 0, 998),
+                app("old", false, true, false, 0, 100),
+                app("new", false, true, false, 0, 200)));
+    }
+
+    @Test
+    public void protectedRunningAppStaysInProtectedSection() {
+        assertEquals(Arrays.asList("new", "old", "safe", "closed"), sorted(
+                app("closed", false, false, true, 50, 800),
+                app("safe", true, true, false, 0, 999),
                 app("old", false, true, false, 0, 100),
                 app("new", false, true, false, 0, 200)));
     }
