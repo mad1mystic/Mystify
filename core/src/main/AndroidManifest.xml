@@ -9,7 +9,10 @@
 
     <!-- Phase 4: default launchable apps; Settings can show all packages.
          Android 11+ hides them otherwise. -->
-    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <!-- Show-system-packages needs the full installed set; the launcher path
+         also uses this rather than a narrow <queries> intent. -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission" />
 
     <application
         android:allowBackup="false"

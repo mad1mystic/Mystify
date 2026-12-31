@@ -223,7 +223,6 @@ public final class MainActivity extends Activity {
         });
     }
 
-    private final Object floatToken = new Object();
     private long lastFloatTapMs;
     private boolean gestureExpanded;
     private boolean aboutExpanded;
@@ -383,7 +382,7 @@ public final class MainActivity extends Activity {
                     if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
                         long now = SystemClock.uptimeMillis();
                         if (now - lastFloatDownMs < 350L) {
-                            floatHandler.removeCallbacksAndMessages(floatToken);
+                            floatHandler.removeCallbacks(floatSingleTap);
                             lastFloatTapMs = 0L;
                             lastFloatDownMs = 0L;
                             floatClickSuppressed = true;
@@ -938,13 +937,13 @@ public final class MainActivity extends Activity {
         }
         long now = SystemClock.uptimeMillis();
         if (now - lastFloatTapMs < DOUBLE_TAP_MS) {
-            floatHandler.removeCallbacksAndMessages(floatToken);
+            floatHandler.removeCallbacks(floatSingleTap);
             lastFloatTapMs = 0L;
             killAllRunning();
             return;
         }
         lastFloatTapMs = now;
-        floatHandler.postDelayed(floatSingleTap, floatToken, DOUBLE_TAP_MS);
+        floatHandler.postDelayed(floatSingleTap, DOUBLE_TAP_MS);
     }
 
     /** Double-tap on the floating lotus: force-close every running app
