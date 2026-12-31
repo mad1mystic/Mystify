@@ -34,13 +34,17 @@ public final class AppOrder {
         }
     }
 
-    /** 2.0.1 order: 0 = running, 1 = protected, 2 = closed, 3 = the rest. */
+    /**
+     * Order: 0 = running (including protected apps that are currently
+     * running), 1 = protected/SAFE apps with no live process, 2 = closed
+     * (force-stopped), 3 = the rest.
+     */
     private static int group(App app) {
-        if (app.protectedApp) {
-            return 1;
-        }
         if (app.running) {
             return 0;
+        }
+        if (app.protectedApp) {
+            return 1;
         }
         return app.slept ? 2 : 3;
     }

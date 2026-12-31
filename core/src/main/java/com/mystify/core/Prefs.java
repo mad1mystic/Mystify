@@ -49,6 +49,35 @@ public final class Prefs {
         return current == null ? 0 : current.size();
     }
 
+    /** Snapshot of the protected package names (safe to iterate). */
+    public Set<String> protectedPackages() {
+        Set<String> current = prefs.getStringSet(KEY_PROTECTED, null);
+        return current == null ? new HashSet<String>() : new HashSet<String>(current);
+    }
+
+    /**
+     * Adds valid package names to the protected set in one durable write.
+     * Returns the number of packages that were not already protected.
+     */
+    public int mergeProtected(Set<String> packages) {
+        Set<String> current = prefs.getStringSet(KEY_PROTECTED, null);
+        Set<String> next = current == null
+                ? new HashSet<String>()
+                : new HashSet<String>(current);
+        int added = 0;
+        if (packages != null) {
+            for (String pkg : packages) {
+                if (ProtectedBackup.isValidPackageName(pkg) && next.add(pkg)) {
+                    added++;
+                }
+            }
+        }
+        if (added > 0 || current == null) {
+            prefs.edit().putStringSet(KEY_PROTECTED, next).apply();
+        }
+        return added;
+    }
+
     public boolean isPaused(String packageName) {
         Set<String> current = prefs.getStringSet(KEY_PAUSED, null);
         return current != null && current.contains(packageName);

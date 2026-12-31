@@ -41,11 +41,17 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -65,6 +71,9 @@ public final class MainActivity extends Activity {
 
     private static final String TAG = "MystifyCore";
     private static final long DOUBLE_TAP_MS = 220L;
+    private static final int REQUEST_BACKUP_PROTECTED = 4101;
+    private static final int REQUEST_RESTORE_PROTECTED = 4102;
+    private static final int MAX_BACKUP_BYTES = 256 * 1024;
 
     private Prefs prefs;
     private AppListAdapter adapter;
@@ -109,16 +118,12 @@ public final class MainActivity extends Activity {
                 return;
             }
             final List<String> targets = new ArrayList<>();
-            int missing = 0;
             for (AppListAdapter.Entry entry : entries) {
-                // Protected (SAFE) apps also report RAM whenever they have a
-                // live process.
-                if (entry.running || entry.protectedApp) {
-                    if (entry.ramPssKb < 0L) {
-                        targets.add(missing++, entry.packageName);
-                    } else {
-                        targets.add(entry.packageName);
-                    }
+                // Running apps, protected (SAFE) apps, and freshly listed apps
+                // with no RAM value yet all get measured: a live process gets
+                // its PSS, and a package with no process is reported as 0 MB.
+                if (entry.running || entry.protectedApp || entry.ramPssKb < 0L) {
+                    targets.add(entry.packageName);
                 }
             }
             if (targets.isEmpty()) {
@@ -149,21 +154,14 @@ public final class MainActivity extends Activity {
                             }
                         });
                         if (fetched != null) {
-                            final List<String> zero = new ArrayList<>();
+                            final Map<String, Long> zero = new HashMap<>();
                             for (String pkg : targets) {
                                 if (!fetched.containsKey(pkg)) {
-                                    zero.add(pkg);
+                                    zero.put(pkg, 0L);
                                 }
                             }
                             if (!zero.isEmpty()) {
-                                runOnUiThread(new Runnable() {
-                                    @Override
-                                    public void run() {
-                                        for (String pkg : zero) {
-                                            applyRam(pkg, 0L);
-                                        }
-                                    }
-                                });
+                                applyRamBatch(zero);
                             }
                         }
                     } finally {
@@ -198,6 +196,31 @@ public final class MainActivity extends Activity {
                 return;
             }
         }
+    }
+
+    private void applyRamBatch(final Map<String, Long> values) {
+        if (values == null || values.isEmpty()) {
+            return;
+        }
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (entries == null) {
+                    return;
+                }
+                boolean changed = false;
+                for (AppListAdapter.Entry entry : entries) {
+                    Long kb = values.get(entry.packageName);
+                    if (kb != null && entry.ramPssKb != kb.longValue()) {
+                        entry.ramPssKb = kb.longValue();
+                        changed = true;
+                    }
+                }
+                if (changed && adapter != null) {
+                    adapter.notifyDataSetChanged();
+                }
+            }
+        });
     }
 
     private final Object floatToken = new Object();
@@ -452,7 +475,8 @@ public final class MainActivity extends Activity {
     }
 
     private void probeRootIfGranted() {
-        if (!prefs.isRootGranted() || rootStartupProbeDone) {
+        if (!prefs.isRootGranted() || rootStartupProbeDone
+                || Privilege.isAccessibilityEnabled(this)) {
             return;
         }
         rootStartupProbeDone = true;
@@ -521,6 +545,112 @@ public final class MainActivity extends Activity {
             adapter.clearIconCache();
         }
         super.onPause();
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (resultCode != RESULT_OK || data == null) {
+            return;
+        }
+        final Uri uri = data.getData();
+        if (uri == null) {
+            return;
+        }
+        if (requestCode == REQUEST_BACKUP_PROTECTED) {
+            final Set<String> packages = prefs.protectedPackages();
+            executor.execute(new Runnable() {
+                @Override
+                public void run() {
+                    boolean ok = false;
+                    try (OutputStream out = getContentResolver()
+                            .openOutputStream(uri, "wt")) {
+                        if (out != null) {
+                            out.write(ProtectedBackup.encode(packages)
+                                    .getBytes(StandardCharsets.UTF_8));
+                            out.flush();
+                            ok = true;
+                        }
+                    } catch (Throwable t) {
+                        Log.w(TAG, "protected backup write failed", t);
+                    }
+                    final boolean saved = ok;
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            toast(getString(saved
+                                    ? R.string.backup_saved
+                                    : R.string.backup_failed));
+                        }
+                    });
+                }
+            });
+        } else if (requestCode == REQUEST_RESTORE_PROTECTED) {
+            executor.execute(new Runnable() {
+                @Override
+                public void run() {
+                    final Set<String> installed = new LinkedHashSet<>();
+                    final int[] skipped = new int[1];
+                    try {
+                        String text = readProtectedBackup(uri);
+                        ProtectedBackup.Parsed parsed = ProtectedBackup.parse(text);
+                        skipped[0] = parsed.invalidLines;
+                        PackageManager pm = getPackageManager();
+                        for (String pkg : parsed.packages) {
+                            try {
+                                pm.getApplicationInfo(pkg, 0);
+                                installed.add(pkg);
+                            } catch (PackageManager.NameNotFoundException missing) {
+                                skipped[0]++;
+                            }
+                        }
+                    } catch (Throwable t) {
+                        Log.w(TAG, "protected restore read failed", t);
+                        runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                toast(getString(R.string.restore_failed));
+                            }
+                        });
+                        return;
+                    }
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (installed.isEmpty()) {
+                                toast(getString(R.string.restore_none, skipped[0]));
+                                return;
+                            }
+                            int added = prefs.mergeProtected(installed);
+                            refreshProtectedCount();
+                            loadApps();
+                            toast(getString(R.string.restore_result,
+                                    installed.size(), added, skipped[0]));
+                        }
+                    });
+                }
+            });
+        }
+    }
+
+    private String readProtectedBackup(Uri uri) throws IOException {
+        try (InputStream in = getContentResolver().openInputStream(uri)) {
+            if (in == null) {
+                throw new IOException("No input stream");
+            }
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buffer = new byte[4096];
+            int total = 0;
+            int read;
+            while ((read = in.read(buffer)) != -1) {
+                total += read;
+                if (total > MAX_BACKUP_BYTES) {
+                    throw new IOException("Backup file too large");
+                }
+                out.write(buffer, 0, read);
+            }
+            return new String(out.toByteArray(), StandardCharsets.UTF_8);
+        }
     }
 
     @Override
@@ -762,6 +892,10 @@ public final class MainActivity extends Activity {
         showMainList();
         fadeIn(appList);
         fadeIn(emptyState);
+        if (ramPollingActive) {
+            ramHandler.removeCallbacks(ramPoller);
+            ramHandler.post(ramPoller);
+        }
     }
 
     private void showSettings() {
@@ -846,6 +980,7 @@ public final class MainActivity extends Activity {
                             entry.slept = true;
                             entry.sleptAtMs = now;
                             entry.running = false;
+                            entry.ramPssKb = 0L;
                             entry.autoDeadlineMs = 0L;
                             refreshEntryStatus(entry);
                         }
@@ -967,17 +1102,14 @@ public final class MainActivity extends Activity {
             });
         }
 
-        View clearProtected = findViewById(R.id.btn_clear_protected);
-        if (clearProtected != null) {
-            clearProtected.setOnClickListener(new View.OnClickListener() {
+        View backupProtected = findViewById(R.id.btn_backup_protected);
+        if (backupProtected != null) {
+            backupProtected.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    int count = prefs.protectedCount();
-                    if (count <= 0) {
-                        toast(getString(R.string.no_protected));
-                        return;
-                    }
-                    showClearProtectedDialog(count);
+                    // Always available: restore must work on a fresh install
+                    // where the protected list is empty.
+                    showBackupProtectedDialog();
                 }
             });
         }
@@ -1136,11 +1268,16 @@ public final class MainActivity extends Activity {
         entry.protectedApp = prefs.isProtected(info.packageName);
         entry.paused = prefs.isPaused(info.packageName);
         entry.autoSeconds = prefs.getAutoSeconds(info.packageName);
-        entry.running = runningCache != null
-                && runningCache.contains(info.packageName);
         entry.lastOpenedMs = lastOpenedCache == null
                 ? 0L
                 : lastOpenedCache.getOrDefault(info.packageName, 0L);
+        entry.stopped = (info.flags & ApplicationInfo.FLAG_STOPPED) != 0;
+        entry.running = !entry.stopped && runningCache != null
+                && runningCache.contains(info.packageName);
+        if (entry.stopped && !entry.running && entry.lastOpenedMs > 0L) {
+            entry.slept = true;
+            entry.sleptAtMs = entry.lastOpenedMs;
+        }
         refreshEntryStatus(entry);
         built.add(entry);
     }
@@ -1163,6 +1300,17 @@ public final class MainActivity extends Activity {
                 entry.slept = old.slept;
                 entry.sleptAtMs = old.sleptAtMs;
                 entry.autoDeadlineMs = old.autoDeadlineMs;
+                if (entry.stopped && (old.running || entry.slept
+                        || entry.lastOpenedMs > 0L)) {
+                    if (!entry.slept) {
+                        entry.slept = true;
+                        entry.sleptAtMs = System.currentTimeMillis();
+                    }
+                    entry.running = false;
+                    entry.ramPssKb = 0L;
+                    entry.autoDeadlineMs = 0L;
+                }
+                refreshEntryStatus(entry);
             }
         }
         entries = built;
@@ -1315,19 +1463,21 @@ public final class MainActivity extends Activity {
     }
 
     private void refreshEntryStatus(AppListAdapter.Entry entry) {
-        if (entry.protectedApp) {
-            entry.status = getString(R.string.status_safe);
-        } else if (entry.running && entry.autoSeconds > 0) {
-            long remaining;
-            if (entry.autoDeadlineMs > 0L) {
-                remaining = Math.max(0L,
-                        (entry.autoDeadlineMs - System.currentTimeMillis() + 999L) / 1000L);
+        if (entry.running) {
+            if (!entry.protectedApp && entry.autoSeconds > 0) {
+                long remaining;
+                if (entry.autoDeadlineMs > 0L) {
+                    remaining = Math.max(0L,
+                            (entry.autoDeadlineMs - System.currentTimeMillis() + 999L) / 1000L);
+                } else {
+                    remaining = entry.autoSeconds;
+                }
+                entry.status = getString(R.string.status_auto) + " " + remaining + "s";
             } else {
-                remaining = entry.autoSeconds;
+                entry.status = getString(R.string.status_running);
             }
-            entry.status = getString(R.string.status_auto) + " " + remaining + "s";
-        } else if (entry.running) {
-            entry.status = getString(R.string.status_running);
+        } else if (entry.protectedApp) {
+            entry.status = getString(R.string.status_safe);
         } else if (entry.slept) {
             entry.status = getString(R.string.status_slept);
         } else if (entry.autoSeconds > 0) {
@@ -1356,6 +1506,7 @@ public final class MainActivity extends Activity {
                             entry.slept = true;
                             entry.sleptAtMs = System.currentTimeMillis();
                             entry.running = false;
+                            entry.ramPssKb = 0L;
                             entry.autoDeadlineMs = 0L;
                             refreshEntryStatus(entry);
                             sortEntries();
@@ -1397,6 +1548,12 @@ public final class MainActivity extends Activity {
         runningLoadStarted = true;
         final boolean scroll = scrollTop;
         final long startedAt = System.currentTimeMillis();
+        final List<String> refreshPackages = new ArrayList<>();
+        if (entries != null) {
+            for (AppListAdapter.Entry entry : entries) {
+                refreshPackages.add(entry.packageName);
+            }
+        }
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -1404,6 +1561,8 @@ public final class MainActivity extends Activity {
                 Set<String> running = snapshot == null ? null : snapshot.packages;
                 final boolean fromPs = snapshot != null;
                 lastPidMap = snapshot == null ? null : snapshot.pids;
+                final Map<String, Boolean> stoppedFlags =
+                        fetchStoppedFlags(refreshPackages);
                 // With a live ps list, running flags don't depend on
                 // usagestats: show them and start the RAM poll immediately,
                 // then merge last-used times off the critical path. Without
@@ -1440,26 +1599,48 @@ public final class MainActivity extends Activity {
                             runningLoadStarted = false;
                             return;
                         }
+                        long now = System.currentTimeMillis();
                         for (AppListAdapter.Entry entry : entries) {
                             if (openedFinal != null) {
                                 entry.lastOpenedMs = openedFinal.getOrDefault(
                                         entry.packageName, 0L);
                             }
+                            Boolean stoppedFlag = stoppedFlags == null
+                                    ? null : stoppedFlags.get(entry.packageName);
+                            boolean stopped = stoppedFlag != null && stoppedFlag;
+                            entry.stopped = stopped;
+                            boolean seen = runningFinal.contains(entry.packageName);
+                            if (stopped && !fromPs) {
+                                // Usage history can still name an app that the
+                                // user force-stopped from system Settings.
+                                seen = false;
+                            }
+                            boolean wasRunning = entry.running;
                             entry.running = RunState.running(
-                                    runningFinal.contains(entry.packageName), fromPs,
+                                    seen, fromPs,
                                     entry.slept, entry.sleptAtMs, entry.lastOpenedMs,
                                     startedAt);
                             if (entry.running) {
                                 entry.slept = false;
                                 if (entry.autoSeconds > 0 && entry.autoDeadlineMs == 0L
                                         && !entry.protectedApp) {
-                                    entry.autoDeadlineMs = System.currentTimeMillis()
+                                    entry.autoDeadlineMs = now
                                             + entry.autoSeconds * 1000L;
                                     entry.autoRemainingSec = entry.autoSeconds;
                                 }
-                            }
-                            if (!entry.running) {
+                            } else {
                                 entry.autoDeadlineMs = 0L;
+                                if ((fromPs && wasRunning)
+                                        || (stopped && entry.ramPssKb > 0L)) {
+                                    entry.ramPssKb = 0L;
+                                }
+                                if (stopped && (entry.lastOpenedMs > 0L
+                                        || entry.slept || wasRunning)) {
+                                    if (!entry.slept) {
+                                        entry.slept = true;
+                                        entry.sleptAtMs = now;
+                                    }
+                                }
                             }
                         }
                         for (AppListAdapter.Entry entry : entries) {
@@ -1510,6 +1691,20 @@ public final class MainActivity extends Activity {
         });
     }
 
+    private Map<String, Boolean> fetchStoppedFlags(List<String> packages) {
+        Map<String, Boolean> result = new HashMap<>();
+        PackageManager pm = getPackageManager();
+        for (String pkg : packages) {
+            try {
+                ApplicationInfo info = pm.getApplicationInfo(pkg, 0);
+                result.put(pkg, (info.flags & ApplicationInfo.FLAG_STOPPED) != 0);
+            } catch (Throwable t) {
+                result.put(pkg, false);
+            }
+        }
+        return result;
+    }
+
     private void finishRunningRefresh(boolean scroll) {
         runningLoadStarted = false;
         if (runningLoadPending || pendingScrollTop) {
@@ -1537,7 +1732,8 @@ public final class MainActivity extends Activity {
         killExecutor.execute(new Runnable() {
             @Override
             public void run() {
-                final boolean ok = Privilege.setBackgroundPaused(entry.packageName, target);
+                final boolean ok = Privilege.setBackgroundPaused(
+                        MainActivity.this, entry.packageName, target);
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
@@ -1667,31 +1863,58 @@ public final class MainActivity extends Activity {
 
     private Dialog currentDialog;
 
-    private void showClearProtectedDialog(final int count) {
+    private void showBackupProtectedDialog() {
         View content = LayoutInflater.from(this)
-                .inflate(R.layout.dialog_clear_protected, null);
-        TextView message = content.findViewById(R.id.clear_message);
-        message.setText(getString(R.string.clear_protected_message, count));
+                .inflate(R.layout.dialog_backup_protected, null);
+        TextView count = content.findViewById(R.id.backup_count);
+        count.setText(getString(R.string.protected_count, prefs.protectedCount()));
 
         final Dialog dialog = new Dialog(this);
         prepareKaruiDialog(dialog, content);
-        content.findViewById(R.id.btn_clear_cancel).setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                dialog.dismiss();
-            }
-        });
-        content.findViewById(R.id.btn_clear_confirm).setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                dialog.dismiss();
-                prefs.clearProtected();
-                refreshProtectedCount();
-                loadApps();
-                toast(getString(R.string.protected_cleared));
-            }
-        });
+        content.findViewById(R.id.btn_backup_cancel).setOnClickListener(
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        dialog.dismiss();
+                    }
+                });
+        content.findViewById(R.id.btn_backup_save).setOnClickListener(
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        dialog.dismiss();
+                        launchProtectedFilePicker(true);
+                    }
+                });
+        content.findViewById(R.id.btn_backup_restore).setOnClickListener(
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        dialog.dismiss();
+                        launchProtectedFilePicker(false);
+                    }
+                });
         dialog.show();
+    }
+
+    private void launchProtectedFilePicker(boolean backup) {
+        Intent intent = new Intent(backup
+                ? Intent.ACTION_CREATE_DOCUMENT
+                : Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("text/plain");
+        if (backup) {
+            intent.putExtra(Intent.EXTRA_TITLE, "mystify-protected-apps.txt");
+        }
+        try {
+            startActivityForResult(intent, backup
+                    ? REQUEST_BACKUP_PROTECTED
+                    : REQUEST_RESTORE_PROTECTED);
+        } catch (Throwable t) {
+            toast(getString(backup
+                    ? R.string.backup_failed
+                    : R.string.restore_failed));
+        }
     }
 
     private void prepareKaruiDialog(Dialog dialog, View content) {
@@ -1828,6 +2051,7 @@ public final class MainActivity extends Activity {
                             entry.slept = true;
                             entry.sleptAtMs = System.currentTimeMillis();
                             entry.running = false;
+                            entry.ramPssKb = 0L;
                             entry.autoDeadlineMs = 0L;
                             refreshEntryStatus(entry);
                             sortEntries();

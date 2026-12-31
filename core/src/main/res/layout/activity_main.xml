@@ -348,10 +348,10 @@
                         android:textSize="13sp" />
 
                     <TextView
-                        android:id="@+id/btn_clear_protected"
+                        android:id="@+id/btn_backup_protected"
                         android:layout_marginTop="10dp"
                         style="@style/KaruiButton"
-                        android:text="@string/clear_protected_button" />
+                        android:text="@string/backup_protected_button" />
 
                 </LinearLayout>
 

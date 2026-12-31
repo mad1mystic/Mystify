@@ -607,16 +607,22 @@ public final class Privilege {
         }
         if (missingPid) {
             Map<String, List<Integer>> fresh = runningPidMap();
-            if (fresh != null) {
-                Map<String, List<Integer>> merged = new HashMap<>(pidMap);
-                for (String pkg : packages) {
-                    List<Integer> list = fresh.get(pkg);
-                    if (list != null) {
-                        merged.put(pkg, list);
-                    }
-                }
-                pidMap = merged;
+            if (fresh == null) {
+                // Cannot distinguish "no live process" from a failed ps
+                // snapshot; report unavailable instead of zeroing every row.
+                return null;
             }
+            Map<String, List<Integer>> merged = new HashMap<>(pidMap);
+            for (String pkg : packages) {
+                List<Integer> list = fresh.get(pkg);
+                if (list != null) {
+                    merged.put(pkg, list);
+                } else {
+                    // The package is genuinely absent from the fresh snapshot.
+                    merged.remove(pkg);
+                }
+            }
+            pidMap = merged;
         }
         final Map<String, Long> result = new HashMap<>();
         final Map<String, Integer> pending = new HashMap<>();
@@ -637,9 +643,14 @@ public final class Privilege {
             // answer is genuinely zero/no process, not "unavailable".
             return new HashMap<>();
         }
+        final Set<String> notified = new HashSet<>();
+        final List<Integer> unresolved = new ArrayList<>();
         // Fast path: one binder call in the shell-identity Shizuku
         // UserService returns PSS for all pids at once. Calling the same
         // ActivityManager API from the app uid returns zeroed entries.
+        // A zero in the array can also mean a process in another profile
+        // (work profile) or a frozen process; those pids fall through to the
+        // local dumpsys path below so multi-profile RAM is not dropped.
         if (!root) {
             long started = System.currentTimeMillis();
             IMemService service = getMemService(context);
@@ -654,133 +665,190 @@ public final class Privilege {
                     if (pss != null && pss.length == pidArray.length) {
                         for (int i = 0; i < pss.length; i++) {
                             if (pss[i] <= 0L) {
+                                unresolved.add(pidArray[i]);
                                 continue;
                             }
-                            String pkg = owner.get(pidArray[i]);
-                            if (pkg == null) {
-                                continue;
-                            }
-                            Long previous = result.get(pkg);
-                            result.put(pkg, (previous == null ? 0L : previous) + pss[i]);
+                            recordPidPss(pidArray[i], pss[i], owner, result, pending,
+                                    notified, listener);
                         }
                         Log.d(TAG, "meminfo " + pidArray.length + " pids "
                                 + (System.currentTimeMillis() - started)
-                                + "ms result=" + result.size());
-                        if (!result.isEmpty()) {
-                            if (listener != null) {
-                                for (Map.Entry<String, Long> entry : result.entrySet()) {
-                                    try {
-                                        listener.onPackageRam(entry.getKey(),
-                                                entry.getValue());
-                                    } catch (Throwable ignored) {
-                                    }
-                                }
-                            }
-                            return result;
+                                + "ms result=" + result.size()
+                                + " unresolved=" + unresolved.size());
+                    } else {
+                        for (Integer pid : owner.keySet()) {
+                            unresolved.add(pid);
                         }
                     }
                 } catch (Throwable t) {
                     memService = null;
                     Log.w(TAG, "Shizuku meminfo failed", t);
+                    for (Integer pid : owner.keySet()) {
+                        unresolved.add(pid);
+                    }
+                }
+            } else {
+                for (Integer pid : owner.keySet()) {
+                    unresolved.add(pid);
                 }
             }
-        }
-        if (!root) {
             // Fallback: one shell launches per-pid `dumpsys meminfo -s
-            // --local` and streams each result as it finishes.
-            StringBuilder cmd = new StringBuilder("for p in ");
-            for (Integer pid : owner.keySet()) {
-                cmd.append(pid).append(' ');
-            }
-            cmd.append("; do (dumpsys meminfo -s --local $p"
-                    + " | awk -v p=$p '/TOTAL PSS:/{print p, $3; exit}') & done; wait");
-            captureStreamingShizuku(cmd.toString(), new LineSink() {
-                @Override
-                public void onLine(String line) {
-                    String trimmed = line.trim();
-                    int space = trimmed.indexOf(' ');
-                    if (space <= 0) {
-                        return;
-                    }
-                    Integer pid;
-                    try {
-                        pid = Integer.valueOf(trimmed.substring(0, space).trim());
-                    } catch (NumberFormatException ignored) {
-                        return;
-                    }
-                    String pkg = owner.get(pid);
-                    if (pkg == null) {
-                        return;
-                    }
-                    Long kb = firstNumberKb(trimmed.substring(space + 1));
-                    if (kb != null) {
-                        Long previous = result.get(pkg);
-                        result.put(pkg, (previous == null ? 0L : previous) + kb);
-                        int left = pending.get(pkg) - 1;
-                        pending.put(pkg, left);
-                        if (left == 0 && listener != null) {
-                            try {
-                                listener.onPackageRam(pkg, result.get(pkg));
-                            } catch (Throwable ignored) {
-                            }
-                        }
-                    }
+            // --local` for every pid the fast path could not resolve.
+            if (!unresolved.isEmpty()) {
+                if (!collectDumpsysPss(unresolved, owner, result, pending,
+                        notified, listener)) {
+                    return null;
                 }
-            });
-            return result.isEmpty() ? null : result;
+            }
+            notifyUnnotified(result, notified, listener);
+            return result;
         }
         // Root: one command reads every process (as in 2.0.1). Anything it
         // cannot answer, e.g. on kernels without smaps_rollup, uses dumpsys.
         final Map<Integer, Long> preRead = readSmapsRollup(owner.keySet());
-        java.util.concurrent.ExecutorCompletionService<Object[]> done =
-                new java.util.concurrent.ExecutorCompletionService<>(RAM_POOL);
-        List<Future<Object[]>> futures = new ArrayList<>();
-        for (final Integer pid : owner.keySet()) {
-            futures.add(done.submit(new Callable<Object[]>() {
-                @Override
-                public Object[] call() {
-                    Long kb = preRead.get(pid);
-                    if (kb == null) {
-                        kb = DumpParser.parseTotalKb(capturePidMeminfo(pid));
-                    }
-                    return new Object[]{pid, kb};
-                }
-            }));
+        final Set<Integer> rootUnresolved = new HashSet<>();
+        for (Integer pid : owner.keySet()) {
+            Long kb = preRead.get(pid);
+            if (kb != null && kb > 0L) {
+                recordPidPss(pid, kb, owner, result, pending, notified, listener);
+            } else {
+                rootUnresolved.add(pid);
+            }
         }
-        long deadline = System.currentTimeMillis() + 20000L;
-        try {
-            for (int i = 0; i < futures.size(); i++) {
-                Future<Object[]> next = done.poll(
-                        Math.max(0L, deadline - System.currentTimeMillis()),
-                        TimeUnit.MILLISECONDS);
-                if (next == null) {
-                    break;
+        if (!rootUnresolved.isEmpty()) {
+            java.util.concurrent.ExecutorCompletionService<Object[]> done =
+                    new java.util.concurrent.ExecutorCompletionService<>(RAM_POOL);
+            List<Future<Object[]>> futures = new ArrayList<>();
+            for (final Integer pid : rootUnresolved) {
+                futures.add(done.submit(new Callable<Object[]>() {
+                    @Override
+                    public Object[] call() {
+                        String dump = capturePidMeminfo(pid);
+                        if (dump == null) {
+                            return new Object[]{pid, null, Boolean.FALSE};
+                        }
+                        return new Object[]{pid, DumpParser.parseTotalKb(dump),
+                                Boolean.TRUE};
+                    }
+                }));
+            }
+            long deadline = System.currentTimeMillis() + 20000L;
+            boolean complete = true;
+            try {
+                for (int i = 0; i < futures.size(); i++) {
+                    Future<Object[]> next = done.poll(
+                            Math.max(0L, deadline - System.currentTimeMillis()),
+                            TimeUnit.MILLISECONDS);
+                    if (next == null) {
+                        complete = false;
+                        break;
+                    }
+                    Object[] item;
+                    try {
+                        item = next.get();
+                    } catch (ExecutionException failed) {
+                        complete = false;
+                        continue;
+                    }
+                    if (!Boolean.TRUE.equals(item[2])) {
+                        complete = false;
+                        continue;
+                    }
+                    Long kb = (Long) item[1];
+                    if (kb != null && kb > 0L) {
+                        recordPidPss((Integer) item[0], kb, owner, result, pending,
+                                notified, listener);
+                    }
                 }
-                Object[] item;
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                complete = false;
+            }
+            for (Future<Object[]> future : futures) {
+                future.cancel(false);
+            }
+            if (!complete) {
+                return null;
+            }
+        }
+        notifyUnnotified(result, notified, listener);
+        return result;
+    }
+
+    private static void recordPidPss(int pid, long kb, Map<Integer, String> owner,
+            Map<String, Long> result, Map<String, Integer> pending,
+            Set<String> notified, RamListener listener) {
+        String pkg = owner.get(pid);
+        if (pkg == null) {
+            return;
+        }
+        Long previous = result.get(pkg);
+        result.put(pkg, (previous == null ? 0L : previous) + kb);
+        Integer left = pending.get(pkg);
+        if (left != null) {
+            left = left - 1;
+            pending.put(pkg, left);
+            if (left == 0 && listener != null && notified.add(pkg)) {
                 try {
-                    item = next.get();
-                } catch (ExecutionException failed) {
-                    continue;
-                }
-                String pkg = owner.get((Integer) item[0]);
-                Long kb = (Long) item[1];
-                if (kb != null) {
-                    Long previous = result.get(pkg);
-                    result.put(pkg, (previous == null ? 0L : previous) + kb);
-                }
-                int left = pending.get(pkg) - 1;
-                pending.put(pkg, left);
-                if (left == 0 && result.containsKey(pkg) && listener != null) {
                     listener.onPackageRam(pkg, result.get(pkg));
+                } catch (Throwable ignored) {
                 }
             }
-        } catch (InterruptedException interrupted) {
-            Thread.currentThread().interrupt();
         }
-        for (Future<Object[]> future : futures) {
-            future.cancel(false);
+    }
+
+    private static boolean collectDumpsysPss(List<Integer> pids,
+            final Map<Integer, String> owner, final Map<String, Long> result,
+            final Map<String, Integer> pending, final Set<String> notified,
+            final RamListener listener) {
+        if (pids.isEmpty()) {
+            return true;
         }
-        return result;
+        StringBuilder cmd = new StringBuilder("for p in ");
+        for (Integer pid : pids) {
+            cmd.append(pid).append(' ');
+        }
+        cmd.append("; do (dumpsys meminfo -s --local $p"
+                + " | awk -v p=$p '/TOTAL PSS:/{print p, $3; exit}') & done; wait");
+        return captureStreamingShizuku(cmd.toString(), new LineSink() {
+            @Override
+            public void onLine(String line) {
+                String trimmed = line.trim();
+                int space = trimmed.indexOf(' ');
+                if (space <= 0) {
+                    return;
+                }
+                Integer pid;
+                try {
+                    pid = Integer.valueOf(trimmed.substring(0, space).trim());
+                } catch (NumberFormatException ignored) {
+                    return;
+                }
+                if (!owner.containsKey(pid)) {
+                    return;
+                }
+                Long kb = firstNumberKb(trimmed.substring(space + 1));
+                if (kb != null && kb > 0L) {
+                    recordPidPss(pid, kb, owner, result, pending, notified, listener);
+                }
+            }
+        });
+    }
+
+    private static void notifyUnnotified(Map<String, Long> result, Set<String> notified,
+            RamListener listener) {
+        if (listener == null) {
+            return;
+        }
+        for (Map.Entry<String, Long> entry : result.entrySet()) {
+            if (!notified.add(entry.getKey())) {
+                continue;
+            }
+            try {
+                listener.onPackageRam(entry.getKey(), entry.getValue());
+            } catch (Throwable ignored) {
+            }
+        }
     }
 
     private static Map<Integer, Long> readSmapsRollup(Set<Integer> pids) {
@@ -987,11 +1055,19 @@ public final class Privilege {
      * resumed). Notifications and FCM delivery keep working; only
      * background starts/jobs/wakelocks are held. Shizuku or root only.
      */
-    public static boolean setBackgroundPaused(String packageName, boolean paused) {
+    public static boolean setBackgroundPaused(Context context, String packageName,
+            boolean paused) {
         String command = "cmd appops set " + packageName
                 + " RUN_ANY_IN_BACKGROUND " + (paused ? "ignore" : "default");
         if (shizukuGranted()) {
             return runShizuku(command);
+        }
+        // When Accessibility is the chosen backend, never probe root (a `su`
+        // call can surface an authorisation prompt). Only use root when it was
+        // already granted in this process.
+        boolean accessibility = context != null && isAccessibilityEnabled(context);
+        if (accessibility && rootState() != 1) {
+            return false;
         }
         if (isRootAvailable()) {
             return runRoot(command);
